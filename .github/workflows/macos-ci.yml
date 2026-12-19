@@ -35,8 +35,9 @@ jobs:
         run: |
           set -euo pipefail
           xcodebuild -project SpaceOrbit.xcodeproj -target SpaceOrbit -configuration Release \
-            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO SYMROOT="$RUNNER_TEMP/spaceorbit-build" build
-          app="$RUNNER_TEMP/spaceorbit-build/Release/SpaceOrbit.app"
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO \
+            CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/spaceorbit-products" build
+          app="$RUNNER_TEMP/spaceorbit-products/SpaceOrbit.app"
           for name in SpaceOrbit SpatialPreview SpatialThumbnail; do
             bundle="$app"
             if [[ "$name" != SpaceOrbit ]]; then bundle="$app/Contents/PlugIns/$name.appex"; fi
