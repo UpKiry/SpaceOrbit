@@ -2,9 +2,9 @@
 
 在 Finder 里选中三维模型，按空格查看，拖动旋转、捏合缩放，再按空格关闭。SpaceOrbit 使用 macOS 原生快速查看窗口，文件在本机解析，不修改原文件。主程序提供模块搜索与启用说明，预览无需主程序常驻。
 
-**[0.1.0 Alpha 1](https://github.com/UpKiry/SpaceOrbit/releases/tag/v0.1.0-alpha.1) · Apple Silicon · 开发预发布版**
+**[0.1.0 Alpha 2](https://github.com/UpKiry/SpaceOrbit/releases/tag/v0.1.0-alpha.2) · Apple Silicon · 开发预发布版**
 
-已发布版内置 Mesh；Alpha 2 让 CAD 和 3MF 都作为按需模块，可在主程序内下载和卸载，预览和缩略图共享一份解析器。主应用目标系统为 macOS 14+；CAD 动态库已按 macOS 14.0 构建，但还没有在低于 macOS 27 的系统上实测。当前使用 Apple Development 签名，未经公证：下载后首次打开若被系统拦截，请到「系统设置 → 隐私与安全性」点「仍要打开」。遇到其他安全警告请停止并向项目反馈。
+本版内置 Mesh；CAD 和 3MF 都是按需模块，可在主程序内分别下载和卸载，预览和缩略图共享一份解析器。主应用目标系统为 macOS 14+；CAD 动态库已按 macOS 14.0 构建，但还没有在低于 macOS 27 的系统上实测。当前使用 Apple Development 签名，未经公证：下载后首次打开若被系统拦截，请到「系统设置 → 隐私与安全性」点「仍要打开」。遇到其他安全警告请停止并向项目反馈。
 
 ## 可预览的文件
 
@@ -40,7 +40,7 @@ bash Scripts/build-local.sh
 | 需要做什么 | 入口 |
 | --- | --- |
 | 查看三维模块优先级、版本目标与验收条件 | [三维预览路线图](docs/roadmap.md) |
-| 手动验证 CAD 下载、空格预览与缩略图 | [手动验收步骤](docs/development.md#manual) |
+| 手动验证 CAD / 3MF 下载、卸载、空格预览与缩略图 | [手动验收步骤](docs/development.md#manual) |
 | 构建、检查签名、定位注册问题、验收变更 | [开发与验证](docs/development.md) |
 | 了解请求路径、渲染策略或新增格式 | [当前架构](docs/architecture.md) |
 | 研究可下载解析器、兼容性和回滚 | [模块分发设计提案](docs/distribution.md) |

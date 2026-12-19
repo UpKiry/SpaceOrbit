@@ -9,7 +9,7 @@
 
 日常验证只做与改动相关的步骤。已有可用版本时直接从第 3 步开始。下列完整流程适用于验证 GitHub Releases 下载和 CAD / 3MF 重装。
 
-1. 打开 [Alpha 1 发布页](https://github.com/UpKiry/SpaceOrbit/releases/tag/v0.1.0-alpha.1)，下载应用 ZIP。关闭旧预览并退出 SpaceOrbit。开发机只保留仓库下 `.build/Development/SpaceOrbit.app` 这一份，将解压出的应用替换到此处再打开。已有发布版时跳过替换。未公证的发布包首次打开若被系统拦截，到「系统设置 → 隐私与安全性」点「仍要打开」；若出现其他安全警告，停止并记录提示原文。
+1. 打开 [Alpha 2 发布页](https://github.com/UpKiry/SpaceOrbit/releases/tag/v0.1.0-alpha.2)，下载应用 ZIP。关闭旧预览并退出 SpaceOrbit。开发机只保留仓库下 `.build/Development/SpaceOrbit.app` 这一份，将解压出的应用替换到此处再打开。已有发布版时跳过替换。未公证的发布包首次打开若被系统拦截，到「系统设置 → 隐私与安全性」点「仍要打开」；若出现其他安全警告，停止并记录提示原文。
 2. 在「按需安装」找到 CAD。仅测试重装时，点「卸载」，确认按钮变为「下载安装」。点「下载安装」，等待出现「已安装」和「卸载」。无需手动下载 CAD.orbit 或启动本地服务。
 3. 按 ⌘Q 退出主程序。在 Finder 打开仓库的 [Tests](../Tests) 文件夹，选中 `Box.step`，按空格。应看到长方体。拖动旋转、捏合缩放，再按空格关闭。检查其他格式时换成 `Box.igs` 或 `Box.brep`。
 4. 在 Finder 按 ⌘1 切到图标视图，按 ⌘J 确认启用「显示图标预览」。用新命名的样本副本避开旧缓存。应显示居中的模型缩略图。
