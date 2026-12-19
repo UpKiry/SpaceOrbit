@@ -54,7 +54,15 @@ find .build/Development/SpaceOrbit.app -name '*.dylib'
 lsof -n -c SpatialPreview -c SpatialThumbnail | grep libOrbitCAD
 ```
 
-使用开发签名的模块仅限本机实验。GitHub Releases URL 可作为打包脚本首个参数，正式发布前仍需完成依赖许可审查、Developer ID 签名、公证及干净系统下载验证。
+发布开发预览时，把同一标签下的完整 GitHub Releases 下载 URL 作为打包脚本首个参数。应用和模块必须使用同一份清单。以下命令只生成压缩包，不替换或启动已有开发副本。上传时将应用 ZIP、对应的 `.build/modules-cad/download/CAD.orbit`、第三方说明、对应源码和 SHA-256 清单放在同一预发布版本中。已发布标签不要覆盖文件。
+
+```sh
+tag=v0.1.0-alpha.1
+bash Scripts/package-cad.sh "https://github.com/UpKiry/SpaceOrbit/releases/download/$tag/CAD.orbit"
+CAD_CATALOG=.build/modules-cad/CAD.plist ORBIT_ARCHIVE=".build/SpaceOrbit-$tag-arm64.zip" bash Scripts/build-local.sh
+```
+
+开发签名不能保证其他 Mac 可运行。正式分发前仍需完成 Developer ID 签名、公证及干净系统下载验证。
 
 ## 3. 确认系统实际使用的版本
 

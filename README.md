@@ -2,8 +2,9 @@
 
 在 Finder 里选中三维模型，按空格查看，拖动旋转、捏合缩放，再按空格关闭。SpaceOrbit 使用 macOS 原生快速查看窗口，文件在本机解析，不修改原文件。主程序提供模块搜索与启用说明，预览无需主程序常驻。
 
-**0.1.0 · macOS 14+ · 本地开发版**
-默认仅内置 Mesh。可选开发构建支持手动下载安装 CAD，预览和缩略图共享一份解析器。源码公开，尚无公证发行包或公开 CAD 下载服务。
+**[0.1.0 Alpha 1](https://github.com/UpKiry/SpaceOrbit/releases/tag/v0.1.0-alpha.1) · Apple Silicon · 开发预发布版**
+
+默认仅内置 Mesh。Alpha 版可在主程序内从 GitHub Releases 按需安装 CAD，预览和缩略图共享一份解析器。主应用目标系统为 macOS 14+，本版 CAD 要求 macOS 27。当前使用 Apple Development 签名，未经公证，其他 Mac 可能无法运行。遇到系统安全提示请停止启动。
 
 ## 可预览的文件
 

@@ -46,6 +46,12 @@ for kind in Preview Thumbnail; do
 done
 build SpaceOrbit "$app" dev.spaceorbit.app App/*.swift
 codesign --verify --deep --strict --verbose=2 "$app"
+# Archive without replacing or launching the active development copy.
+if [[ -n "${ORBIT_ARCHIVE:-}" ]]; then
+    [[ ! -e "$ORBIT_ARCHIVE" ]] || { echo "Archive already exists" >&2; exit 1; }
+    ditto -c -k --keepParent "$app" "$ORBIT_ARCHIVE"
+    exit 0
+fi
 # Publish only after all validations pass. Keep the old build on failure.
 target="$output/SpaceOrbit.app"
 if [[ -e "$target" ]]; then
