@@ -6,6 +6,9 @@ import SceneKit
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
         defer { try? FileManager.default.removeItem(at: directory) }
+        if CommandLine.arguments.dropFirst().elementsEqual(["--3mf"]) {
+            return try ThreeMFChecks.run(in: directory)
+        }
         try checkPackage(in: directory)
         let vertices = "0 0 0\n1 0 0\n0 1 0\n"
         let ascii = "solid sample\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 1 0 0\nvertex 0 1 0\nendloop\nendfacet\nendsolid sample"

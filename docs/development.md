@@ -49,6 +49,8 @@ git diff --check
 
 [检查程序](../Tests/Checks.swift)在临时目录生成文本和二进制 STL、OBJ、PLY、OFF，检查几何、无效输入、模块映射，以及预览和缩略图的环境遮蔽差异。另以 Open CASCADE 生成的 10 × 20 × 30 长方体检查 STEP、STP、IGES、IGS、BREP 在两种场景中的面数、损坏与超限文件。另有 `Tests/ThreeMF*.3mf` 与彩色 STEP 样本：检查 3MF 的颜色、单位、组件变换、production 路径、切片耗材映射、多盘平铺以及损坏、循环、超限输入；检查 STEP 实例色、面级颜色和无颜色回归。检查会先在 `.build/Frameworks` 生成 CAD 与 3MF 模块库；检查程序通过 `ORBIT_CHECKS` 从该目录加载，覆盖 Core、Spatial 与两个模块的实际 ABI，不覆盖 SwiftUI、扩展注册或 Finder。受限环境下 OBJ、PLY 可能走备用路径，涉及材质时还应在正常图形会话中验证。
 
+仅修改 3MF 模块时，可先运行 `sh Tests/check.sh --3mf`，无需构建 OCCT。测试通过系统自带的 `/usr/bin/zip` 在临时目录生成混合单位、同编号色板、耗材空位和大网格样本。性能回归检查比较 8 千和 6.4 万个三角面的解码 CPU 时间，输入扩大 8 倍时耗时应低于原来的 24 倍。计时包含模块调用与网格回传，排除生成样本和 Finder 渲染。完整检查仍运行 `sh Tests/check.sh`。
+
 ## 2. 更新唯一的开发构建
 
 需要完整 Xcode、有效的 Apple Development 身份和在线证书检查。先关闭模型预览并退出旧版 SpaceOrbit，确认当前工作树没有并发构建。

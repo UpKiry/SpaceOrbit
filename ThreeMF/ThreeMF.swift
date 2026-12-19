@@ -407,8 +407,13 @@ private struct ThreeMFModel {
 }
 
 private struct ThreeMFProperty {
-    var pid: Int
-    var index: Int
+    let palette: [Point?]
+    let index: Int
+
+    func color(at override: Int? = nil) -> Point? {
+        let i = override ?? index
+        return palette.indices.contains(i) ? palette[i] : nil
+    }
 }
 
 private final class ThreeMFBudget {
@@ -421,18 +426,15 @@ private final class ThreeMFBudget {
 
 private final class ThreeMFModelParser: NSObject, XMLParserDelegate {
     private let isRoot: Bool
-    private let path: String
     private let budget: ThreeMFBudget
     private var stack: [String] = []
     private var prefixes: [String: String] = [:]
     private var currentObject: ThreeMFObject?
-    private var currentObjectID: Int?
     private var collectingColours: [Point?]?
     private var collectingColourID: Int?
     private var elementCount = 0
     private var sawModel = false
     private var failure: Error?
-    private var reportedFailure = false
     private(set) var model: ThreeMFModel
 
     private static let supportedNamespaces: Set<String> = [
@@ -443,7 +445,6 @@ private final class ThreeMFModelParser: NSObject, XMLParserDelegate {
 
     init(isRoot: Bool, path: String, budget: ThreeMFBudget) {
         self.isRoot = isRoot
-        self.path = path
         self.budget = budget
         self.model = ThreeMFModel(path: path, unitScale: 1)
     }
@@ -522,17 +523,16 @@ private final class ThreeMFModelParser: NSObject, XMLParserDelegate {
                     object.pindex = pindex
                 }
                 if object.pindex != nil && object.pid == nil { throw MeshError.malformed }
+                // Append through the stored optional so each array keeps unique storage.
                 currentObject = object
-                currentObjectID = id
-            } else if depth == 6, var object = currentObject, stack[1] == "resources", stack[2] == "object", stack[3] == "mesh" {
+            } else if depth == 6, currentObject != nil, stack[1] == "resources", stack[2] == "object", stack[3] == "mesh" {
                 if local == "vertex" && stack[4] == "vertices" {
                     guard budget.vertices > 0 else { throw MeshError.oversized }
                     guard let x = ThreeMFName.number(ThreeMFName.attribute(attributeDict, "x")),
                           let y = ThreeMFName.number(ThreeMFName.attribute(attributeDict, "y")),
                           let z = ThreeMFName.number(ThreeMFName.attribute(attributeDict, "z")) else { throw MeshError.malformed }
                     budget.vertices -= 1
-                    object.vertices.append(Point(x, y, z))
-                    currentObject = object
+                    currentObject?.vertices.append(Point(x, y, z))
                 } else if local == "triangle" && stack[4] == "triangles" {
                     guard budget.triangles > 0 else { throw MeshError.oversized }
                     guard let v1 = ThreeMFName.integer(ThreeMFName.attribute(attributeDict, "v1")),
@@ -551,16 +551,14 @@ private final class ThreeMFModelParser: NSObject, XMLParserDelegate {
                     let paint = ThreeMFName.attribute(attributeDict, "paint_color") ?? ThreeMFName.attribute(attributeDict, "mmu_segmentation")
                     if let paint, !paint.isEmpty { triangle.paint = paint }
                     budget.triangles -= 1
-                    object.triangles.append(triangle)
-                    currentObject = object
+                    currentObject?.triangles.append(triangle)
                 }
-            } else if depth == 5, var object = currentObject, local == "component", stack[3] == "components" {
+            } else if depth == 5, currentObject != nil, local == "component", stack[3] == "components" {
                 guard let id = ThreeMFName.integer(ThreeMFName.attribute(attributeDict, "objectid")), id > 0 else { throw MeshError.malformed }
                 let transform = try ThreeMFTransform.parse(ThreeMFName.attribute(attributeDict, "transform"))
                 let componentPath = ThreeMFName.attribute(attributeDict, "path")
                 if componentPath != nil && !isRoot { throw MeshError.malformed }
-                object.components.append(ThreeMFComponent(objectID: id, transform: transform, path: componentPath))
-                currentObject = object
+                currentObject?.components.append(ThreeMFComponent(objectID: id, transform: transform, path: componentPath))
             } else if depth == 3 && stack[1] == "resources" && local == "basematerials" {
                 guard let id = ThreeMFName.integer(ThreeMFName.attribute(attributeDict, "id")), id > 0 else { throw MeshError.malformed }
                 guard model.colours[id] == nil, collectingColours == nil else { throw MeshError.malformed }
@@ -598,7 +596,6 @@ private final class ThreeMFModelParser: NSObject, XMLParserDelegate {
             }
             model.objects[object.id] = object
             currentObject = nil
-            currentObjectID = nil
         } else if local == "basematerials" || local == "colorgroup", let id = collectingColourID {
             model.colours[id] = collectingColours ?? []
             collectingColours = nil
@@ -654,7 +651,13 @@ private struct ThreeMFVolumeRange {
 }
 
 private struct ThreeMFSettings {
-    var filamentColours: [Point] = []
+    var filamentColours: [Point?] = []
+
+    func filament(_ slot: Int?) -> Point? {
+        guard let slot, slot > 0, slot <= filamentColours.count else { return nil }
+        return filamentColours[slot - 1]
+    }
+
     var objectExtruders: [Int: Int] = [:]
     var partExtruders: [Int: Int] = [:]
     var volumeExtruders: [Int: [ThreeMFVolumeRange]] = [:]
@@ -748,25 +751,26 @@ private final class ThreeMFPrusaModelConfigParser: NSObject, XMLParserDelegate {
 
 private enum ThreeMFSettingsReader {
     /// Bambu Studio / OrcaSlicer `Metadata/project_settings.config` JSON.
-    static func filamentColours(fromJSON data: Data) -> [Point] {
+    static func filamentColours(fromJSON data: Data) -> [Point?] {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let raw = root["filament_colour"] else { return [] }
         return colours(from: raw)
     }
 
-    static func colours(from raw: Any) -> [Point] {
-        if let list = raw as? [Any] { return list.compactMap { tmColor($0 as? String) } }
+    // Filament IDs are one-based. Missing colors must keep their slots.
+    static func colours(from raw: Any) -> [Point?] {
+        if let list = raw as? [Any] { return list.map { tmColor($0 as? String) } }
         if let text = raw as? String {
-            return text.split(separator: ";", omittingEmptySubsequences: true).compactMap { tmColor(String($0)) }
+            return text.split(separator: ";", omittingEmptySubsequences: false).map { tmColor(String($0)) }
         }
         return []
     }
 
     /// PrusaSlicer `Metadata/Slic3r_PE.config` text: `; filament_colour = #FF0000;#00FF00;...`.
-    static func pruneConfig(_ data: Data) -> (filament: [Point], extruder: [Point]) {
+    static func prusaConfig(_ data: Data) -> (filament: [Point?], extruder: [Point?]) {
         guard let text = String(data: data, encoding: .utf8) else { return ([], []) }
-        var filament: [Point] = []
-        var extruder: [Point] = []
+        var filament: [Point?] = []
+        var extruder: [Point?] = []
         for rawLine in text.split(whereSeparator: \.isNewline) {
             var line = rawLine.trimmingCharacters(in: .whitespaces)
             if line.hasPrefix(";") { line.removeFirst() }
@@ -913,18 +917,24 @@ final class ThreeMFReader {
         return model
     }
 
-    private func model(at path: String) throws -> ThreeMFModel {
-        guard let key = ThreeMFArchive.pathKey(path), archive.contains(path) else { throw MeshError.malformed }
-        return try loadModel(key, isRoot: key == rootPath)
+    // Both build items and components place geometry in the containing model's units.
+    // Convert child coordinates first so that placement translations stay in parent units.
+    private func resolve(_ path: String?, in parent: ThreeMFModel, placement: ThreeMFTransform) throws
+        -> (ThreeMFModel, ThreeMFTransform) {
+        guard let path else { return (parent, placement) }
+        guard let key = ThreeMFArchive.pathKey(path) else { throw MeshError.malformed }
+        let child = try loadModel(key, isRoot: key == rootPath)
+        let ratio = child.unitScale / parent.unitScale
+        return (child, ratio == 1 ? placement : placement * ThreeMFTransform.scale(ratio))
     }
 
     private func loadSettings() {
         if let json = archive.optionalData("Metadata/project_settings.config") {
             settings.filamentColours = ThreeMFSettingsReader.filamentColours(fromJSON: json)
         }
-        if settings.filamentColours.isEmpty, let text = archive.optionalData("Metadata/Slic3r_PE.config") {
-            let colours = ThreeMFSettingsReader.pruneConfig(text)
-            settings.filamentColours = colours.filament.isEmpty ? colours.extruder : colours.filament
+        if !settings.filamentColours.contains(where: { $0 != nil }), let text = archive.optionalData("Metadata/Slic3r_PE.config") {
+            let colours = ThreeMFSettingsReader.prusaConfig(text)
+            settings.filamentColours = colours.filament.contains(where: { $0 != nil }) ? colours.filament : colours.extruder
         }
         if let data = archive.optionalData("Metadata/model_settings.config") {
             let parser = ThreeMFModelSettingsParser()
@@ -942,17 +952,11 @@ final class ThreeMFReader {
 
     private func flatten() throws {
         guard let root else { throw MeshError.malformed }
+        let toMillimeters = ThreeMFTransform.scale(root.unitScale)
         for item in root.build {
             try Task.checkCancellation()
-            let model: ThreeMFModel
-            if let path = item.path {
-                guard let key = ThreeMFArchive.pathKey(path), archive.contains(path) else { throw MeshError.malformed }
-                model = try loadModel(key, isRoot: key == rootPath)
-            } else {
-                model = root
-            }
-            guard model.objects[item.objectID] != nil else { throw MeshError.malformed }
-            let transform = ThreeMFTransform.scale(model.unitScale) * item.transform
+            let (model, placement) = try resolve(item.path, in: root, placement: item.transform)
+            let transform = toMillimeters * placement
             try visit(model: model, objectID: item.objectID, transform: transform, inherited: nil, inheritedExtruder: nil, depth: 0)
         }
     }
@@ -971,23 +975,27 @@ final class ThreeMFReader {
         let effectiveExtruder = settings.partExtruders[objectID] ?? settings.objectExtruders[objectID] ?? inheritedExtruder
         var effectiveDefault = inherited
         if let pid = object.pid {
-            effectiveDefault = ThreeMFProperty(pid: pid, index: object.pindex ?? 0)
+            effectiveDefault = ThreeMFProperty(palette: model.colours[pid] ?? [], index: object.pindex ?? 0)
         }
 
         if !object.triangles.isEmpty {
             let vertices = object.vertices
             let flip = transform.determinant < 0
             let colours = model.colours
-            let volumeRanges = settings.volumeExtruders[objectID]
+            var ranges = (settings.volumeExtruders[objectID] ?? [])[...]
             let objectVolumeExtruder = settings.objectVolumeExtruders[objectID]
             for (index, triangle) in object.triangles.enumerated() {
                 if index & 1023 == 0 { try Task.checkCancellation() }
                 let a = transform.applying(vertices[Int(triangle.v1)])
                 let b = transform.applying(vertices[Int(triangle.v2)])
                 let c = transform.applying(vertices[Int(triangle.v3)])
-                let colour = triangleColour(triangle, index: index, object: object,
+                // Each instance traverses faces in order. Discard expired ranges
+                // while preserving file order for overlapping or unordered hints.
+                while let first = ranges.first, first.last < index { ranges.removeFirst() }
+                let volume = ranges.first { $0.first <= index && index <= $0.last }
+                let colour = triangleColour(triangle,
                                             modelColours: colours, defaultProperty: effectiveDefault,
-                                            extruder: effectiveExtruder, volumeRanges: volumeRanges,
+                                            extruder: effectiveExtruder, volumeExtruder: volume?.extruder,
                                             objectVolumeExtruder: objectVolumeExtruder)
                 if flip { try output.add(a, c, b, color: colour) } else { try output.add(a, b, c, color: colour) }
             }
@@ -995,58 +1003,34 @@ final class ThreeMFReader {
 
         for component in object.components {
             try Task.checkCancellation()
-            let child: ThreeMFModel
-            if let path = component.path {
-                guard let key = ThreeMFArchive.pathKey(path), archive.contains(path) else { throw MeshError.malformed }
-                child = try loadModel(key, isRoot: key == rootPath)
-            } else {
-                child = model
-            }
-            guard child.objects[component.objectID] != nil else { throw MeshError.malformed }
-            let next = transform * component.transform * ThreeMFTransform.scale(child.unitScale)
+            let (child, placement) = try resolve(component.path, in: model, placement: component.transform)
+            let next = transform * placement
             try visit(model: child, objectID: component.objectID, transform: next,
                       inherited: effectiveDefault, inheritedExtruder: effectiveExtruder, depth: depth + 1)
         }
     }
 
-    private func triangleColour(_ triangle: ThreeMFTriangle, index: Int, object: ThreeMFObject,
+    private func triangleColour(_ triangle: ThreeMFTriangle,
                                 modelColours: [Int: [Point?]], defaultProperty: ThreeMFProperty?,
-                                extruder: Int?, volumeRanges: [ThreeMFVolumeRange]?,
+                                extruder: Int?, volumeExtruder: Int?,
                                 objectVolumeExtruder: Int?) -> Point? {
         // 1. Explicit triangle-level Core property.
-        if triangle.pid >= 0 || triangle.p1 >= 0 {
-            let pid = triangle.pid >= 0 ? Int(triangle.pid) : defaultProperty?.pid
-            let pindex = triangle.p1 >= 0 ? Int(triangle.p1) : (defaultProperty?.index ?? 0)
-            if let pid, let group = modelColours[pid], pindex >= 0, pindex < group.count, let colour = group[pindex] {
-                return colour
-            }
-        }
-        // 2. Slicer paint streams (BambuStudio / OrcaSlicer / PrusaSlicer): 1-based filament id.
-        if let paint = triangle.paint, let state = ThreeMFPaint.state(from: paint), state >= 1,
-           state <= settings.filamentColours.count {
-            return settings.filamentColours[state - 1]
-        }
-        // 3. Object-level (or component-inherited) Core property.
-        if let defaultProperty, let group = modelColours[defaultProperty.pid],
-           defaultProperty.index >= 0, defaultProperty.index < group.count, let colour = group[defaultProperty.index] {
+        let p1 = triangle.p1 >= 0 ? Int(triangle.p1) : nil
+        if triangle.pid >= 0 {
+            let palette = modelColours[Int(triangle.pid)] ?? []
+            let property = ThreeMFProperty(palette: palette, index: p1 ?? defaultProperty?.index ?? 0)
+            if let colour = property.color() { return colour }
+        } else if let p1, let colour = defaultProperty?.color(at: p1) {
             return colour
         }
-        // 4. PrusaSlicer per-volume extruder for this triangle range.
-        if let volumeRanges {
-            for range in volumeRanges where index >= range.first && index <= range.last {
-                if let ex = range.extruder, ex >= 1, ex <= settings.filamentColours.count {
-                    return settings.filamentColours[ex - 1]
-                }
-                break
-            }
+        // 2. Slicer paint streams (BambuStudio / OrcaSlicer / PrusaSlicer): 1-based filament id.
+        if let paint = triangle.paint, let colour = settings.filament(ThreeMFPaint.state(from: paint)) {
+            return colour
         }
-        // 5. Per-object / per-part extruder from slicer project config.
-        if let extruder, extruder >= 1, extruder <= settings.filamentColours.count {
-            return settings.filamentColours[extruder - 1]
-        }
-        if let objectVolumeExtruder, objectVolumeExtruder >= 1, objectVolumeExtruder <= settings.filamentColours.count {
-            return settings.filamentColours[objectVolumeExtruder - 1]
-        }
-        return nil
+        // 3. Core defaults, then per-volume, per-part and per-object hints.
+        return defaultProperty?.color()
+            ?? settings.filament(volumeExtruder)
+            ?? settings.filament(extruder)
+            ?? settings.filament(objectVolumeExtruder)
     }
 }

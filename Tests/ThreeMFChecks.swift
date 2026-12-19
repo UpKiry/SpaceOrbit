@@ -30,7 +30,158 @@ enum ThreeMFChecks {
         catch { preconditionFailure("\(name) threw \(error)", file: file, line: line) }
     }
 
+    // Generate the variable-size fixtures in the test's private temporary directory.
+    private static func archive(in directory: URL, root: String, parts: [String: String] = [:]) throws -> Data {
+        var contents = parts
+        contents["3D/3dmodel.model"] = root
+        for (name, text) in contents {
+            let file = directory.appendingPathComponent(name)
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try text.write(to: file, atomically: true, encoding: .utf8)
+        }
+        let url = directory.appendingPathComponent(UUID().uuidString + ".3mf")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let zip = Process()
+        zip.currentDirectoryURL = directory
+        zip.executableURL = URL(fileURLWithPath: "/usr/bin/zip")
+        zip.arguments = ["-q", "-0", url.path] + contents.keys.sorted()
+        try zip.run()
+        zip.waitUntilExit()
+        expect(zip.terminationStatus == 0, "fixture archive creation")
+        return try Data(contentsOf: url)
+    }
+
+    private static func checkNestedUnits(in directory: URL) throws {
+        let mesh = """
+        <object id="1"><mesh><vertices>
+        <vertex x="0" y="0" z="0"/><vertex x="1" y="0" z="0"/><vertex x="0" y="1" z="0"/>
+        </vertices><triangles><triangle v1="0" v2="1" v3="2"/></triangles></mesh></object>
+        """
+        let root = """
+        <model unit="centimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"
+               xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06">
+        <resources>
+        \(mesh)
+        <basematerials id="9"><base name="red" displaycolor="#FF0000"/></basematerials>
+        <object id="2"><components>
+          <component objectid="1" transform="1 0 0 0 1 0 0 0 1 1 0 0"/>
+          <component objectid="1" p:path="/3D/part.model" transform="1 0 0 0 1 0 0 0 1 2 0 0"/>
+        </components></object>
+        <object id="3" pid="9" pindex="0"><components>
+          <component objectid="2" transform="1 0 0 0 1 0 0 0 1 0 3 0"/>
+        </components></object>
+        </resources><build>
+          <item objectid="3" transform="1 0 0 0 1 0 0 0 1 0 0 4"/>
+          <item objectid="1" p:path="/3D/part.model" transform="-1 0 0 0 1 0 0 0 1 5 0 0"/>
+        </build></model>
+        """
+        let part = """
+        <model unit="inch" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources>
+        <basematerials id="9"><base name="blue" displaycolor="#0000FF"/></basematerials>
+        \(mesh)
+        </resources></model>
+        """
+        let data = try archive(in: directory, root: root, parts: ["3D/part.model": part])
+        let result = try ThreeMFDecoder.decode(data)
+        let expected = [
+            Point(10,30,40), Point(20,30,40), Point(10,40,40),
+            Point(20,30,40), Point(45.4,30,40), Point(20,55.4,40),
+            Point(50,0,0), Point(50,25.4,0), Point(24.6,0,0),
+        ]
+        expect(result.positions.count == expected.count, "nested component count")
+        for (actual, target) in zip(result.positions, expected) {
+            expect(simd_distance(actual, target) < 0.001, "nested units: \(actual) expected \(target)")
+        }
+        expect(result.colors.prefix(6).allSatisfy { $0 == Point(1,0,0) }, "inherited palette belongs to parent")
+        expect(result.normals.allSatisfy { $0.z > 0.999 }, "mirrored instance winding")
+        let url = directory.appendingPathComponent("nested.3mf")
+        try data.write(to: url)
+        for purpose in [SpatialScene.Purpose.preview, .thumbnail] {
+            let scene = try SpatialScene(url: url, purpose: purpose)
+            let geometry = scene.scene.rootNode.childNodes.first?.childNodes.first?.geometry
+            expect(geometry?.elements.first?.primitiveCount == 3, "nested scene face count")
+            expect(geometry?.sources(for: .color).first?.vectorCount == 9, "nested scene colors")
+        }
+
+        let invalid = part.replacingOccurrences(of: "inch", with: "invalid")
+        let bad = try archive(in: directory, root: root, parts: ["3D/part.model": invalid])
+        do {
+            _ = try ThreeMFDecoder.decode(bad)
+            preconditionFailure("invalid part unit accepted")
+        } catch MeshError.malformed {}
+        print("OK 3MF nested units and inherited palette")
+    }
+
+    private static func checkFilamentSlots(in directory: URL) throws {
+        let xml = """
+        <model xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">
+        <resources><object id="1"><mesh><vertices>
+        <vertex x="0" y="0" z="0"/><vertex x="1" y="0" z="0"/><vertex x="0" y="1" z="0"/>
+        <vertex x="1" y="1" z="0"/><vertex x="2" y="0" z="0"/>
+        </vertices><triangles>
+        <triangle v1="0" v2="1" v3="2" paint_color="4"/>
+        <triangle v1="2" v2="1" v3="3"/>
+        <triangle v1="1" v2="4" v3="3"/>
+        </triangles></mesh></object></resources>
+        <build><item objectid="1"/><item objectid="1" transform="1 0 0 0 1 0 0 0 1 3 0 0"/></build></model>
+        """
+        let volumes = """
+        <config><object id="1"><metadata key="extruder" value="3"/>
+        <volume firstid="0" lastid="0"><metadata key="extruder" value="2"/></volume>
+        <volume firstid="2" lastid="2"><metadata key="extruder" value="4"/></volume>
+        </object></config>
+        """
+        for var settings in [
+            ["Metadata/project_settings.config": ##"{"filament_colour":["bad","#FF0000","#00FF00","#0000FF"]}"##],
+            ["Metadata/Slic3r_PE.config": "; filament_colour = ;#FF0000;#00FF00;#0000FF"],
+        ] {
+            settings["Metadata/Slic3r_PE_model.config"] = volumes
+            let data = try archive(in: directory, root: xml, parts: settings)
+            let mesh = try ThreeMFDecoder.decode(data)
+            let expected = [Point(1,0,0), Point(0,1,0), Point(0,0,1)]
+            expect(mesh.colors.count == 18, "two three-face instances")
+            for (i, color) in mesh.colors.enumerated() {
+                expect(color == expected[(i / 3) % 3], "filament slot or volume mismatch at vertex \(i)")
+            }
+        }
+        print("OK 3MF missing filament slots and volume ranges")
+    }
+
+    private static func checkMeshScaling(in directory: URL) throws {
+        func measure(_ count: Int) throws -> Double {
+            var vertices = "", triangles = ""
+            for i in 0..<(count + 2) {
+                vertices += #"<vertex x="\#(i)" y="\#(i % 2)" z="0"/>"#
+                if i >= 2 {
+                    triangles += #"<triangle v1="\#(i-2)" v2="\#(i-1)" v3="\#(i)"/>"#
+                }
+            }
+            let xml = """
+            <model xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">
+            <resources><object id="1"><mesh><vertices>\(vertices)</vertices>
+            <triangles>\(triangles)</triangles></mesh></object></resources>
+            <build><item objectid="1"/></build></model>
+            """
+            let data = try archive(in: directory, root: xml)
+            // Compare process CPU time, excluding XML generation, disk I/O and scheduling.
+            let start = clock_gettime_nsec_np(CLOCK_PROCESS_CPUTIME_ID)
+            let mesh = try ThreeMFDecoder.decode(data)
+            let elapsed = clock_gettime_nsec_np(CLOCK_PROCESS_CPUTIME_ID) - start
+            expect(mesh.positions.count == count * 3 && mesh.positions.last?.x == Float(count + 1),
+                   "large mesh truncated")
+            return Double(elapsed) / 1e6
+        }
+        let small = try measure(8_000)
+        let large = try measure(64_000)
+        print("3MF 8k / 64k triangles (CPU ms)", small, large)
+        // Allow 3x overhead beyond linear growth. Copying every prefix tends toward 64x.
+        expect(large < small * 24, "superlinear 3MF mesh parsing")
+    }
+
     static func run(in directory: URL) throws {
+        try checkNestedUnits(in: directory)
+        try checkFilamentSlots(in: directory)
+        try checkMeshScaling(in: directory)
         precondition(Module.resolve("3MF") == .manufacturing && !Module.manufacturing.bundled)
 
         // base materials default (green) + colorgroup triangle override (yellow)
