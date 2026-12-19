@@ -32,6 +32,7 @@ OBJ 和 PLY 优先走 Model I/O。当系统声明可导入但未得到网格时�
 [打包器](../Scripts/package-cad.py) 生成按文件压缩的二进制 plist。应用签名覆盖下载地址、包摘要、逐文件大小与摘要。仅主程序响应安装按钮，下载并由 [CADPackage](../Core/CADPackage.swift) 先核验包，再按清单在共享容器的临时目录解压，保留下载的隔离信息，复核文件后同卷移动至按摘要命名的目录。卸载只删除本版本目录。模块更新需要重新构建包含新清单的应用，旧版目录暂不自动清理。
 
 [CADDecoder](../Spatial/CAD.swift) 在每次请求检查模块目录，首次加载前核对库集合和摘要，随后调用同团队签名的 [CAD 桥接库](../CAD/CAD.cpp)。进程内缓存入口，已映射的代码随进程结束释放。STEP 和文本 BREP 按内存流读取。OCCT 7.9 的 IGES 路径使用受限临时副本，请求结束时删除。Open CASCADE 串行转换模型、三角化并应用各面的位置与朝向。同步回调分批交给 `Triangles` 计算面法线，复用 Mesh 的场景构建路径。
+开发时 [build-occt.sh](../Scripts/build-occt.sh) 从固定校验和的 OCCT 7.9.3 源码按 macOS 14.0 自建精简库，关闭 OpenGL 可视化与 Draw 模块，不启用 TBB 和 FreeType；[build-cad.py](../Scripts/build-cad.py) 从 `.build/occt/install` 取库，并在签名前拒绝任何最低系统版本高于 14.0 的动态库。
 
 输入限制 64 MiB，输出限制 100 万个有效三角面。可在读取、转换、三角化各阶段之间及输出批次间取消。单次原生调用期间无法及时中断，输出限制也无法约束内核峰值内存。复杂装配可能只显示部分几何。
 

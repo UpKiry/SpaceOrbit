@@ -2,7 +2,7 @@
 
 [项目首页](../README.md) · [当前架构](architecture.md) · [开发与验证](development.md)
 
-**状态：CAD 本机共享加载已验证，公开分发待验证。** 仅 Mesh 内置。开发版支持从本机 HTTP 下载独立 CAD 包，通过 App Group 让两个入口共享一份库。见[实现](architecture.md)与[验证步骤](development.md#cad)。下文的通用签名目录、独立更新、回滚及跨领域能力仍为提案。
+**状态：CAD 本机共享加载已验证，公开分发待验证。** 仅 Mesh 内置。开发版支持从本机 HTTP 下载独立 CAD 包，通过 App Group 让两个入口共享一份库。见[实现](architecture.md)与[验证步骤](development.md#cad)。当前发布使用 Apple Development 签名、未公证，首次打开需用户手动放行，见[开发指南](development.md)。下文的通用签名目录、独立更新、回滚及跨领域能力仍为提案。
 
 ## 用户装什么
 

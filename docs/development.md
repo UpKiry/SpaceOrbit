@@ -9,7 +9,7 @@
 
 日常验证只做与改动相关的步骤。已有可用版本时直接从第 3 步开始。下列完整流程适用于验证 GitHub Releases 下载和 CAD 重装。
 
-1. 打开 [Alpha 1 发布页](https://github.com/UpKiry/SpaceOrbit/releases/tag/v0.1.0-alpha.1)，下载应用 ZIP。关闭旧预览并退出 SpaceOrbit。开发机只保留仓库下 `.build/Development/SpaceOrbit.app` 这一份，将解压出的应用替换到此处再打开。已有发布版时跳过替换。若 macOS 提示安全风险，停止并记录提示原文。
+1. 打开 [Alpha 1 发布页](https://github.com/UpKiry/SpaceOrbit/releases/tag/v0.1.0-alpha.1)，下载应用 ZIP。关闭旧预览并退出 SpaceOrbit。开发机只保留仓库下 `.build/Development/SpaceOrbit.app` 这一份，将解压出的应用替换到此处再打开。已有发布版时跳过替换。未公证的发布包首次打开若被系统拦截，到「系统设置 → 隐私与安全性」点「仍要打开」；若出现其他安全警告，停止并记录提示原文。
 2. 在「按需安装」找到 CAD。仅测试重装时，点「卸载」，确认按钮变为「下载安装」。点「下载安装」，等待出现「已安装」和「卸载」。无需手动下载 CAD.orbit 或启动本地服务。
 3. 按 ⌘Q 退出主程序。在 Finder 打开仓库的 [Tests](../Tests) 文件夹，选中 `Box.step`，按空格。应看到长方体。拖动旋转、捏合缩放，再按空格关闭。检查其他格式时换成 `Box.igs` 或 `Box.brep`。
 4. 在 Finder 按 ⌘1 切到图标视图，按 ⌘J 确认启用「显示图标预览」。用新命名的样本副本避开旧缓存。应显示居中的模型缩略图。
@@ -17,14 +17,17 @@
 
 **Alpha 1 验收记录**　用户在本机重装后手动确认可用。此结果仅覆盖当前 Mac，其他设备的首次安装与系统信任仍待验证。
 
+**自建 OCCT 14.0 模块验收记录**　用户在本机 macOS 27.3 按第 2–4 步手动确认下载安装、空格预览与缩略图通过；低于 macOS 27 的系统与其他 Mac 仍待验证。
+
 ## 1. 不启动应用的检查
 
-先按 [README](../README.md) 准备依赖。[打包脚本](../Scripts/build-cad.py) 编译原生桥接库，将依赖复制到输出目录，改为相对路径并重新签名。检查用临时签名，开发包用同一开发身份。Xcode 和默认脚本构建均只启用 Mesh。发布前需另行核对各依赖的许可、架构与最低系统版本。
+先按 [README](../README.md) 准备依赖。[build-occt.sh](../Scripts/build-occt.sh) 用固定校验和的 OCCT 7.9.3 源码按 macOS 14.0 自建精简库，关闭 OpenGL 可视化与 Draw 模块，不启用 TBB 和 FreeType，默认安装到 `.build/occt/install`；已有兼容产物可用 `OCCT_PREFIX` 指定。[打包脚本](../Scripts/build-cad.py) 编译原生桥接库，将依赖复制到输出目录，改为相对路径并重新签名，并拒绝最低系统版本高于 14.0 的动态库。检查用临时签名，开发包用同一开发身份。Xcode 和默认脚本构建均只启用 Mesh。发布前需另行核对各依赖的许可、架构与最低系统版本。
 
 ```sh
 xcodebuild -version
 swiftc --version
 bash -n Scripts/build-local.sh
+bash -n Scripts/build-occt.sh
 sh -n Tests/check.sh
 plutil -lint Config/*.plist Config/*.entitlements SpaceOrbit.xcodeproj/project.pbxproj
 sh Tests/check.sh
@@ -50,7 +53,7 @@ bash Scripts/build-local.sh
 <a id="cad"></a>
 ## 独立 CAD 模块验证（开发环境）
 
-下列命令用于搭建本地下载环境。已安装 GitHub 版的用户按[手动验收](#manual)操作即可。
+下列命令用于搭建本地下载环境。已安装 GitHub 版的用户按[手动验收](#manual)操作即可。首次打包前先运行第 1 节的 `bash Scripts/build-occt.sh`。
 
 在同一工作树运行以下命令。使用同一个签名身份，退出旧应用并关闭预览。每次重新打包可能改变摘要，应使用配套清单构建。
 
@@ -81,7 +84,7 @@ bash Scripts/package-cad.sh "https://github.com/UpKiry/SpaceOrbit/releases/downl
 CAD_CATALOG=.build/modules-cad/CAD.plist ORBIT_ARCHIVE=".build/SpaceOrbit-$tag-arm64.zip" bash Scripts/build-local.sh
 ```
 
-开发签名不能保证其他 Mac 可运行。正式分发前仍需完成 Developer ID 签名、公证及干净系统下载验证。
+当前发布使用有效的 Apple Development 证书签名，未经 Developer ID 签名或公证。下载后的首次打开会被系统拦截，README 与发布说明应引导用户到「系统设置 → 隐私与安全性」点「仍要打开」；不要教用户删除隔离属性或关闭系统安全设置。Apple Development 证书一年有效，当前签名也没有安全时间戳：证书到期（本轮有效证书至 2027-12-17）或被吊销后旧包会验签失败，必须在到期前用有效证书重签并重新发布。若将来具备付费会员，正式分发仍应改用 Developer ID 签名和公证，并在干净的 Mac 上验证下载、扩展加载及实际预览。
 
 ## 3. 确认系统实际使用的版本
 
@@ -114,6 +117,7 @@ pgrep -fl 'SpatialPreview.appex/Contents/MacOS/SpatialPreview'
 | 脚本提示注册不完整 | 新包已经替换。核查是否在登录的图形会话、两个包的路径与主类声明。不要把此状态当作编译失败反复重签 |
 | 系统设置出现两行 SpaceOrbit | 比对工作树、旧构建和 /Applications 路径。先识别副本与归属，保留有效开发构建。避免全局重置、清空废纸篓或改动其他提供者 |
 | 签名静态检查通过但启动被拒 | 停止重试，查看 AMFI 与系统安全提示。曾有已吊销身份仍列在有效列表中。遇到 `CSSMERR_TP_CERT_REVOKED` 必须换有效身份。网络无法完成 OCSP 时先恢复网络并复核，不跳过检查 |
+| 下载的发布包首次打开被拦 | 在「系统设置 → 隐私与安全性」点「仍要打开」。若提示证书吊销、签名无效或文件已损坏，停止启动并反馈，不要反复重试或修改系统安全设置 |
 | 窗口正确但图标陈旧 | 改用新文件名的未缓存样本，单独核对 Thumbnail 注册与输出。不要用预览成功推断缩略图正常 |
 
 ## 5. 回归标准

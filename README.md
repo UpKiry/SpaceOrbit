@@ -4,7 +4,7 @@
 
 **[0.1.0 Alpha 1](https://github.com/UpKiry/SpaceOrbit/releases/tag/v0.1.0-alpha.1) · Apple Silicon · 开发预发布版**
 
-默认仅内置 Mesh。Alpha 版可在主程序内从 GitHub Releases 按需安装 CAD，预览和缩略图共享一份解析器。主应用目标系统为 macOS 14+，本版 CAD 要求 macOS 27。当前使用 Apple Development 签名，未经公证，其他 Mac 可能无法运行。遇到系统安全提示请停止启动。
+默认仅内置 Mesh。Alpha 版可在主程序内从 GitHub Releases 按需安装 CAD，预览和缩略图共享一份解析器。主应用目标系统为 macOS 14+；CAD 动态库已按 macOS 14.0 构建，但还没有在低于 macOS 27 的系统上实测。当前使用 Apple Development 签名，未经公证：下载后首次打开若被系统拦截，请到「系统设置 → 隐私与安全性」点「仍要打开」。遇到其他安全警告请停止并向项目反馈。
 
 ## 可预览的文件
 
@@ -20,7 +20,7 @@
 
 ## 从源码开始
 
-默认构建需要完整 Xcode。运行全量测试和制作独立 CAD 包另需 Python 3.9+ 和 Homebrew Open CASCADE 7.9。先运行 `brew install opencascade`，再在仓库根目录运行独立检查。CAD 的最低系统版本取决于构建时使用的动态库。本机 Apple Silicon 构建的 CAD 需要 macOS 27，尚未验证较早系统。
+默认构建需要完整 Xcode。运行全量测试和制作独立 CAD 包另需 Python 3.9+、CMake 和 Ninja。先运行 `brew install cmake ninja`，再运行 `bash Scripts/build-occt.sh` 按 macOS 14.0 从固定源码自建精简的 Open CASCADE 7.9.3（首次编译较久，产物在 `.build/occt/install`），之后在仓库根目录运行独立检查。CAD 产物中每个动态库的最低系统版本由打包脚本校验，不得超过 macOS 14.0；尚未在旧系统实测。
 
 ```sh
 sh Tests/check.sh
@@ -38,6 +38,7 @@ bash Scripts/build-local.sh
 
 | 需要做什么 | 入口 |
 | --- | --- |
+| 查看三维模块优先级、版本目标与验收条件 | [三维预览路线图](docs/roadmap.md) |
 | 手动验证 CAD 下载、空格预览与缩略图 | [手动验收步骤](docs/development.md#manual) |
 | 构建、检查签名、定位注册问题、验收变更 | [开发与验证](docs/development.md) |
 | 了解请求路径、渲染策略或新增格式 | [当前架构](docs/architecture.md) |
