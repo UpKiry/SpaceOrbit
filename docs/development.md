@@ -19,7 +19,9 @@
 
 **自建 OCCT 14.0 模块验收记录**　用户在本机 macOS 27.3 按第 2–4 步手动确认下载安装、空格预览与缩略图通过；低于 macOS 27 的系统与其他 Mac 仍待验证。
 
-**Alpha 2 开发检查**　`sh Tests/check.sh` 通过：3MF 颜色、单位、组件、production 路径、切片工程、多盘平铺和异常输入；彩色 STEP 装配与面级颜色；无颜色 STEP、IGES、BREP 回归。Finder 预览和缩略图仍待用户手动验收。
+**Alpha 2 开发检查**　`sh Tests/check.sh` 通过：3MF 颜色、单位、组件、production 路径、切片工程、多盘平铺和异常输入；彩色 STEP 装配与面级颜色；无颜色 STEP、IGES、BREP 回归。
+
+**Alpha 2 验收记录**　用户在本机 macOS 27.3 按下面的手动步骤确认：CAD ABI 2 模块下载安装成功；3MF 多盘位置与颜色、3MF 耗材颜色、彩色 STEP 装配与面级颜色在 Finder 空格预览中正常；3MF 与彩色 STEP 缩略图正常。此结果仅覆盖当前 Mac，其他 macOS 版本仍待验证。
 
 ### Alpha 2：3MF 与 CAD 颜色手动验收
 
