@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build a local application without launching it or invoking Launch Services.
+# Build and register only the validated development bundle at its stable path.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p .build
@@ -52,4 +52,17 @@ if ! mv "$app" "$target"; then
     fi
     exit 1
 fi
-echo "$target"
+# Replacing the entire bundle can remove both PlugInKit registrations.
+# Let macOS rediscover the signed host without changing user preferences.
+open -g "$target"
+for attempt in {1..20}; do
+    entries=$(pluginkit -m -A -D -v 2>/dev/null || true)
+    if grep -Fq "$target/Contents/PlugIns/SpatialPreview.appex" <<< "$entries" &&
+       grep -Fq "$target/Contents/PlugIns/SpatialThumbnail.appex" <<< "$entries"; then
+        echo "$target"
+        exit 0
+    fi
+    sleep 0.5
+done
+echo "Build succeeded but Quick Look registration is incomplete: $target" >&2
+exit 1

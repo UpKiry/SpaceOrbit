@@ -42,9 +42,11 @@ struct MeshDecoder: SpatialDecoder {
                                   vectorCount: points.count, usesFloatComponents: true, componentsPerVector: 3,
                                   bytesPerComponent: 4, dataOffset: 0, dataStride: MemoryLayout<Point>.stride)
             }
-            let indices = Array(0..<UInt32(mesh.positions.count))
+            // The decoder already writes three consecutive vertices per face.
+            let faces = SCNGeometryElement(data: nil, primitiveType: .triangles,
+                                           primitiveCount: mesh.positions.count / 3, bytesPerIndex: 0)
             let geometry = SCNGeometry(sources: [source(mesh.positions, .vertex), source(mesh.normals, .normal)],
-                                       elements: [SCNGeometryElement(indices: indices, primitiveType: .triangles)])
+                                       elements: [faces])
             geometry.materials = [matte()]
             root.addChildNode(SCNNode(geometry: geometry))
         }
@@ -65,7 +67,9 @@ struct SpatialScene {
     let scene = SCNScene()
     let camera = SCNNode()
 
-    init(url: URL) throws {
+    enum Purpose { case preview, thumbnail }
+
+    init(url: URL, purpose: Purpose = .preview) throws {
         guard let module = Module.resolve(url.pathExtension), module.bundled else { throw MeshError.unsupported }
         let decoder: any SpatialDecoder = MeshDecoder()
         let model = try decoder.geometry(at: url)
@@ -82,8 +86,10 @@ struct SpatialScene {
         camera.camera?.fieldOfView = 38
         camera.camera?.zNear = 0.01
         camera.camera?.zFar = 100
-        camera.camera?.screenSpaceAmbientOcclusionIntensity = 1.2
-        camera.camera?.screenSpaceAmbientOcclusionRadius = 0.08
+        if purpose == .preview {
+            camera.camera?.screenSpaceAmbientOcclusionIntensity = 1.2
+            camera.camera?.screenSpaceAmbientOcclusionRadius = 0.08
+        }
         camera.position = SCNVector3(2.2,1.6,2.7)
         camera.look(at: SCNVector3Zero)
         scene.rootNode.addChildNode(camera)

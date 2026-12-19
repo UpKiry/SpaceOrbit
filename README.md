@@ -20,8 +20,8 @@ macOS 14 及以上的 Finder 三维快速查看工具。0.1.0 提供一个 Swift
 
 - 打开 [Xcode 工程](SpaceOrbit.xcodeproj)。App 仅引用 Core，两个原生扩展复用 Core 和 Spatial。
 - 运行 `sh Tests/check.sh` 独立检查格式解析与模块路由，不运行扩展。
-- 退出运行中的 SpaceOrbit，执行 `bash Scripts/build-local.sh`。需要 Xcode、有效的 Apple Development 身份和网络证书检查。成功后执行 `open .build/Development/SpaceOrbit.app`。
+- 退出运行中的 SpaceOrbit，执行 `bash Scripts/build-local.sh`。需要 Xcode、有效的 Apple Development 身份和网络证书检查。签名验证通过后，脚本会在后台打开开发版并核对两个扩展的登记路径，不改变系统开关。
 - Xcode Debug 和 Release 共用上述输出目录，避免并发构建。无需复制到 /Applications。
-- 当前交付为 Apple Silicon 开发签名包，未公证。尚未在 Finder 实测启用、预览、缩略图和操作手势。遇到系统安全警告请停止，不要绕过保护。
+- 当前交付为 Apple Silicon 开发签名包，未公证。初版已由用户验证运行流畅，优化后的 Finder 负载仍待测量。遇到系统安全警告请停止，不要绕过保护。
 
 详见 [分层设计](docs/distribution.md) 和 [交接记录](HANDOFF.md)。

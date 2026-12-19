@@ -21,6 +21,13 @@ import SceneKit
                 let model = try SpatialScene(url: url)
                 let node = model.scene.rootNode.childNodes[0]
                 precondition(node.childNodes[0].geometry!.sources(for: .vertex)[0].vectorCount == 3)
+                if name == "binary.stl" {
+                    let faces = node.childNodes[0].geometry!.elements[0]
+                    precondition(faces.primitiveCount == 1 && faces.primitiveType == .triangles)
+                    precondition(model.camera.camera!.screenSpaceAmbientOcclusionIntensity > 0)
+                    let thumbnail = try SpatialScene(url: url, purpose: .thumbnail)
+                    precondition(thumbnail.camera.camera!.screenSpaceAmbientOcclusionIntensity == 0)
+                }
                 print("OK",name)
             } catch { print("FAIL",name,error); throw error }
         }

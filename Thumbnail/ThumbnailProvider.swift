@@ -5,7 +5,7 @@ final class ThumbnailProvider: QLThumbnailProvider {
     override func provideThumbnail(for request: QLFileThumbnailRequest,
                                    _ handler: @escaping (QLThumbnailReply?, Error?) -> Void) {
         do {
-            let model = try SpatialScene(url: request.fileURL)
+            let model = try SpatialScene(url: request.fileURL, purpose: .thumbnail)
             let size = min(request.maximumSize.width, request.maximumSize.height)
             let points = CGSize(width: size, height: size)
             let pixels = min(1024, max(1, ceil(size * request.scale)))
@@ -13,7 +13,7 @@ final class ThumbnailProvider: QLThumbnailProvider {
             renderer.scene = model.scene
             renderer.pointOfView = model.camera
             let snapshot = renderer.snapshot(atTime: 0, with: CGSize(width: pixels, height: pixels),
-                                             antialiasingMode: .multisampling4X)
+                                             antialiasingMode: .multisampling2X)
             guard let image = snapshot.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
                 throw MeshError.malformed
             }

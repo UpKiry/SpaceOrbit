@@ -8,7 +8,10 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
 
     override func loadView() {
         canvas.backgroundColor = .clear
-        canvas.antialiasingMode = .multisampling4X
+        // Zero follows the display link, including when the window moves between screens.
+        canvas.preferredFramesPerSecond = 0
+        canvas.rendersContinuously = false
+        canvas.antialiasingMode = .multisampling2X
         canvas.allowsCameraControl = true
         canvas.defaultCameraController.interactionMode = .orbitTurntable
         view = canvas
