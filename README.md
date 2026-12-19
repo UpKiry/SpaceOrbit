@@ -38,6 +38,7 @@ bash Scripts/build-local.sh
 
 | 需要做什么 | 入口 |
 | --- | --- |
+| 手动验证 CAD 下载、空格预览与缩略图 | [手动验收步骤](docs/development.md#manual) |
 | 构建、检查签名、定位注册问题、验收变更 | [开发与验证](docs/development.md) |
 | 了解请求路径、渲染策略或新增格式 | [当前架构](docs/architecture.md) |
 | 研究可下载解析器、兼容性和回滚 | [模块分发设计提案](docs/distribution.md) |
