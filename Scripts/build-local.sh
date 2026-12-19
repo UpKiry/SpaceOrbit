@@ -1,0 +1,55 @@
+#!/bin/bash
+# Build a local application without launching it or invoking Launch Services.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p .build
+output="$PWD/.build/Development"
+mkdir -p "$output"
+stage=$(mktemp -d "$PWD/.build/.package.XXXXXXXX")
+trap 'rm -rf -- "$stage"' EXIT
+app="$stage/SpaceOrbit.app"
+identity="${SIGN_IDENTITY:-}"
+if [[ -z "$identity" ]]; then
+    identity=$(security find-identity -v -p codesigning | awk '/"Apple Development:/ && !/CSSMERR/ {print $2}')
+    if [[ ! "$identity" =~ ^[0-9A-Fa-f]{40}$ ]]; then
+        echo "Specify one valid Apple Development fingerprint with SIGN_IDENTITY." >&2
+        exit 1
+    fi
+fi
+build() {
+    local name="$1" bundle="$2" identifier="$3"
+    shift 3
+    mkdir -p "$bundle/Contents/MacOS"
+    sed -e "s/\$(PRODUCT_NAME)/$name/g" -e "s/\$(PRODUCT_MODULE_NAME)/$name/g" \
+        -e "s/\$(EXECUTABLE_NAME)/$name/g" -e "s/\$(PRODUCT_BUNDLE_IDENTIFIER)/$identifier/g" \
+        -e 's/$(MACOSX_DEPLOYMENT_TARGET)/14.0/g' "Config/$name.plist" > "$bundle/Contents/Info.plist"
+    plutil -lint "$bundle/Contents/Info.plist"
+    swiftc -O -swift-version 5 -target "$(uname -m)-apple-macosx14.0" \
+        -module-cache-path "$PWD/.build/modules" -module-name "$name" \
+        Core/*.swift "$@" -o "$bundle/Contents/MacOS/$name"
+    codesign --force --sign "$identity" --options runtime --entitlements Config/Sandbox.entitlements "$bundle"
+    # Static verification alone can pass with a revoked development certificate.
+    local prefix="$stage/$name-cert"
+    codesign -d --extract-certificates="$prefix" "$bundle"
+    security verify-cert -c "${prefix}0" -c "${prefix}1" -p codeSign -R ocsp -R require
+}
+for kind in Preview Thumbnail; do
+    name="Spatial$kind"
+    build "$name" "$app/Contents/PlugIns/$name.appex" "dev.spaceorbit.app.$name" \
+        -application-extension -Xlinker -e -Xlinker _NSExtensionMain Spatial/*.swift "$kind"/*.swift
+done
+build SpaceOrbit "$app" dev.spaceorbit.app App/*.swift
+codesign --verify --deep --strict --verbose=2 "$app"
+# Publish only after all validations pass. Keep the old build on failure.
+target="$output/SpaceOrbit.app"
+if [[ -e "$target" ]]; then
+    [[ ! -L "$target" && "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$target/Contents/Info.plist")" == dev.spaceorbit.app ]]
+    mv "$target" "$stage/previous"
+fi
+if ! mv "$app" "$target"; then
+    if [[ -d "$stage/previous" ]]; then
+        mv "$stage/previous" "$target" || { trap - EXIT; echo "Previous build: $stage/previous" >&2; }
+    fi
+    exit 1
+fi
+echo "$target"

@@ -1,0 +1,37 @@
+import Foundation
+import SceneKit
+
+@main struct Checks {
+    static func main() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let vertices = "0 0 0\n1 0 0\n0 1 0\n"
+        let ascii = "solid sample\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 1 0 0\nvertex 0 1 0\nendloop\nendfacet\nendsolid sample"
+        let off = "OFF\n3 1 0\n" + vertices + "3 0 1 2\n"
+        let obj = "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n"
+        let ply = "ply\nformat ascii 1.0\nelement vertex 3\nproperty float x\nproperty float y\nproperty float z\nelement face 1\nproperty list uchar int vertex_indices\nend_header\n" + vertices + "3 0 1 2\n"
+        var binary = Data(count: 134)
+        binary[80] = 1
+        for offset in [108,124] { binary[offset+2] = 128; binary[offset+3] = 63 }
+        for (name, bytes) in [("binary.stl", binary), ("model.STL",Data(ascii.utf8)), ("model.off",Data(off.utf8)), ("model.obj",Data(obj.utf8)), ("model.ply",Data(ply.utf8))] {
+            let url = directory.appendingPathComponent(name)
+            try bytes.write(to: url)
+            do {
+                let model = try SpatialScene(url: url)
+                let node = model.scene.rootNode.childNodes[0]
+                precondition(node.childNodes[0].geometry!.sources(for: .vertex)[0].vectorCount == 3)
+                print("OK",name)
+            } catch { print("FAIL",name,error); throw error }
+        }
+        for (ext, input) in [("off",off.replacingOccurrences(of:"3 0 1 2",with:"3 0 1 8")),("stl",""),("stl","vertex nan 1 0"),("stl","vertex 0 0 0")] {
+            do { _ = try Triangles.decode(Data(input.utf8),format:ext); fatalError("Invalid geometry accepted") }
+            catch MeshError.malformed {}
+        }
+        precondition(Module.resolve("StEP") == .cad && !Module.cad.bundled)
+        precondition(Module.resolve("txt") == nil)
+        let formats = Module.allCases.flatMap(\.formats)
+        precondition(formats.count == Set(formats).count)
+        print("OK invalid inputs and catalog")
+    }
+}

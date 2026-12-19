@@ -1,0 +1,34 @@
+import Quartz
+import SceneKit
+
+final class PreviewViewController: NSViewController, QLPreviewingController {
+    private let canvas = SCNView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
+    private var request = UUID()
+    private var worker: Task<SpatialScene, Error>?
+
+    override func loadView() {
+        canvas.backgroundColor = .clear
+        canvas.antialiasingMode = .multisampling4X
+        canvas.allowsCameraControl = true
+        canvas.defaultCameraController.interactionMode = .orbitTurntable
+        view = canvas
+        preferredContentSize = canvas.frame.size
+    }
+
+    func preparePreviewOfFile(at url: URL) async throws {
+        _ = view
+        worker?.cancel()
+        canvas.scene = nil
+        let id = UUID()
+        request = id
+        let task = Task.detached(priority: .userInitiated) { try SpatialScene(url: url) }
+        worker = task
+        defer { if request == id { worker = nil } }
+        let result = try await withTaskCancellationHandler { try await task.value } onCancel: { task.cancel() }
+        try Task.checkCancellation()
+        guard request == id else { throw CancellationError() }
+        canvas.scene = result.scene
+        canvas.pointOfView = result.camera
+        canvas.defaultCameraController.target = SCNVector3Zero
+    }
+}
