@@ -21,7 +21,7 @@
 
 **Alpha 2 开发检查**　`sh Tests/check.sh` 通过：3MF 颜色、单位、组件、production 路径、切片工程、多盘平铺和异常输入；彩色 STEP 装配与面级颜色；无颜色 STEP、IGES、BREP 回归。检查先在 `.build/Frameworks` 构建 CAD 与 3MF 模块，再由 `ORBIT_CHECKS` 加载，3MF 解析代码不在扩展可执行文件中。
 
-**Alpha 2 验收状态**　更正前（3MF 内置）的手动验收不覆盖模块边界，已作废；待按下面流程重验 CAD 与 3MF 两个按需模块。此前确认的 CAD ABI 2 颜色与 3MF 模型显示内容本身仍有效。
+**Alpha 2 验收记录**　用户在本机 macOS 27.3 确认：3MF 与 CAD 均可在「按需安装」中独立下载和卸载；3MF 卸载后 Finder 预览提示「请在 SpaceOrbit 中安装 3MF 模块。」且缩略图不出图，重新安装后恢复；3MF 多盘与耗材颜色、彩色 STEP 装配与面级颜色的空格预览和缩略图正常。此结果仅覆盖当前 Mac，其他 macOS 版本仍待验证。
 
 ### Alpha 2：3MF 与 CAD 颜色手动验收
 
