@@ -27,12 +27,16 @@ build() {
     swiftc -O -swift-version 5 -target "$(uname -m)-apple-macosx14.0" \
         -module-cache-path "$PWD/.build/modules" -module-name "$name" \
         Core/*.swift "$@" -o "$bundle/Contents/MacOS/$name"
+    if [[ "$name" != SpaceOrbit ]]; then
+        cp -R "$stage/Frameworks" "$bundle/Contents/"
+    fi
     codesign --force --sign "$identity" --options runtime --entitlements Config/Sandbox.entitlements "$bundle"
     # Static verification alone can pass with a revoked development certificate.
     local prefix="$stage/$name-cert"
     codesign -d --extract-certificates="$prefix" "$bundle"
     security verify-cert -c "${prefix}0" -c "${prefix}1" -p codeSign -R ocsp -R require
 }
+python3 Scripts/build-cad.py "$stage/Frameworks" "$identity"
 for kind in Preview Thumbnail; do
     name="Spatial$kind"
     build "$name" "$app/Contents/PlugIns/$name.appex" "dev.spaceorbit.app.$name" \

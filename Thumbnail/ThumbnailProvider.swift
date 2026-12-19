@@ -18,7 +18,7 @@ final class ThumbnailProvider: QLThumbnailProvider {
                 throw MeshError.malformed
             }
             handler(QLThumbnailReply(contextSize: points) { context in
-                context.draw(image, in: CGRect(origin: .zero, size: points))
+                context.draw(image, in: context.boundingBoxOfClipPath)
                 return true
             }, nil)
         } catch { handler(nil, error) }

@@ -35,8 +35,27 @@ import SceneKit
             do { _ = try Triangles.decode(Data(input.utf8),format:ext); fatalError("Invalid geometry accepted") }
             catch MeshError.malformed {}
         }
-        precondition(Module.resolve("StEP") == .cad && !Module.cad.bundled)
+        precondition(Module.resolve("StEP") == .cad && Module.cad.bundled)
         precondition(Module.resolve("txt") == nil)
+        let box = try Data(contentsOf: URL(fileURLWithPath: "Tests/Box.step"))
+        for ext in ["step", "STP"] {
+            let url = directory.appendingPathComponent("box." + ext)
+            try box.write(to: url)
+            for purpose in [SpatialScene.Purpose.preview, .thumbnail] {
+                let model = try SpatialScene(url: url, purpose: purpose)
+                let node = model.scene.rootNode.childNodes[0]
+                precondition(node.childNodes[0].geometry!.elements[0].primitiveCount == 12)
+            }
+            try Data("broken".utf8).write(to: url)
+            do { _ = try SpatialScene(url: url); fatalError("Malformed STEP accepted") }
+            catch MeshError.malformed {}
+            let file = try FileHandle(forWritingTo: url)
+            try file.truncate(atOffset: 64 * 1024 * 1024 + 1)
+            try file.close()
+            do { _ = try SpatialScene(url: url); fatalError("Oversized STEP accepted") }
+            catch MeshError.oversized {}
+            print("OK", ext)
+        }
         let formats = Module.allCases.flatMap(\.formats)
         precondition(formats.count == Set(formats).count)
         print("OK invalid inputs and catalog")

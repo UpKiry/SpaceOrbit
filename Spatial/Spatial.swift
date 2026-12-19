@@ -10,9 +10,7 @@ protocol SpatialDecoder {
 struct MeshDecoder: SpatialDecoder {
     func geometry(at url: URL) throws -> SCNNode {
         let ext = url.pathExtension.lowercased()
-        let info = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
-        guard info.isRegularFile == true, let bytes = info.fileSize, bytes > 0 else { throw MeshError.malformed }
-        guard bytes <= 64 * 1024 * 1024 else { throw MeshError.oversized }
+        try validateModel(url)
         let root = SCNNode()
         if ext == "obj" || ext == "ply" {
             guard MDLAsset.canImportFileExtension(ext) else { throw MeshError.unsupported }
@@ -37,30 +35,42 @@ struct MeshDecoder: SpatialDecoder {
         // If Model I/O cannot reopen the URL, parse the granted file directly.
         if root.childNodes.isEmpty {
             let mesh = try Triangles.decode(Data(contentsOf: url), format: ext)
-            func source(_ points: [Point], _ semantic: SCNGeometrySource.Semantic) -> SCNGeometrySource {
-                SCNGeometrySource(data: points.withUnsafeBytes { Data($0) }, semantic: semantic,
-                                  vectorCount: points.count, usesFloatComponents: true, componentsPerVector: 3,
-                                  bytesPerComponent: 4, dataOffset: 0, dataStride: MemoryLayout<Point>.stride)
-            }
-            // The decoder already writes three consecutive vertices per face.
-            let faces = SCNGeometryElement(data: nil, primitiveType: .triangles,
-                                           primitiveCount: mesh.positions.count / 3, bytesPerIndex: 0)
-            let geometry = SCNGeometry(sources: [source(mesh.positions, .vertex), source(mesh.normals, .normal)],
-                                       elements: [faces])
-            geometry.materials = [matte()]
-            root.addChildNode(SCNNode(geometry: geometry))
+            root.addChildNode(mesh.node())
         }
         return root
     }
+}
 
-    private func matte() -> SCNMaterial {
-        let material = SCNMaterial()
-        material.diffuse.contents = NSColor(srgbRed: 0.91, green: 0.89, blue: 0.84, alpha: 1)
-        material.lightingModel = .blinn
-        material.specular.contents = NSColor(white: 0.12, alpha: 1)
-        material.isDoubleSided = true
-        return material
+func validateModel(_ url: URL) throws {
+    let info = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+    guard info.isRegularFile == true, let bytes = info.fileSize, bytes > 0 else { throw MeshError.malformed }
+    guard bytes <= 64 * 1024 * 1024 else { throw MeshError.oversized }
+}
+
+extension Triangles {
+    func node() -> SCNNode {
+        func source(_ points: [Point], _ semantic: SCNGeometrySource.Semantic) -> SCNGeometrySource {
+            SCNGeometrySource(data: points.withUnsafeBytes { Data($0) }, semantic: semantic,
+                              vectorCount: points.count, usesFloatComponents: true, componentsPerVector: 3,
+                              bytesPerComponent: 4, dataOffset: 0, dataStride: MemoryLayout<Point>.stride)
+        }
+        // The decoder already writes three consecutive vertices per face.
+        let faces = SCNGeometryElement(data: nil, primitiveType: .triangles,
+                                       primitiveCount: positions.count / 3, bytesPerIndex: 0)
+        let geometry = SCNGeometry(sources: [source(positions, .vertex), source(normals, .normal)],
+                                   elements: [faces])
+        geometry.materials = [matte()]
+        return SCNNode(geometry: geometry)
     }
+}
+
+private func matte() -> SCNMaterial {
+    let material = SCNMaterial()
+    material.diffuse.contents = NSColor(srgbRed: 0.91, green: 0.89, blue: 0.84, alpha: 1)
+    material.lightingModel = .blinn
+    material.specular.contents = NSColor(white: 0.12, alpha: 1)
+    material.isDoubleSided = true
+    return material
 }
 
 struct SpatialScene {
@@ -71,7 +81,12 @@ struct SpatialScene {
 
     init(url: URL, purpose: Purpose = .preview) throws {
         guard let module = Module.resolve(url.pathExtension), module.bundled else { throw MeshError.unsupported }
-        let decoder: any SpatialDecoder = MeshDecoder()
+        let decoder: any SpatialDecoder
+        switch module {
+        case .mesh: decoder = MeshDecoder()
+        case .cad: decoder = CADDecoder()
+        default: throw MeshError.unsupported
+        }
         let model = try decoder.geometry(at: url)
         try Task.checkCancellation()
         let (center, rawRadius) = model.boundingSphere
@@ -80,7 +95,7 @@ struct SpatialScene {
               [center.x,center.y,center.z].allSatisfy({ ($0 / radius).isFinite }) else { throw MeshError.malformed }
         model.pivot = SCNMatrix4MakeTranslation(center.x, center.y, center.z)
         model.scale = SCNVector3(1/radius,1/radius,1/radius)
-        if url.pathExtension.lowercased() == "stl" { model.eulerAngles.x = -.pi / 2 }
+        if module == .cad || url.pathExtension.lowercased() == "stl" { model.eulerAngles.x = -.pi / 2 }
         scene.rootNode.addChildNode(model)
         camera.camera = SCNCamera()
         camera.camera?.fieldOfView = 38

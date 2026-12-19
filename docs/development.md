@@ -6,6 +6,8 @@
 
 ## 1. 不启动应用的检查
 
+先按 [README](../README.md) 准备依赖。[打包脚本](../Scripts/build-cad.py) 编译原生桥接库，将依赖复制到输出目录，改为相对路径并重新签名。检查用临时签名，开发包用同一开发身份。Xcode 脚本阶段在两个扩展中分别执行。发布前需另行核对各依赖的许可、架构与最低系统版本。
+
 ```sh
 xcodebuild -version
 swiftc --version
@@ -16,7 +18,7 @@ sh Tests/check.sh
 git diff --check
 ```
 
-[检查程序](../Tests/Checks.swift)在临时目录生成文本和二进制 STL、OBJ、PLY、OFF，检查几何、无效输入、模块映射，以及预览和缩略图的环境遮蔽差异。它只编译 Core、Spatial 和检查程序，不覆盖 SwiftUI、扩展注册或 Finder。受限环境下 OBJ、PLY 可能走备用路径，涉及材质时还应在正常图形会话中验证。
+[检查程序](../Tests/Checks.swift)在临时目录生成文本和二进制 STL、OBJ、PLY、OFF，检查几何、无效输入、模块映射，以及预览和缩略图的环境遮蔽差异。另以 Open CASCADE 生成的 10 × 20 × 30 长方体检查 STEP、STP 在两种场景中的面数、损坏与超限文件。检查包含 CAD 桥接库、Core、Spatial 和检查程序，不覆盖 SwiftUI、扩展注册或 Finder。受限环境下 OBJ、PLY 可能走备用路径，涉及材质时还应在正常图形会话中验证。
 
 ## 2. 更新唯一的开发构建
 
@@ -44,7 +46,7 @@ pluginkit -m -A -D -v | grep -F 'dev.spaceorbit.app.'
 
 | 扩展标识 | 期望包名 | 如何验收 |
 | --- | --- | --- |
-| `dev.spaceorbit.app.SpatialPreview` | `SpatialPreview.appex` | 新建或选取未缓存的 STL，按空格检查几何、旋转、缩放和关闭 |
+| `dev.spaceorbit.app.SpatialPreview` | `SpatialPreview.appex` | 新建或选取未缓存的 STEP、STP 和 STL，按空格检查几何、旋转、缩放和关闭 |
 | `dev.spaceorbit.app.SpatialThumbnail` | `SpatialThumbnail.appex` | Finder 图标视图开启图标预览，查看未缓存样本的缩略图 |
 
 单个 SpaceOrbit 行下出现两个「快速查看」符合设计。系统登记只说明能发现扩展。若要确认 STL 请求的处理者，可在预览打开时对照进程路径。
