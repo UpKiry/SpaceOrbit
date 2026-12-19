@@ -5,29 +5,13 @@
 	};
 	objectVersion = 56;
 	objects = {
+		000000000000000000000090 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Core/CADPackage.swift"; sourceTree = "<group>"; };
+		000000000000000000000091 = { isa = PBXBuildFile; fileRef = 000000000000000000000090; };
+		000000000000000000000092 = { isa = PBXBuildFile; fileRef = 000000000000000000000090; };
+		000000000000000000000093 = { isa = PBXBuildFile; fileRef = 000000000000000000000090; };
 		000000000000000000000080 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Spatial/CAD.swift"; sourceTree = "<group>"; };
 		000000000000000000000081 = { isa = PBXBuildFile; fileRef = 000000000000000000000080; };
 		000000000000000000000082 = { isa = PBXBuildFile; fileRef = 000000000000000000000080; };
-		000000000000000000000083 = {
-			isa = PBXShellScriptBuildPhase;
-			name = "Embed STEP libraries";
-			buildActionMask = 2147483647;
-			files = ();
-			alwaysOutOfDate = 1;
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "python3 Scripts/build-cad.py \"$TARGET_BUILD_DIR/$FRAMEWORKS_FOLDER_PATH\" \"$EXPANDED_CODE_SIGN_IDENTITY\"";
-		};
-		000000000000000000000084 = {
-			isa = PBXShellScriptBuildPhase;
-			name = "Embed STEP libraries";
-			buildActionMask = 2147483647;
-			files = ();
-			alwaysOutOfDate = 1;
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "python3 Scripts/build-cad.py \"$TARGET_BUILD_DIR/$FRAMEWORKS_FOLDER_PATH\" \"$EXPANDED_CODE_SIGN_IDENTITY\"";
-		};
 		000000000000000000000001 = {
 			isa = "PBXFileReference";
 			lastKnownFileType = "sourcecode.swift";
@@ -84,6 +68,7 @@
 			files = (
 				"000000000000000000000008",
 				"000000000000000000000009",
+				"000000000000000000000091",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -171,6 +156,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				"000000000000000000000010",
+				"000000000000000000000092",
 				"000000000000000000000011",
 				"000000000000000000000012",
 				"000000000000000000000013",
@@ -226,7 +212,6 @@
 			buildConfigurationList = "000000000000000000000017";
 			buildPhases = (
 				"000000000000000000000014",
-				"000000000000000000000083",
 			);
 			buildRules = (
 			);
@@ -260,6 +245,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				"00000000000000000000001A",
+				"000000000000000000000093",
 				"00000000000000000000001B",
 				"00000000000000000000001C",
 				"000000000000000000000082",
@@ -315,7 +301,6 @@
 			buildConfigurationList = "000000000000000000000021";
 			buildPhases = (
 				"00000000000000000000001E",
-				"000000000000000000000084",
 			);
 			buildRules = (
 			);
@@ -367,6 +352,7 @@
 			children = (
 				"000000000000000000000001",
 				"000000000000000000000002",
+				"000000000000000000000090",
 				"000000000000000000000003",
 				"000000000000000000000004",
 				"000000000000000000000005",

@@ -3,6 +3,7 @@ import SceneKit
 
 final class PreviewViewController: NSViewController, QLPreviewingController {
     private let canvas = SCNView(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
+    private let missingModule = NSTextField(labelWithString: "")
     private var request = UUID()
     private var worker: Task<SpatialScene, Error>?
 
@@ -14,6 +15,15 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         canvas.antialiasingMode = .multisampling2X
         canvas.allowsCameraControl = true
         canvas.defaultCameraController.interactionMode = .orbitTurntable
+        missingModule.alignment = .center
+        missingModule.isHidden = true
+        missingModule.translatesAutoresizingMaskIntoConstraints = false
+        canvas.addSubview(missingModule)
+        NSLayoutConstraint.activate([
+            missingModule.centerXAnchor.constraint(equalTo: canvas.centerXAnchor),
+            missingModule.centerYAnchor.constraint(equalTo: canvas.centerYAnchor),
+            missingModule.widthAnchor.constraint(lessThanOrEqualTo: canvas.widthAnchor, multiplier: 0.9)
+        ])
         view = canvas
         preferredContentSize = canvas.frame.size
     }
@@ -24,6 +34,13 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         canvas.scene = nil
         let id = UUID()
         request = id
+        missingModule.isHidden = true
+        if Module.resolve(url.pathExtension) == .cad, let directory = CADPackage.current?.directory,
+           !FileManager.default.fileExists(atPath: directory.path) {
+            missingModule.stringValue = "\(url.lastPathComponent)\n请在 SpaceOrbit 中安装 CAD 模块。"
+            missingModule.isHidden = false
+            return
+        }
         let task = Task.detached(priority: .userInitiated) { try SpatialScene(url: url) }
         worker = task
         defer { if request == id { worker = nil } }

@@ -80,7 +80,7 @@ struct SpatialScene {
     enum Purpose { case preview, thumbnail }
 
     init(url: URL, purpose: Purpose = .preview) throws {
-        guard let module = Module.resolve(url.pathExtension), module.bundled else { throw MeshError.unsupported }
+        guard let module = Module.resolve(url.pathExtension) else { throw MeshError.unsupported }
         let decoder: any SpatialDecoder
         switch module {
         case .mesh: decoder = MeshDecoder()

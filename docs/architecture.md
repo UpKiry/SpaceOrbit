@@ -25,9 +25,13 @@ SpaceOrbit 0.1.0 将系统入口与模型处理分开。一个应用包携带两
 
 OBJ 和 PLY 优先走 Model I/O。当系统声明可导入但未得到网格时，尝试直接读取文本几何。系统声明不支持、文件损坏及超出资源上限有各自的错误路径。Model I/O 的顶点检查发生在导入之后，无法保证导入阶段的峰值内存。详见[格式限制](../README.md)。
 
-## STEP 请求
+## 独立 CAD 模块
 
-两个入口均声明 `org.iso.step` 和 `com.bambulab.step`。[CADDecoder](../Spatial/CAD.swift) 仅从各自扩展包 Frameworks 加载签名的 [STEP 桥接库](../CAD/Step.cpp)，按内存流读取文件。Open CASCADE 在进程内串行转换根形状、三角化并应用各面的位置与朝向。通过同步回调分批交给 `Triangles` 计算面法线，复用 Mesh 的场景构建路径。缺失依赖时 CAD 返回不支持，Mesh 无需加载该库。
+默认 plist 只声明 Mesh。指定 `CAD_CATALOG` 后，[配置脚本](../Scripts/configure-cad.py) 在签名前给两个入口加入 STEP、IGES、BREP 类型，为三个目标配置同一 Team 前缀的 App Group，仅给主程序添加网络客户端权限。用户卸载模块后类型声明仍存在，预览显示安装提示，缩略图返回错误。系统可能保留旧图。
+
+[打包器](../Scripts/package-cad.py) 生成按文件压缩的二进制 plist。应用签名覆盖下载地址、包摘要、逐文件大小与摘要。仅主程序响应安装按钮，下载并由 [CADPackage](../Core/CADPackage.swift) 先核验包，再按清单在共享容器的临时目录解压，保留下载的隔离信息，复核文件后同卷移动至按摘要命名的目录。卸载只删除本版本目录。模块更新需要重新构建包含新清单的应用，旧版目录暂不自动清理。
+
+[CADDecoder](../Spatial/CAD.swift) 在每次请求检查模块目录，首次加载前核对库集合和摘要，随后调用同团队签名的 [CAD 桥接库](../CAD/CAD.cpp)。进程内缓存入口，已映射的代码随进程结束释放。STEP 和文本 BREP 按内存流读取。OCCT 7.9 的 IGES 路径使用受限临时副本，请求结束时删除。Open CASCADE 串行转换模型、三角化并应用各面的位置与朝向。同步回调分批交给 `Triangles` 计算面法线，复用 Mesh 的场景构建路径。
 
 输入限制 64 MiB，输出限制 100 万个有效三角面。可在读取、转换、三角化各阶段之间及输出批次间取消。单次原生调用期间无法及时中断，输出限制也无法约束内核峰值内存。复杂装配可能只显示部分几何。
 
@@ -46,6 +50,6 @@ OBJ 和 PLY 优先走 Model I/O。当系统声明可导入但未得到网格时�
 
 1. 确定具体 UTType、后缀和潜在冲突。优先复用已声明类型。OFF 的导入声明见[宿主配置](../Config/SpaceOrbit.plist)。
 2. 先让解析器处理正常、损坏和超限输入，再更新目录与路由。新增非 Mesh 模块时，同时修改解析器选择逻辑，仅改 `bundled` 会返回不支持。
-3. 逐项核对预览和缩略图 plist。当前两份清单手工维护，未从 Swift 目录生成。只声明已支持的类型，避免抢占已有系统预览。
+3. 逐项核对预览和缩略图 plist。默认清单手工维护，CAD 构建还需核对签名包内的生成结果。只声明已支持的类型，避免抢占已有系统预览。
 4. 同步 [Xcode 目标](../SpaceOrbit.xcodeproj/project.pbxproj)、[本地构建脚本](../Scripts/build-local.sh)和[独立检查](../Tests/check.sh)的源码范围。脚本按目录通配，工程显式列出源文件。
 5. 按[开发指南](development.md)分别验收预览和缩略图，更新 README 支持范围。未来按需下载的模块另见[分发提案](distribution.md)。

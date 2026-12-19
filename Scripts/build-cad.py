@@ -1,4 +1,4 @@
-"""Build a private STEP bridge and sign its local dependency closure."""
+"""Build a private CAD bridge and sign its local dependency closure."""
 from pathlib import Path
 import shutil
 import subprocess
@@ -13,10 +13,10 @@ occt = prefix / "opt/opencascade"
 run = subprocess.check_call
 
 def package(stage):
-    bridge = stage / "libOrbitSTEP.dylib"
+    bridge = stage / "libOrbitCAD.dylib"
     run(["xcrun", "clang++", "-std=c++17", "-O2", "-dynamiclib", "-fapplication-extension",
          "-I" + str(occt / "include/opencascade"), "-L" + str(occt / "lib"),
-         "CAD/Step.cpp", "-lTKDESTEP", "-lTKMesh", "-lTKBRep", "-lTKTopAlgo",
+         "CAD/CAD.cpp", "-lTKDESTEP", "-lTKDEIGES", "-lTKMesh", "-lTKBRep", "-lTKTopAlgo",
          "-lTKMath", "-lTKXSBase", "-lTKernel", "-Wl,-headerpad_max_install_names",
          "-o", bridge])
     pending = [bridge]

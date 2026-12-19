@@ -6,6 +6,7 @@ import SceneKit
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
         defer { try? FileManager.default.removeItem(at: directory) }
+        try checkPackage(in: directory)
         let vertices = "0 0 0\n1 0 0\n0 1 0\n"
         let ascii = "solid sample\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 1 0 0\nvertex 0 1 0\nendloop\nendfacet\nendsolid sample"
         let off = "OFF\n3 1 0\n" + vertices + "3 0 1 2\n"
@@ -35,24 +36,24 @@ import SceneKit
             do { _ = try Triangles.decode(Data(input.utf8),format:ext); fatalError("Invalid geometry accepted") }
             catch MeshError.malformed {}
         }
-        precondition(Module.resolve("StEP") == .cad && Module.cad.bundled)
+        precondition(Module.resolve("StEP") == .cad && !Module.cad.bundled)
         precondition(Module.resolve("txt") == nil)
-        let box = try Data(contentsOf: URL(fileURLWithPath: "Tests/Box.step"))
-        for ext in ["step", "STP"] {
+        for (ext, sample) in [("step","step"), ("STP","step"), ("IGES","igs"), ("igs","igs"), ("brep","brep")] {
+            let box = try Data(contentsOf: URL(fileURLWithPath: "Tests/Box." + sample))
             let url = directory.appendingPathComponent("box." + ext)
             try box.write(to: url)
             for purpose in [SpatialScene.Purpose.preview, .thumbnail] {
                 let model = try SpatialScene(url: url, purpose: purpose)
                 let node = model.scene.rootNode.childNodes[0]
-                precondition(node.childNodes[0].geometry!.elements[0].primitiveCount == 12)
+                precondition(node.childNodes[0].geometry!.elements[0].primitiveCount == 12, ext)
             }
             try Data("broken".utf8).write(to: url)
-            do { _ = try SpatialScene(url: url); fatalError("Malformed STEP accepted") }
+            do { _ = try SpatialScene(url: url); fatalError("Malformed CAD accepted") }
             catch MeshError.malformed {}
             let file = try FileHandle(forWritingTo: url)
             try file.truncate(atOffset: 64 * 1024 * 1024 + 1)
             try file.close()
-            do { _ = try SpatialScene(url: url); fatalError("Oversized STEP accepted") }
+            do { _ = try SpatialScene(url: url); fatalError("Oversized CAD accepted") }
             catch MeshError.oversized {}
             print("OK", ext)
         }

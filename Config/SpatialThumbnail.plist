@@ -30,8 +30,6 @@
 				<string>public.geometry-definition-format</string>
 				<string>public.polygon-file-format</string>
 				<string>dev.spaceorbit.off</string>
-				<string>org.iso.step</string>
-				<string>com.bambulab.step</string>
 			</array>
 			<key>QLThumbnailMinimumDimension</key>
 			<integer>0</integer>
