@@ -32,7 +32,7 @@ with tempfile.TemporaryDirectory() as temp:
                                    stderr=subprocess.STDOUT, text=True)
     team = re.search(r"^TeamIdentifier=([A-Z0-9]{10})$", info, re.M)[1]
     package = plistlib.dumps(archive, fmt=plistlib.FMT_BINARY)
-    catalog = dict(abi=1, arch=platform.machine(), team=team, url=url, files=files,
+    catalog = dict(abi=2, arch=platform.machine(), team=team, url=url, files=files,
                    size=len(package), sha256=digest(package))
     (out / "download").mkdir(parents=True, exist_ok=True)
     (out / "download/CAD.orbit").write_bytes(package)

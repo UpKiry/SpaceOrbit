@@ -1,7 +1,7 @@
 import Foundation
 import SceneKit
 
-private typealias Emit = @convention(c) (UnsafeMutableRawPointer, UnsafePointer<Float>?, Int32) -> Bool
+private typealias Emit = @convention(c) (UnsafeMutableRawPointer, UnsafePointer<Float>?, UnsafePointer<UInt8>?, Int32) -> Bool
 private typealias ImportCAD = @convention(c) (Int32, UnsafeRawPointer, Int, UnsafeMutableRawPointer, Emit) -> Int32
 
 private final class CADOutput {
@@ -27,10 +27,10 @@ struct CADDecoder: SpatialDecoder {
         #endif
         let path = directory.appendingPathComponent("libOrbitCAD.dylib")
         guard let handle = dlopen(path.path, RTLD_NOW | RTLD_LOCAL),
-              let symbol = dlsym(handle, "orbit_cad_v1") else { throw MeshError.unsupported }
+              let symbol = dlsym(handle, "orbit_cad_v2") else { throw MeshError.unsupported }
         let function = unsafeBitCast(symbol, to: ImportCAD.self)
         cached = function
-        NSLog("SpaceOrbit CAD v1 loaded")
+        NSLog("SpaceOrbit CAD v2 loaded")
         return function
     }
 
@@ -58,14 +58,22 @@ struct CADDecoder: SpatialDecoder {
         defer { if format == 2 { try? FileManager.default.removeItem(at: temporary) } }
         let output = CADOutput()
         let status = input.withUnsafeBytes { bytes in
-            load(format, bytes.baseAddress!, bytes.count, Unmanaged.passUnretained(output).toOpaque()) { context, values, count in
+            load(format, bytes.baseAddress!, bytes.count, Unmanaged.passUnretained(output).toOpaque()) { context, values, colors, count in
                 let result = Unmanaged<CADOutput>.fromOpaque(context).takeUnretainedValue()
                 do {
                     try Task.checkCancellation()
                     guard let values else { return true }
                     func point(_ i: Int) -> Point { Point(values[i], values[i+1], values[i+2]) }
                     for i in stride(from: 0, to: Int(count)*9, by: 9) {
-                        try result.mesh.add(point(i), point(i+3), point(i+6))
+                        // One sRGB RGBA byte quadruple per triangle; A=0 means no assigned color.
+                        var color: Point?
+                        if let colors {
+                            let j = i / 9 * 4
+                            if colors[j + 3] != 0 {
+                                color = Point(Float(colors[j]) / 255, Float(colors[j+1]) / 255, Float(colors[j+2]) / 255)
+                            }
+                        }
+                        try result.mesh.add(point(i), point(i+3), point(i+6), color: color)
                     }
                     return true
                 } catch {

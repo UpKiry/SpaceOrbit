@@ -59,6 +59,9 @@ import SceneKit
         }
         let formats = Module.allCases.flatMap(\.formats)
         precondition(formats.count == Set(formats).count)
+        try ColorPipelineChecks.run(in: directory)
+        try CADColorChecks.run(in: directory)
+        try ThreeMFChecks.run(in: directory)
         print("OK invalid inputs and catalog")
     }
 }

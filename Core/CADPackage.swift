@@ -15,7 +15,7 @@ struct CADPackage: Decodable {
         guard let raw = Bundle.main.object(forInfoDictionaryKey: "OrbitCAD"),
               let data = try? PropertyListSerialization.data(fromPropertyList: raw, format: .binary, options: 0),
               let package = try? PropertyListDecoder().decode(Self.self, from: data),
-              package.abi == 1 else { return nil }
+              package.abi == 2 else { return nil }
         return package
     }()
 
@@ -32,7 +32,7 @@ struct CADPackage: Decodable {
 
     var directory: URL? {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: team + ".dev.spaceorbit.modules")?
-            .appendingPathComponent("CAD-v1-" + sha256, isDirectory: true)
+            .appendingPathComponent("CAD-v2-" + sha256, isDirectory: true)
     }
 
     static func digest(_ data: Data) -> String {

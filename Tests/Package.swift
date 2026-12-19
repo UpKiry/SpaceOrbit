@@ -9,7 +9,7 @@ extension Checks {
         let archive = try PropertyListSerialization.data(fromPropertyList: [name: blob], format: .binary, options: 0)
         let item = CADPackage.Entry(size: bytes.count, sha256: CADPackage.digest(bytes))
         let package = CADPackage(team: "test", url: "", sha256: CADPackage.digest(archive),
-                                 arch: "arm64", size: archive.count, abi: 1, files: [name: item])
+                                 arch: "arm64", size: archive.count, abi: 2, files: [name: item])
         let target = temporary.appendingPathComponent("module")
         var damaged = archive
         damaged[0] ^= 1

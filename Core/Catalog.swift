@@ -16,7 +16,7 @@ enum Module: String, CaseIterable, Identifiable {
         case .cloud: ["las", "laz", "pcd"]
         }
     }
-    var bundled: Bool { self == .mesh }
+    var bundled: Bool { self == .mesh || self == .manufacturing }
     static func resolve(_ suffix: String) -> Module? {
         allCases.first { $0.formats.contains(suffix.lowercased()) }
     }

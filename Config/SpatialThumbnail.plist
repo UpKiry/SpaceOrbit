@@ -30,6 +30,7 @@
 				<string>public.geometry-definition-format</string>
 				<string>public.polygon-file-format</string>
 				<string>dev.spaceorbit.off</string>
+				<string>org.3mf.3mf</string>
 			</array>
 			<key>QLThumbnailMinimumDimension</key>
 			<integer>0</integer>

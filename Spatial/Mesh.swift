@@ -17,17 +17,26 @@ typealias Point = SIMD3<Float>
 struct Triangles {
     private(set) var positions = [Point]()
     private(set) var normals = [Point]()
+    /// sRGB vertex colors, one per vertex. Meaningful only when `hasColors` is true.
+    private(set) var colors = [Point]()
+    private(set) var hasColors = false
     static let limit = 1_000_000
+    /// The previous single-material appearance, used for triangles without an assigned color.
+    static let defaultColor = Point(0.91, 0.89, 0.84)
 
-    mutating func add(_ a: Point, _ b: Point, _ c: Point) throws {
+    /// Adds one triangle. Pass a 0...1 sRGB color to opt into per-triangle colors.
+    mutating func add(_ a: Point, _ b: Point, _ c: Point, color: Point? = nil) throws {
         guard positions.count < Self.limit * 3 else { throw MeshError.oversized }
         let cross = simd_cross(b - a, c - a)
         let length = simd_length(cross)
         guard length.isFinite else { throw MeshError.malformed }
         guard length > 0 else { return }
         let n = cross / length
+        if color != nil { hasColors = true }
+        let value = color ?? Self.defaultColor
         positions.append(a); positions.append(b); positions.append(c)
         normals.append(n); normals.append(n); normals.append(n)
+        colors.append(value); colors.append(value); colors.append(value)
     }
 
     static func decode(_ data: Data, format: String) throws -> Self {

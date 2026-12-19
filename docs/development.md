@@ -19,9 +19,19 @@
 
 **自建 OCCT 14.0 模块验收记录**　用户在本机 macOS 27.3 按第 2–4 步手动确认下载安装、空格预览与缩略图通过；低于 macOS 27 的系统与其他 Mac 仍待验证。
 
+**Alpha 2 开发检查**　`sh Tests/check.sh` 通过：3MF 颜色、单位、组件、production 路径、切片工程、多盘平铺和异常输入；彩色 STEP 装配与面级颜色；无颜色 STEP、IGES、BREP 回归。Finder 预览和缩略图仍待用户手动验收。
+
+### Alpha 2：3MF 与 CAD 颜色手动验收
+
+3MF 已内置。完成第 2 节 `bash Scripts/build-local.sh` 并退出主程序后：
+
+1. 在 Finder 选中 [ThreeMFMultiPlate.3mf](../Tests/ThreeMFMultiPlate.3mf) 按空格：四个方块分两盘，第一盘在左（红、蓝），第二盘在右（绿、红），两盘相隔较远。拖动旋转核对位置；按 ⌘1 用新命名副本检查缩略图。
+2. 选中 [ThreeMFColors.3mf](../Tests/ThreeMFColors.3mf)：方形的对角两半分别为绿色和黄色。选中 [ThreeMFPaint.3mf](../Tests/ThreeMFPaint.3mf)：一排四个三角依次为绿、红、绿、蓝。
+3. CAD 颜色需要按[独立 CAD 模块验证](#cad)用新源码重打模块并更新开发包（ABI 2）。选中 [ColoredAssembly.step](../Tests/ColoredAssembly.step)：四个箱体中红色与蓝色是同一原型的两个实例，位置沿 X 相隔 20；另有绿色零件和默认米白零件。[FaceColor.step](../Tests/FaceColor.step) 的顶面红色、−X 面蓝色、其余绿色。
+
 ## 1. 不启动应用的检查
 
-先按 [README](../README.md) 准备依赖。[build-occt.sh](../Scripts/build-occt.sh) 用固定校验和的 OCCT 7.9.3 源码按 macOS 14.0 自建精简库，关闭 OpenGL 可视化与 Draw 模块，不启用 TBB 和 FreeType，默认安装到 `.build/occt/install`；已有兼容产物可用 `OCCT_PREFIX` 指定。[打包脚本](../Scripts/build-cad.py) 编译原生桥接库，将依赖复制到输出目录，改为相对路径并重新签名，并拒绝最低系统版本高于 14.0 的动态库。检查用临时签名，开发包用同一开发身份。Xcode 和默认脚本构建均只启用 Mesh。发布前需另行核对各依赖的许可、架构与最低系统版本。
+先按 [README](../README.md) 准备依赖。[build-occt.sh](../Scripts/build-occt.sh) 用固定校验和的 OCCT 7.9.3 源码按 macOS 14.0 自建精简库，关闭 OpenGL 可视化与 Draw 模块，不启用 TBB 和 FreeType，默认安装到 `.build/occt/install`；已有兼容产物可用 `OCCT_PREFIX` 指定。[打包脚本](../Scripts/build-cad.py) 编译原生桥接库，将依赖复制到输出目录，改为相对路径并重新签名，并拒绝最低系统版本高于 14.0 的动态库。检查用临时签名，开发包用同一开发身份。Xcode 和默认脚本构建内置 Mesh 与 3MF，只有设置 `CAD_CATALOG` 才声明并启用可选 CAD。发布前需另行核对各依赖的许可、架构与最低系统版本。
 
 ```sh
 xcodebuild -version
@@ -34,7 +44,7 @@ sh Tests/check.sh
 git diff --check
 ```
 
-[检查程序](../Tests/Checks.swift)在临时目录生成文本和二进制 STL、OBJ、PLY、OFF，检查几何、无效输入、模块映射，以及预览和缩略图的环境遮蔽差异。另以 Open CASCADE 生成的 10 × 20 × 30 长方体检查 STEP、STP、IGES、IGS、BREP 在两种场景中的面数、损坏与超限文件。检查包含 CAD 桥接库、Core、Spatial 和检查程序，不覆盖 SwiftUI、扩展注册或 Finder。受限环境下 OBJ、PLY 可能走备用路径，涉及材质时还应在正常图形会话中验证。
+[检查程序](../Tests/Checks.swift)在临时目录生成文本和二进制 STL、OBJ、PLY、OFF，检查几何、无效输入、模块映射，以及预览和缩略图的环境遮蔽差异。另以 Open CASCADE 生成的 10 × 20 × 30 长方体检查 STEP、STP、IGES、IGS、BREP 在两种场景中的面数、损坏与超限文件。另有 `Tests/ThreeMF*.3mf` 与彩色 STEP 样本：检查 3MF 的颜色、单位、组件变换、production 路径、切片耗材映射、多盘平铺以及损坏、循环、超限输入；检查 STEP 实例色、面级颜色和无颜色回归。检查包含 CAD 桥接库、Core、Spatial 和检查程序，不覆盖 SwiftUI、扩展注册或 Finder。受限环境下 OBJ、PLY 可能走备用路径，涉及材质时还应在正常图形会话中验证。
 
 ## 2. 更新唯一的开发构建
 

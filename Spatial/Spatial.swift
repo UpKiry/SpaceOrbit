@@ -57,11 +57,25 @@ extension Triangles {
         // The decoder already writes three consecutive vertices per face.
         let faces = SCNGeometryElement(data: nil, primitiveType: .triangles,
                                        primitiveCount: positions.count / 3, bytesPerIndex: 0)
-        let geometry = SCNGeometry(sources: [source(positions, .vertex), source(normals, .normal)],
-                                   elements: [faces])
-        geometry.materials = [matte()]
+        var sources = [source(positions, .vertex), source(normals, .normal)]
+        let material = matte()
+        if hasColors {
+            // SceneKit interprets vertex colors as linear RGB: convert the stored sRGB values.
+            sources.append(source(colors.map(linearized), .color))
+            material.diffuse.contents = NSColor.white
+        }
+        let geometry = SCNGeometry(sources: sources, elements: [faces])
+        geometry.materials = [material]
         return SCNNode(geometry: geometry)
     }
+}
+
+private func linearized(_ color: Point) -> Point {
+    func channel(_ value: Float) -> Float {
+        let clamped = min(max(value, 0), 1)
+        return clamped <= 0.04045 ? clamped / 12.92 : powf((clamped + 0.055) / 1.055, 2.4)
+    }
+    return Point(channel(color.x), channel(color.y), channel(color.z))
 }
 
 private func matte() -> SCNMaterial {
@@ -85,6 +99,7 @@ struct SpatialScene {
         switch module {
         case .mesh: decoder = MeshDecoder()
         case .cad: decoder = CADDecoder()
+        case .manufacturing: decoder = ThreeMFDecoder()
         default: throw MeshError.unsupported
         }
         let model = try decoder.geometry(at: url)
@@ -95,7 +110,7 @@ struct SpatialScene {
               [center.x,center.y,center.z].allSatisfy({ ($0 / radius).isFinite }) else { throw MeshError.malformed }
         model.pivot = SCNMatrix4MakeTranslation(center.x, center.y, center.z)
         model.scale = SCNVector3(1/radius,1/radius,1/radius)
-        if module == .cad || url.pathExtension.lowercased() == "stl" { model.eulerAngles.x = -.pi / 2 }
+        if module == .cad || module == .manufacturing || url.pathExtension.lowercased() == "stl" { model.eulerAngles.x = -.pi / 2 }
         scene.rootNode.addChildNode(model)
         camera.camera = SCNCamera()
         camera.camera?.fieldOfView = 38

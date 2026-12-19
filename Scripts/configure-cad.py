@@ -6,7 +6,7 @@ import platform
 
 bundle, entitlements, destination, catalog = map(Path, sys.argv[1:])
 config = plistlib.loads(catalog.read_bytes())
-if config["arch"] != platform.machine() or config["abi"] != 1 or "libOrbitCAD.dylib" not in config["files"]:
+if config["arch"] != platform.machine() or config["abi"] != 2 or "libOrbitCAD.dylib" not in config["files"]:
     raise ValueError("CAD catalog incompatible with this build")
 info = bundle / "Contents/Info.plist"
 plist = plistlib.loads(info.read_bytes())

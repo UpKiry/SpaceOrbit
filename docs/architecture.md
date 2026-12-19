@@ -2,7 +2,7 @@
 
 [项目首页](../README.md) · [构建与验证](development.md) · [分发提案](distribution.md)
 
-SpaceOrbit 0.1.0 将系统入口与模型处理分开。一个应用包携带两个原生扩展，二者共享源码，各自在自己的进程中创建场景。主程序退出后，扩展仍可独立处理系统请求。
+SpaceOrbit 将系统入口与模型处理分开。一个应用包携带两个原生扩展，二者共享源码，各自在自己的进程中创建场景。主程序退出后，扩展仍可独立处理系统请求。
 
 ## 从哪里改
 
@@ -12,8 +12,9 @@ SpaceOrbit 0.1.0 将系统入口与模型处理分开。一个应用包携带两
 | Core | 格式与模块映射、内置状态，不依赖渲染器 | [Catalog.swift](../Core/Catalog.swift) |
 | SpatialPreview | 交互预览、请求取消、相机控制 | [PreviewViewController.swift](../Preview/PreviewViewController.swift) |
 | SpatialThumbnail | 按 Finder 请求生成单张缩略图 | [ThumbnailProvider.swift](../Thumbnail/ThumbnailProvider.swift) |
-| Spatial | 路由到 Mesh 或 CAD、导入几何、构建 SceneKit 场景 | [Spatial.swift](../Spatial/Spatial.swift) |
+| Spatial | 路由到 Mesh、CAD 或 3MF、导入几何、构建 SceneKit 场景 | [Spatial.swift](../Spatial/Spatial.swift) |
 | Triangles | STL、OFF 和 OBJ、PLY 的备用几何解析 | [Mesh.swift](../Spatial/Mesh.swift) |
+| ThreeMF | 3MF ZIP/OPC 容器、组件与变换、颜色和切片工程 | [ThreeMF.swift](../Spatial/ThreeMF.swift) |
 
 ## 一次 STL 预览
 
@@ -25,14 +26,26 @@ SpaceOrbit 0.1.0 将系统入口与模型处理分开。一个应用包携带两
 
 OBJ 和 PLY 优先走 Model I/O。当系统声明可导入但未得到网格时，尝试直接读取文本几何。系统声明不支持、文件损坏及超出资源上限有各自的错误路径。Model I/O 的顶点检查发生在导入之后，无法保证导入阶段的峰值内存。详见[格式限制](../README.md)。
 
+## 3MF 预览
+
+3MF 与 Mesh 一样内置，两个扩展默认声明 `org.3mf.3mf`，SpaceOrbit 导入同名类型。 [ThreeMFDecoder](../Spatial/ThreeMF.swift) 自读 ZIP/OPC 容器：限制中央目录、条目数、单条解压（128 MiB）与总解压（256 MiB）预算，拒绝路径穿越和重复名称，用 `_rels/.rels` 定位根模型。
+
+解析 Core 的网格、单位缩放、组件和构建项变换（4x3 行向量矩阵，负行列式时翻转绕序），以及 `basematerials` 与 Materials 扩展的 colorgroup。Production 扩展的 `p:path` 可引用其他 `.model` 部件，只有根模型的 component 可以带 path；未知必需扩展会被拒绝。切片工程另外读取 Bambu Studio、OrcaSlicer 的 `paint_color`、PrusaSlicer 的 `slic3rpe:mmu_segmentation`，按 `filament_colour` 映射耗材颜色，并使用 `model_settings.config`、`Slic3r_PE_model.config` 的 extruder 作为默认色。多个打印盘按构建项变换平铺在同一场景。
+
+分割绘制的三角面不做几何细分，采用叶子中多数耗材状态；渐变属性取 p1；纹理、梁结构、切片等扩展忽略。修改器、负体积与 `printable=0` 的构建项仍按几何显示。3MF 与 STL 同样 Z 轴向上，`SpatialScene` 会绕 X 轴旋转 −90°。
+
 ## 独立 CAD 模块
 
-默认 plist 只声明 Mesh。指定 `CAD_CATALOG` 后，[配置脚本](../Scripts/configure-cad.py) 在签名前给两个入口加入 STEP、IGES、BREP 类型，为三个目标配置同一 Team 前缀的 App Group，仅给主程序添加网络客户端权限。用户卸载模块后类型声明仍存在，预览显示安装提示，缩略图返回错误。系统可能保留旧图。
+默认 plist 声明 Mesh 与 3MF。指定 `CAD_CATALOG` 后，[配置脚本](../Scripts/configure-cad.py) 在签名前给两个入口加入 STEP、IGES、BREP 类型，为三个目标配置同一 Team 前缀的 App Group，仅给主程序添加网络客户端权限。用户卸载模块后类型声明仍存在，预览显示安装提示，缩略图返回错误。系统可能保留旧图。
 
 [打包器](../Scripts/package-cad.py) 生成按文件压缩的二进制 plist。应用签名覆盖下载地址、包摘要、逐文件大小与摘要。仅主程序响应安装按钮，下载并由 [CADPackage](../Core/CADPackage.swift) 先核验包，再按清单在共享容器的临时目录解压，保留下载的隔离信息，复核文件后同卷移动至按摘要命名的目录。卸载只删除本版本目录。模块更新需要重新构建包含新清单的应用，旧版目录暂不自动清理。
 
 [CADDecoder](../Spatial/CAD.swift) 在每次请求检查模块目录，首次加载前核对库集合和摘要，随后调用同团队签名的 [CAD 桥接库](../CAD/CAD.cpp)。进程内缓存入口，已映射的代码随进程结束释放。STEP 和文本 BREP 按内存流读取。OCCT 7.9 的 IGES 路径使用受限临时副本，请求结束时删除。Open CASCADE 串行转换模型、三角化并应用各面的位置与朝向。同步回调分批交给 `Triangles` 计算面法线，复用 Mesh 的场景构建路径。
 开发时 [build-occt.sh](../Scripts/build-occt.sh) 从固定校验和的 OCCT 7.9.3 源码按 macOS 14.0 自建精简库，关闭 OpenGL 可视化与 Draw 模块，不启用 TBB 和 FreeType；[build-cad.py](../Scripts/build-cad.py) 从 `.build/occt/install` 取库，并在签名前拒绝任何最低系统版本高于 14.0 的动态库。
+
+STEP 颜色经 XCAF（`STEPCAFControl_Reader` 与 `XCAFDoc_ColorTool`）按标签层级读取：面级色覆盖实体/壳体色，实例色覆盖零件原型色。桥接 ABI 为 `orbit_cad_v2`，每次回调回传逐三角的 sRGB RGBA 字节（A=0 表示未着色）；目录的 `abi` 为 2。IGES 与 BREP 仍无颜色。
+
+有颜色的几何由 `Triangles` 存 sRGB 顶点色；`Triangles.node()` 在 `hasColors` 时把颜色转线性并添加 `.color` 语义源，材质 diffuse 调白。无颜色模型仍沿用原来的单一哑光材质，不创建颜色源。两种来源（3MF 与 CAD）共用这条路径。
 
 输入限制 64 MiB，输出限制 100 万个有效三角面。可在读取、转换、三角化各阶段之间及输出批次间取消。单次原生调用期间无法及时中断，输出限制也无法约束内核峰值内存。复杂装配可能只显示部分几何。
 
