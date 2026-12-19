@@ -69,7 +69,11 @@ find .build/Development/SpaceOrbit.app -name '*.dylib'
 lsof -n -c SpatialPreview -c SpatialThumbnail | grep libOrbitCAD
 ```
 
-发布开发预览时，把同一标签下的完整 GitHub Releases 下载 URL 作为打包脚本首个参数。应用和模块必须使用同一份清单。以下命令只生成压缩包，不替换或启动已有开发副本。上传时将应用 ZIP、对应的 `.build/modules-cad/download/CAD.orbit`、第三方说明、对应源码和 SHA-256 清单放在同一预发布版本中。已发布标签不要覆盖文件。
+发布开发预览时，把同一标签下的完整 GitHub Releases 下载 URL 作为打包脚本首个参数。应用和模块必须使用同一份清单。将主程序和对应模块（如 `.build/modules-cad/download/CAD.orbit`）发布在同一标签下。已发布标签不要覆盖应用和模块。
+
+**GitHub Release 只上传主程序 ZIP 和插件（`.orbit`）。** GitHub 会在附件下显示 SHA-256，无需上传 `SHA256SUMS`。保留应用内的模块完整性校验。第三方源码、许可和构建说明均不单独上传。在正文中链接与构建版本及摘要一致的 OCCT 上游源码包，用 `<details>` 折叠展示第三方许可和构建说明。
+
+以下命令只生成压缩包，不替换或启动已有开发副本。
 
 ```sh
 tag=v0.1.0-alpha.1
