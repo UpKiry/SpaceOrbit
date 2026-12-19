@@ -1,27 +1,43 @@
 # SpaceOrbit
 
-> 开发环境只运行项目内的 `.build/Development/SpaceOrbit.app`。详见 [交接记录](HANDOFF.md)。
+在 Finder 里选中三维模型，按空格查看，拖动旋转、捏合缩放，再按空格关闭。SpaceOrbit 使用 macOS 原生快速查看窗口，文件在本机解析，不修改原文件。主程序提供模块搜索与启用说明，预览无需主程序常驻。
 
-macOS 14 及以上的 Finder 三维快速查看工具。0.1.0 提供一个 SwiftUI 管理窗口、一个 Quick Look 预览扩展和一个缩略图扩展。主程序可按名称与后缀检索模块。当前仅内置 Mesh，无后台服务和在线模块下载。
+**0.1.0 · macOS 14+ · 本地开发版**
+当前提供 Mesh 预览与 Finder 缩略图。已在 Apple Silicon 上验证 STL 快速查看。尚未公证或公开发布。
 
-## 使用
+## 可预览的文件
 
-系统启用扩展后，在 Finder 中选中模型，按空格预览，拖动旋转、缩放，再按空格关闭。缩略图由 Finder 请求。实际路由由系统决定，其他同格式预览工具可能影响结果。
+| 格式 | 当前支持与限制 |
+| --- | --- |
+| STL | 二进制与文本，按 Z 轴向上摆放 |
+| OBJ | 优先通过 Model I/O 导入，外部材质和纹理受文件访问权限限制 |
+| PLY | 优先通过 Model I/O 导入，备用解析只覆盖部分 ASCII 网格 |
+| OFF | 文本顶点与面，扇形拆分可能无法正确表示凹多边形 |
 
-| 格式 | 支持范围 |
-|---|---|
-| STL | 二进制、文本，按 Z 轴向上放置 |
-| OBJ、PLY | 优先使用 Model I/O。无法取得网格时尝试文本几何，关联纹理受文件访问权限限制 |
-| OFF | 文本顶点和多边形面，按扇形拆分，凹多边形可能显示不准确 |
+单文件上限为 64 MiB。内置文本和二进制解析器最多输出 100 万个三角面。Model I/O 路径在导入后检查 300 万顶点上限。主程序中标注「未发布」的模块暂不可下载，STEP 等格式尚未接管。
 
-单文件上限 64 MiB。自有解析路径最多输出 100 万个三角面。Model I/O 路径在导入后限制为 300 万顶点。暂未覆盖点云、材质完整性和超大模型。未发布的 CAD 等模块只在目录显示，不声明对应文件类型。
+## 从源码开始
 
-## 开发
+在 Mac 上选好完整的 Xcode 工具链，在仓库根目录运行独立检查。
 
-- 打开 [Xcode 工程](SpaceOrbit.xcodeproj)。App 仅引用 Core，两个原生扩展复用 Core 和 Spatial。
-- 运行 `sh Tests/check.sh` 独立检查格式解析与模块路由，不运行扩展。
-- 退出运行中的 SpaceOrbit，执行 `bash Scripts/build-local.sh`。需要 Xcode、有效的 Apple Development 身份和网络证书检查。签名验证通过后，脚本会在后台打开开发版并核对两个扩展的登记路径，不改变系统开关。
-- Xcode Debug 和 Release 共用上述输出目录，避免并发构建。无需复制到 /Applications。
-- 当前交付为 Apple Silicon 开发签名包，未公证。初版已由用户验证运行流畅，优化后的 Finder 负载仍待测量。遇到系统安全警告请停止，不要绕过保护。
+```sh
+sh Tests/check.sh
+```
 
-详见 [分层设计](docs/distribution.md) 和 [交接记录](HANDOFF.md)。
+需要在 Finder 里试用时，先退出旧版 SpaceOrbit。准备有效的 Apple Development 签名身份，并确保能够联网检查证书。
+
+```sh
+bash Scripts/build-local.sh
+```
+
+脚本会签名、打开 `.build/Development/SpaceOrbit.app` 并核对两个扩展的登记路径。**只使用这个开发副本**，无需拖到「应用程序」。在 Finder 里选一个本地 STL 按空格。如果仍显示系统默认预览，参阅[快速查看排障](docs/development.md)。
+
+## 项目文档
+
+| 需要做什么 | 入口 |
+| --- | --- |
+| 构建、检查签名、定位注册问题、验收变更 | [开发与验证](docs/development.md) |
+| 了解请求路径、渲染策略或新增格式 | [当前架构](docs/architecture.md) |
+| 研究可下载解析器、兼容性和回滚 | [模块分发设计提案](docs/distribution.md) |
+| 在多个 Agent 之间分工或继续未完工作 | [AGENTS.md](AGENTS.md) |
+| 检查工程目标与文件归属 | [Xcode 工程](SpaceOrbit.xcodeproj) |

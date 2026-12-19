@@ -1,0 +1,73 @@
+# 开发、验证与排障
+
+[项目首页](../README.md) · [当前架构](architecture.md) · [协作约定](../AGENTS.md)
+
+以下命令从仓库根目录执行。仅检查代码时无需系统注册。需要真实 Finder 验收时，在同一台 Mac 上选定一个集成工作树，避免多个应用副本竞争相同的标识。
+
+## 1. 不启动应用的检查
+
+```sh
+xcodebuild -version
+swiftc --version
+bash -n Scripts/build-local.sh
+sh -n Tests/check.sh
+plutil -lint Config/*.plist Config/*.entitlements SpaceOrbit.xcodeproj/project.pbxproj
+sh Tests/check.sh
+git diff --check
+```
+
+[检查程序](../Tests/Checks.swift)在临时目录生成文本和二进制 STL、OBJ、PLY、OFF，检查几何、无效输入、模块映射，以及预览和缩略图的环境遮蔽差异。它只编译 Core、Spatial 和检查程序，不覆盖 SwiftUI、扩展注册或 Finder。受限环境下 OBJ、PLY 可能走备用路径，涉及材质时还应在正常图形会话中验证。
+
+## 2. 更新唯一的开发构建
+
+需要完整 Xcode、有效的 Apple Development 身份和在线证书检查。先关闭模型预览并退出旧版 SpaceOrbit，确认当前工作树没有并发构建。
+
+```sh
+bash Scripts/build-local.sh
+```
+
+[脚本](../Scripts/build-local.sh)按当前 Mac 架构构建，先签两个扩展，再签宿主。每次签名后校验证书吊销状态，完整校验通过才替换 `.build/Development/SpaceOrbit.app`。临时目录随脚本退出清理。替换后脚本通过 `open -g` 打开宿主，在约 10 秒内轮询两个扩展路径。
+
+- 只有一个未标记错误的开发身份时，脚本自动选择。存在多个候选时，用 `security find-identity -v -p codesigning` 核对身份，设置环境变量 `SIGN_IDENTITY` 为有效身份的完整 40 位 SHA-1 指纹。不要提交本机身份信息。
+- Xcode Debug 和 Release 与脚本共用输出路径。Xcode Build 不执行这段脚本的证书和登记检查。日常 Finder 验收使用上述脚本。
+- 开发环境不复制到 /Applications，也不从其他工作树打开同一 Bundle ID 的应用。脚本在后台打开管理窗口，不会替用户启用扩展。
+
+## 3. 确认系统实际使用的版本
+
+```sh
+app="$PWD/.build/Development/SpaceOrbit.app"
+codesign --verify --deep --strict --verbose=2 "$app"
+pluginkit -m -A -D -v | grep -F 'dev.spaceorbit.app.'
+```
+
+检查两条路径都位于当前工作树的 `SpaceOrbit.app/Contents/PlugIns/` 下。
+
+| 扩展标识 | 期望包名 | 如何验收 |
+| --- | --- | --- |
+| `dev.spaceorbit.app.SpatialPreview` | `SpatialPreview.appex` | 新建或选取未缓存的 STL，按空格检查几何、旋转、缩放和关闭 |
+| `dev.spaceorbit.app.SpatialThumbnail` | `SpatialThumbnail.appex` | Finder 图标视图开启图标预览，查看未缓存样本的缩略图 |
+
+单个 SpaceOrbit 行下出现两个「快速查看」符合设计。系统登记只说明能发现扩展。若要确认 STL 请求的处理者，可在预览打开时对照进程路径。
+
+```sh
+pgrep -fl 'SpatialPreview.appex/Contents/MacOS/SpatialPreview'
+```
+
+已有进程可能在请求后驻留。结合新样本、请求前后进程变化及实际画面判断。单独诊断时可运行 `qlmanage -p "/path/to/model.stl"`，将路径换成本地样本，关闭窗口结束。此命令不覆盖 Finder 缩略图验收。
+
+## 4. 常见故障
+
+| 现象 | 排查与处理 |
+| --- | --- |
+| 构建成功却又出现默认预览 | 替换包后登记可能丢失。确认开发包签名和证书通过，再执行 `open -g "$PWD/.build/Development/SpaceOrbit.app"`。重新查询两个路径，并在系统设置中搜索「快速查看」检查启用状态 |
+| 脚本提示注册不完整 | 新包已经替换。核查是否在登录的图形会话、两个包的路径与主类声明。不要把此状态当作编译失败反复重签 |
+| 系统设置出现两行 SpaceOrbit | 比对工作树、旧构建和 /Applications 路径。先识别副本与归属，保留有效开发构建。避免全局重置、清空废纸篓或改动其他提供者 |
+| 签名静态检查通过但启动被拒 | 停止重试，查看 AMFI 与系统安全提示。曾有已吊销身份仍列在有效列表中。遇到 `CSSMERR_TP_CERT_REVOKED` 必须换有效身份。网络无法完成 OCSP 时先恢复网络并复核，不跳过检查 |
+| 窗口正确但图标陈旧 | 改用新文件名的未缓存样本，单独核对 Thumbnail 注册与输出。不要用预览成功推断缩略图正常 |
+
+## 5. 回归标准
+
+- **交互**　连续切换大小不同的模型，确认旧结果不会覆盖新模型。关闭主程序后再从 Finder 打开一个新文件。
+- **资源**　异常文件应返回错误，不崩溃、不写回。材质模型和无材质模型各测一次，记录关联资源是否可读。
+- **性能**　固定模型、屏幕、缩放比例和窗口大小。分别记录冷启动至首帧、静止、持续旋转、关闭后的 GPU 活动。记录硬件及采样时长，区分真实 Finder 与离屏测试。
+- **基线**　`81fe97f` 是用户验证过的初版。`3935c49` 包含 GPU 调整和登记修复，用户确认 STL 快速查看恢复。Finder GPU 降幅、其他提供者共存和不同 macOS 版本的行为仍需单独测量。
