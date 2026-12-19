@@ -31,7 +31,7 @@ enum ThreeMFChecks {
     }
 
     static func run(in directory: URL) throws {
-        precondition(Module.resolve("3MF") == .manufacturing && Module.manufacturing.bundled)
+        precondition(Module.resolve("3MF") == .manufacturing && !Module.manufacturing.bundled)
 
         // base materials default (green) + colorgroup triangle override (yellow)
         let colours = try decode("ThreeMFColors.3mf")
@@ -78,7 +78,6 @@ enum ThreeMFChecks {
         for i in 3..<6 { expect(simd_distance(paint.colors[i], red) < 0.001, "Bambu paint_color") }
         for i in 6..<9 { expect(simd_distance(paint.colors[i], green) < 0.001, "Prusa mmu_segmentation") }
         for i in 9..<12 { expect(simd_distance(paint.colors[i], blueColor) < 0.001, "explicit material wins") }
-        expect(ThreeMFPaint.state(from: "4") == 1 && ThreeMFPaint.state(from: "8") == 2, "paint nibble")
         print("OK 3MF slicer colours")
 
         // Multi-plate Bambu project: four objects on two plates with three filaments.

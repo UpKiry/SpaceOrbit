@@ -4,7 +4,7 @@
 
 **[0.1.0 Alpha 1](https://github.com/UpKiry/SpaceOrbit/releases/tag/v0.1.0-alpha.1) · Apple Silicon · 开发预发布版**
 
-已发布版内置 Mesh；Alpha 2 的源码还内置 3MF。可在主程序内从 GitHub Releases 按需安装 CAD，预览和缩略图共享一份解析器。主应用目标系统为 macOS 14+；CAD 动态库已按 macOS 14.0 构建，但还没有在低于 macOS 27 的系统上实测。当前使用 Apple Development 签名，未经公证：下载后首次打开若被系统拦截，请到「系统设置 → 隐私与安全性」点「仍要打开」。遇到其他安全警告请停止并向项目反馈。
+已发布版内置 Mesh；Alpha 2 让 CAD 和 3MF 都作为按需模块，可在主程序内下载和卸载，预览和缩略图共享一份解析器。主应用目标系统为 macOS 14+；CAD 动态库已按 macOS 14.0 构建，但还没有在低于 macOS 27 的系统上实测。当前使用 Apple Development 签名，未经公证：下载后首次打开若被系统拦截，请到「系统设置 → 隐私与安全性」点「仍要打开」。遇到其他安全警告请停止并向项目反馈。
 
 ## 可预览的文件
 
@@ -21,7 +21,7 @@
 
 ## 从源码开始
 
-默认构建需要完整 Xcode。运行全量测试和制作独立 CAD 包另需 Python 3.9+、CMake 和 Ninja。先运行 `brew install cmake ninja`，再运行 `bash Scripts/build-occt.sh` 按 macOS 14.0 从固定源码自建精简的 Open CASCADE 7.9.3（首次编译较久，产物在 `.build/occt/install`），之后在仓库根目录运行独立检查。CAD 产物中每个动态库的最低系统版本由打包脚本校验，不得超过 macOS 14.0；尚未在旧系统实测。
+默认构建需要完整 Xcode。运行全量测试和制作独立 CAD 包另需 Python 3.9+、CMake 和 Ninja；3MF 模块只需当前 Xcode 的 Swift 编译器。先运行 `brew install cmake ninja`，再运行 `bash Scripts/build-occt.sh` 按 macOS 14.0 从固定源码自建精简的 Open CASCADE 7.9.3（首次编译较久，产物在 `.build/occt/install`），之后在仓库根目录运行独立检查。CAD 产物中每个动态库的最低系统版本由打包脚本校验，不得超过 macOS 14.0；尚未在旧系统实测。
 
 ```sh
 sh Tests/check.sh
@@ -33,7 +33,7 @@ sh Tests/check.sh
 bash Scripts/build-local.sh
 ```
 
-脚本会签名、打开 `.build/Development/SpaceOrbit.app` 并核对两个扩展的登记路径。**只使用这个开发副本**，无需拖到「应用程序」。在 Finder 里选本地 STL 按空格。要测试 [STEP](Tests/Box.step)、[IGES](Tests/Box.igs) 或 [BREP](Tests/Box.brep)，请按[独立 CAD 模块验证](docs/development.md#cad)构建和安装。如果仍显示系统默认预览，参阅[快速查看排障](docs/development.md)。
+脚本会签名、打开 `.build/Development/SpaceOrbit.app` 并核对两个扩展的登记路径。**只使用这个开发副本**，无需拖到「应用程序」。在 Finder 里选本地 STL 按空格。3MF、[STEP](Tests/Box.step)、[IGES](Tests/Box.igs) 和 [BREP](Tests/Box.brep) 均需按[独立模块验证](docs/development.md#cad)打包并在主程序按需安装后预览。如果仍显示系统默认预览，参阅[快速查看排障](docs/development.md)。
 
 ## 项目文档
 

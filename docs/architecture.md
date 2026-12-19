@@ -26,19 +26,21 @@ SpaceOrbit 将系统入口与模型处理分开。一个应用包携带两个原
 
 OBJ 和 PLY 优先走 Model I/O。当系统声明可导入但未得到网格时，尝试直接读取文本几何。系统声明不支持、文件损坏及超出资源上限有各自的错误路径。Model I/O 的顶点检查发生在导入之后，无法保证导入阶段的峰值内存。详见[格式限制](../README.md)。
 
-## 3MF 预览
+## 可选模块：3MF
 
-3MF 与 Mesh 一样内置，两个扩展默认声明 `org.3mf.3mf`，SpaceOrbit 导入同名类型。 [ThreeMFDecoder](../Spatial/ThreeMF.swift) 自读 ZIP/OPC 容器：限制中央目录、条目数、单条解压（128 MiB）与总解压（256 MiB）预算，拒绝路径穿越和重复名称，用 `_rels/.rels` 定位根模型。
+[ThreeMFDecoder](../Spatial/ThreeMF.swift) 是可选的 3MF 加载器；解析器和 [C 桥接](../ThreeMF/Bridge.swift) 位于 [ThreeMF/](../ThreeMF)，由 [build-threemf.py](../Scripts/build-threemf.py) 编译为独立 `libOrbitThreeMF.dylib`，不进入扩展可执行文件。构建时设置 `THREEMF_CATALOG` 才在签名前给两个入口加入 `org.3mf.3mf`、给宿主添加同名导入声明；默认 plist 与 Xcode 构建只声明 Mesh。`orbit_threemf_v1` 按 4096 个三角面一批回传位置和 sRGB RGBA 字节（A=0 表示未着色）；加载器复用 `Triangles` 与 Mesh 的场景构建路径，模块异常状态映射到现有 `MeshError`。加载器先核验共享模块目录的文件集合与摘要，再 `dlopen` 并缓存入口；已映射的代码随进程结束释放。
+
+解析器自读 ZIP/OPC 容器：限制中央目录、条目数、单条解压（128 MiB）与总解压（256 MiB）预算，拒绝路径穿越和重复名称，用 `_rels/.rels` 定位根模型。
 
 解析 Core 的网格、单位缩放、组件和构建项变换（4x3 行向量矩阵，负行列式时翻转绕序），以及 `basematerials` 与 Materials 扩展的 colorgroup。Production 扩展的 `p:path` 可引用其他 `.model` 部件，只有根模型的 component 可以带 path；未知必需扩展会被拒绝。切片工程另外读取 Bambu Studio、OrcaSlicer 的 `paint_color`、PrusaSlicer 的 `slic3rpe:mmu_segmentation`，按 `filament_colour` 映射耗材颜色，并使用 `model_settings.config`、`Slic3r_PE_model.config` 的 extruder 作为默认色。多个打印盘按构建项变换平铺在同一场景。
 
 分割绘制的三角面不做几何细分，采用叶子中多数耗材状态；渐变属性取 p1；纹理、梁结构、切片等扩展忽略。修改器、负体积与 `printable=0` 的构建项仍按几何显示。3MF 与 STL 同样 Z 轴向上，`SpatialScene` 会绕 X 轴旋转 −90°。
 
-## 独立 CAD 模块
+## 可选模块的清单与加载
 
-默认 plist 声明 Mesh 与 3MF。指定 `CAD_CATALOG` 后，[配置脚本](../Scripts/configure-cad.py) 在签名前给两个入口加入 STEP、IGES、BREP 类型，为三个目标配置同一 Team 前缀的 App Group，仅给主程序添加网络客户端权限。用户卸载模块后类型声明仍存在，预览显示安装提示，缩略图返回错误。系统可能保留旧图。
+默认 plist 只声明 Mesh。设置 `CAD_CATALOG` 或 `THREEMF_CATALOG` 后，[配置脚本](../Scripts/configure-modules.py) 在签名前按清单中的库名识别模块，为两个入口加入对应类型，为三个目标配置同一 Team 前缀的 App Group，仅给主程序添加网络客户端权限，并把清单写入 Info.plist 的 `OrbitModules`（键为 `Module.rawValue`：`CAD`、`3MF`）。用户卸载模块后类型声明仍存在，预览显示安装提示，缩略图返回错误。系统可能保留旧图。
 
-[打包器](../Scripts/package-cad.py) 生成按文件压缩的二进制 plist。应用签名覆盖下载地址、包摘要、逐文件大小与摘要。仅主程序响应安装按钮，下载并由 [CADPackage](../Core/CADPackage.swift) 先核验包，再按清单在共享容器的临时目录解压，保留下载的隔离信息，复核文件后同卷移动至按摘要命名的目录。卸载只删除本版本目录。模块更新需要重新构建包含新清单的应用，旧版目录暂不自动清理。
+[package-cad.py](../Scripts/package-cad.py) 与 [package-threemf.py](../Scripts/package-threemf.py) 分别生成按文件压缩的二进制包与清单：`CAD.orbit` / `CAD.plist`、`3MF.orbit` / `3MF.plist`。应用签名覆盖下载地址、包摘要、逐文件大小与摘要。仅主程序响应安装按钮，下载并由 [ModulePackage](../Core/ModulePackage.swift) 先核验包，再按清单在共享容器的临时目录解压，保留下载的隔离信息，复核文件后同卷移动至按摘要命名的目录（`CAD-v2-<sha>`、`3MF-v1-<sha>`）。卸载只删除本版本目录。模块更新需要重新构建包含新清单的应用，旧版目录暂不自动清理。
 
 [CADDecoder](../Spatial/CAD.swift) 在每次请求检查模块目录，首次加载前核对库集合和摘要，随后调用同团队签名的 [CAD 桥接库](../CAD/CAD.cpp)。进程内缓存入口，已映射的代码随进程结束释放。STEP 和文本 BREP 按内存流读取。OCCT 7.9 的 IGES 路径使用受限临时副本，请求结束时删除。Open CASCADE 串行转换模型、三角化并应用各面的位置与朝向。同步回调分批交给 `Triangles` 计算面法线，复用 Mesh 的场景构建路径。
 开发时 [build-occt.sh](../Scripts/build-occt.sh) 从固定校验和的 OCCT 7.9.3 源码按 macOS 14.0 自建精简库，关闭 OpenGL 可视化与 Draw 模块，不启用 TBB 和 FreeType；[build-cad.py](../Scripts/build-cad.py) 从 `.build/occt/install` 取库，并在签名前拒绝任何最低系统版本高于 14.0 的动态库。

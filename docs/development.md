@@ -7,7 +7,7 @@
 <a id="manual"></a>
 ## 用户手动验收
 
-日常验证只做与改动相关的步骤。已有可用版本时直接从第 3 步开始。下列完整流程适用于验证 GitHub Releases 下载和 CAD 重装。
+日常验证只做与改动相关的步骤。已有可用版本时直接从第 3 步开始。下列完整流程适用于验证 GitHub Releases 下载和 CAD / 3MF 重装。
 
 1. 打开 [Alpha 1 发布页](https://github.com/UpKiry/SpaceOrbit/releases/tag/v0.1.0-alpha.1)，下载应用 ZIP。关闭旧预览并退出 SpaceOrbit。开发机只保留仓库下 `.build/Development/SpaceOrbit.app` 这一份，将解压出的应用替换到此处再打开。已有发布版时跳过替换。未公证的发布包首次打开若被系统拦截，到「系统设置 → 隐私与安全性」点「仍要打开」；若出现其他安全警告，停止并记录提示原文。
 2. 在「按需安装」找到 CAD。仅测试重装时，点「卸载」，确认按钮变为「下载安装」。点「下载安装」，等待出现「已安装」和「卸载」。无需手动下载 CAD.orbit 或启动本地服务。
@@ -19,34 +19,35 @@
 
 **自建 OCCT 14.0 模块验收记录**　用户在本机 macOS 27.3 按第 2–4 步手动确认下载安装、空格预览与缩略图通过；低于 macOS 27 的系统与其他 Mac 仍待验证。
 
-**Alpha 2 开发检查**　`sh Tests/check.sh` 通过：3MF 颜色、单位、组件、production 路径、切片工程、多盘平铺和异常输入；彩色 STEP 装配与面级颜色；无颜色 STEP、IGES、BREP 回归。
+**Alpha 2 开发检查**　`sh Tests/check.sh` 通过：3MF 颜色、单位、组件、production 路径、切片工程、多盘平铺和异常输入；彩色 STEP 装配与面级颜色；无颜色 STEP、IGES、BREP 回归。检查先在 `.build/Frameworks` 构建 CAD 与 3MF 模块，再由 `ORBIT_CHECKS` 加载，3MF 解析代码不在扩展可执行文件中。
 
-**Alpha 2 验收记录**　用户在本机 macOS 27.3 按下面的手动步骤确认：CAD ABI 2 模块下载安装成功；3MF 多盘位置与颜色、3MF 耗材颜色、彩色 STEP 装配与面级颜色在 Finder 空格预览中正常；3MF 与彩色 STEP 缩略图正常。此结果仅覆盖当前 Mac，其他 macOS 版本仍待验证。
+**Alpha 2 验收状态**　更正前（3MF 内置）的手动验收不覆盖模块边界，已作废；待按下面流程重验 CAD 与 3MF 两个按需模块。此前确认的 CAD ABI 2 颜色与 3MF 模型显示内容本身仍有效。
 
 ### Alpha 2：3MF 与 CAD 颜色手动验收
 
-3MF 已内置。完成第 2 节 `bash Scripts/build-local.sh` 并退出主程序后：
+3MF 和 CAD 都是按需模块。先按[独立模块验证](#cad)生成清单并构建（同时设置 `CAD_CATALOG` 与 `THREEMF_CATALOG`），再启动两个本地下载服务。主程序「按需安装」应同时列出 CAD 与 3MF，可分别下载和卸载。
 
-1. 在 Finder 选中 [ThreeMFMultiPlate.3mf](../Tests/ThreeMFMultiPlate.3mf) 按空格：四个方块分两盘，第一盘在左（红、蓝），第二盘在右（绿、红），两盘相隔较远。拖动旋转核对位置；按 ⌘1 用新命名副本检查缩略图。
-2. 选中 [ThreeMFColors.3mf](../Tests/ThreeMFColors.3mf)：方形的对角两半分别为绿色和黄色。选中 [ThreeMFPaint.3mf](../Tests/ThreeMFPaint.3mf)：一排四个三角依次为绿、红、绿、蓝。
-3. CAD 颜色需要按[独立 CAD 模块验证](#cad)用新源码重打模块并更新开发包（ABI 2）。选中 [ColoredAssembly.step](../Tests/ColoredAssembly.step)：四个箱体中红色与蓝色是同一原型的两个实例，位置沿 X 相隔 20；另有绿色零件和默认米白零件。[FaceColor.step](../Tests/FaceColor.step) 的顶面红色、−X 面蓝色、其余绿色。
+1. 3MF 下载与卸载：在「按需安装」点 3MF 的「下载安装」，等它显示「已安装」并出现「卸载」；按 ⌘Q 退出主程序。在 Finder 选中 [ThreeMFMultiPlate.3mf](../Tests/ThreeMFMultiPlate.3mf) 按空格：四个方块分两盘，第一盘在左（红、蓝），第二盘在右（绿、红），两盘相隔较远。拖动旋转核对位置；按 ⌘1 用新命名副本检查缩略图。再回主程序点 3MF 的「卸载」，确认按钮变回「下载安装」；用新命名 3MF 样本按空格应显示「请在 SpaceOrbit 中安装 3MF 模块。」，缩略图不应出图。重新「下载安装」后恢复。
+2. 颜色与布局：选中 [ThreeMFColors.3mf](../Tests/ThreeMFColors.3mf)：方形的对角两半分别为绿色和黄色。选中 [ThreeMFPaint.3mf](../Tests/ThreeMFPaint.3mf)：一排四个三角依次为绿、红、绿、蓝。已安装 CAD 后，选中 [ColoredAssembly.step](../Tests/ColoredAssembly.step)：四个箱体中红色与蓝色是同一原型的两个实例，位置沿 X 相隔 20；另有绿色零件和默认米白零件。[FaceColor.step](../Tests/FaceColor.step) 的顶面红色、−X 面蓝色、其余绿色。
+3. 正常时回复「通过」；异常时说明步骤、文件、实际现象。验收完成后，在服务终端按 Control-C 停止两个下载服务。
 
 ## 1. 不启动应用的检查
 
-先按 [README](../README.md) 准备依赖。[build-occt.sh](../Scripts/build-occt.sh) 用固定校验和的 OCCT 7.9.3 源码按 macOS 14.0 自建精简库，关闭 OpenGL 可视化与 Draw 模块，不启用 TBB 和 FreeType，默认安装到 `.build/occt/install`；已有兼容产物可用 `OCCT_PREFIX` 指定。[打包脚本](../Scripts/build-cad.py) 编译原生桥接库，将依赖复制到输出目录，改为相对路径并重新签名，并拒绝最低系统版本高于 14.0 的动态库。检查用临时签名，开发包用同一开发身份。Xcode 和默认脚本构建内置 Mesh 与 3MF，只有设置 `CAD_CATALOG` 才声明并启用可选 CAD。发布前需另行核对各依赖的许可、架构与最低系统版本。
+先按 [README](../README.md) 准备依赖。[build-occt.sh](../Scripts/build-occt.sh) 用固定校验和的 OCCT 7.9.3 源码按 macOS 14.0 自建精简库，关闭 OpenGL 可视化与 Draw 模块，不启用 TBB 和 FreeType，默认安装到 `.build/occt/install`；已有兼容产物可用 `OCCT_PREFIX` 指定。[build-cad.py](../Scripts/build-cad.py) 编译原生桥接库，将依赖复制到输出目录，改为相对路径并重新签名，并拒绝最低系统版本高于 14.0 的动态库。[build-threemf.py](../Scripts/build-threemf.py) 把 3MF 解析器和 C 桥接编译为 `libOrbitThreeMF.dylib`，同样限制 macOS 14.0 并用同一签名身份。检查用临时签名，开发包用同一开发身份。默认 plist 和默认脚本构建只含 Mesh；只有设置 `CAD_CATALOG` / `THREEMF_CATALOG` 才声明并启用相应可选模块。发布前需另行核对各依赖的许可、架构与最低系统版本。
 
 ```sh
 xcodebuild -version
 swiftc --version
 bash -n Scripts/build-local.sh
 bash -n Scripts/build-occt.sh
+bash -n Scripts/package-threemf.sh
 sh -n Tests/check.sh
 plutil -lint Config/*.plist Config/*.entitlements SpaceOrbit.xcodeproj/project.pbxproj
 sh Tests/check.sh
 git diff --check
 ```
 
-[检查程序](../Tests/Checks.swift)在临时目录生成文本和二进制 STL、OBJ、PLY、OFF，检查几何、无效输入、模块映射，以及预览和缩略图的环境遮蔽差异。另以 Open CASCADE 生成的 10 × 20 × 30 长方体检查 STEP、STP、IGES、IGS、BREP 在两种场景中的面数、损坏与超限文件。另有 `Tests/ThreeMF*.3mf` 与彩色 STEP 样本：检查 3MF 的颜色、单位、组件变换、production 路径、切片耗材映射、多盘平铺以及损坏、循环、超限输入；检查 STEP 实例色、面级颜色和无颜色回归。检查包含 CAD 桥接库、Core、Spatial 和检查程序，不覆盖 SwiftUI、扩展注册或 Finder。受限环境下 OBJ、PLY 可能走备用路径，涉及材质时还应在正常图形会话中验证。
+[检查程序](../Tests/Checks.swift)在临时目录生成文本和二进制 STL、OBJ、PLY、OFF，检查几何、无效输入、模块映射，以及预览和缩略图的环境遮蔽差异。另以 Open CASCADE 生成的 10 × 20 × 30 长方体检查 STEP、STP、IGES、IGS、BREP 在两种场景中的面数、损坏与超限文件。另有 `Tests/ThreeMF*.3mf` 与彩色 STEP 样本：检查 3MF 的颜色、单位、组件变换、production 路径、切片耗材映射、多盘平铺以及损坏、循环、超限输入；检查 STEP 实例色、面级颜色和无颜色回归。检查会先在 `.build/Frameworks` 生成 CAD 与 3MF 模块库；检查程序通过 `ORBIT_CHECKS` 从该目录加载，覆盖 Core、Spatial 与两个模块的实际 ABI，不覆盖 SwiftUI、扩展注册或 Finder。受限环境下 OBJ、PLY 可能走备用路径，涉及材质时还应在正常图形会话中验证。
 
 ## 2. 更新唯一的开发构建
 
@@ -56,44 +57,47 @@ git diff --check
 bash Scripts/build-local.sh
 ```
 
-[脚本](../Scripts/build-local.sh)按当前 Mac 架构构建，先签两个扩展，再签宿主。每次签名后校验证书吊销状态，完整校验通过才替换 `.build/Development/SpaceOrbit.app`。临时目录随脚本退出清理。替换后脚本通过 `open -g` 打开宿主，在约 10 秒内轮询两个扩展路径。
+[脚本](../Scripts/build-local.sh)按当前 Mac 架构构建，先签两个扩展，再签宿主。每次签名后校验证书吊销状态，完整校验通过才替换 `.build/Development/SpaceOrbit.app`。临时目录随脚本退出清理。替换后脚本通过 `open -g` 打开宿主，在约 10 秒内轮询两个扩展路径。默认构建只含 Mesh；要启用可选模块，先按下一节打包，再用 `CAD_CATALOG=…` / `THREEMF_CATALOG=…` 运行本脚本，清单会由配置脚本写入 `OrbitModules`。
 
 - 只有一个未标记错误的开发身份时，脚本自动选择。存在多个候选时，用 `security find-identity -v -p codesigning` 核对身份，设置环境变量 `SIGN_IDENTITY` 为有效身份的完整 40 位 SHA-1 指纹。不要提交本机身份信息。
-- Xcode Debug 和 Release 与脚本共用输出路径。Xcode Build 不执行这段脚本的证书和登记检查。日常 Finder 验收使用上述脚本。
+- Xcode Debug 和 Release 与脚本共用输出路径。Xcode Build 只构建 Mesh，不注入模块清单，也不执行这段脚本的证书和登记检查。日常 Finder 验收使用上述脚本。
 - 开发环境不复制到 /Applications，也不从其他工作树打开同一 Bundle ID 的应用。脚本在后台打开管理窗口，不会替用户启用扩展。
 
 <a id="cad"></a>
-## 独立 CAD 模块验证（开发环境）
+## 独立模块验证（CAD 与 3MF，开发环境）
 
-下列命令用于搭建本地下载环境。已安装 GitHub 版的用户按[手动验收](#manual)操作即可。首次打包前先运行第 1 节的 `bash Scripts/build-occt.sh`。
+下列命令用于搭建本地下载环境。已安装 GitHub 版的用户按[手动验收](#manual)操作即可。首次打包 CAD 前先运行 `bash Scripts/build-occt.sh`；3MF 模块只需当前 Xcode 的 Swift 编译器。
 
 在同一工作树运行以下命令。使用同一个签名身份，退出旧应用并关闭预览。每次重新打包可能改变摘要，应使用配套清单构建。
 
 ```sh
 bash Scripts/package-cad.sh
-CAD_CATALOG=.build/modules-cad/CAD.plist bash Scripts/build-local.sh
+bash Scripts/package-threemf.sh
+CAD_CATALOG=.build/modules-cad/CAD.plist THREEMF_CATALOG=.build/modules-3mf/3MF.plist bash Scripts/build-local.sh
 python3 -m http.server 18763 --bind 127.0.0.1 --directory .build/modules-cad/download
+python3 -m http.server 18764 --bind 127.0.0.1 --directory .build/modules-3mf/download
 ```
 
-1. 未安装时，选取未缓存的 CAD 样本，空格预览应提示安装。主程序点击「下载安装」，确认本地服务收到一次 GET。退出主程序，在服务终端按 Control-C 停止下载服务。
-2. 用新文件名分别检查五种后缀的缩略图及空格预览。首次映射多份签名库可能需要等待。在预览打开时执行下列命令，第一条应无结果，第二条应显示两个进程映射相同路径及 inode。进程退出后需重新触发请求。
-3. 在主程序中卸载，再用新文件测试。重新安装需重新启动相同的下载服务。独立检查通过编译标志加载本地测试库，无法替代实际下载验收。
+1. 未安装时，选取未缓存的 CAD 或 3MF 样本，空格预览应提示「请在 SpaceOrbit 中安装 … 模块」。主程序「按需安装」同时列出两个模块；点击相应「下载安装」，确认对应本地服务收到一次 GET，按钮变为「已安装」。退出主程序，在服务终端按 Control-C 停止下载服务。
+2. 用新文件名分别检查各模块的空格预览和缩略图：CAD 五种后缀，3MF 的颜色、多盘和切片工程样本。首次映射签名库可能需要等待。在预览打开时执行下列命令，第一条应无输出，第二条应显示两个进程映射同一路径的模块库（路径与 inode）。进程退出后需重新触发请求。
+3. 在主程序卸载任一模块，确认按钮变回「下载安装」；用新命名的对应类型样本按空格应显示安装提示，缩略图无结果。重新安装需重新启动对应的下载服务。独立检查通过编译标志加载 `.build/Frameworks` 的测试库，无法替代实际下载验收。
 
 ```sh
 find .build/Development/SpaceOrbit.app -name '*.dylib'
-lsof -n -c SpatialPreview -c SpatialThumbnail | grep libOrbitCAD
+lsof -n -c SpatialPreview -c SpatialThumbnail | grep -E 'libOrbitCAD|libOrbitThreeMF'
 ```
 
-发布开发预览时，把同一标签下的完整 GitHub Releases 下载 URL 作为打包脚本首个参数。应用和模块必须使用同一份清单。将主程序和对应模块（如 `.build/modules-cad/download/CAD.orbit`）发布在同一标签下。已发布标签不要覆盖应用和模块。
+发布开发预览时，把同一标签下的完整 GitHub Releases 下载 URL 作为打包脚本首个参数。应用和模块必须使用同一份清单。将主程序和对应模块（`CAD.orbit`、`3MF.orbit`）发布在同一标签下。已发布标签不要覆盖应用和模块。
 
 **GitHub Release 只上传主程序 ZIP 和插件（`.orbit`）。** GitHub 会在附件下显示 SHA-256，无需上传 `SHA256SUMS`。保留应用内的模块完整性校验。第三方源码、许可和构建说明均不单独上传。在正文中链接与构建版本及摘要一致的 OCCT 上游源码包，用 `<details>` 折叠展示第三方许可和构建说明。
 
 以下命令只生成压缩包，不替换或启动已有开发副本。
 
 ```sh
-tag=v0.1.0-alpha.1
+tag=v0.1.0-alpha.2
 bash Scripts/package-cad.sh "https://github.com/UpKiry/SpaceOrbit/releases/download/$tag/CAD.orbit"
-CAD_CATALOG=.build/modules-cad/CAD.plist ORBIT_ARCHIVE=".build/SpaceOrbit-$tag-arm64.zip" bash Scripts/build-local.sh
+bash Scripts/package-threemf.sh "https://github.com/UpKiry/SpaceOrbit/releases/download/$tag/3MF.orbit"
+CAD_CATALOG=.build/modules-cad/CAD.plist THREEMF_CATALOG=.build/modules-3mf/3MF.plist ORBIT_ARCHIVE=".build/SpaceOrbit-$tag-arm64.zip" bash Scripts/build-local.sh
 ```
 
 当前发布使用有效的 Apple Development 证书签名，未经 Developer ID 签名或公证。下载后的首次打开会被系统拦截，README 与发布说明应引导用户到「系统设置 → 隐私与安全性」点「仍要打开」；不要教用户删除隔离属性或关闭系统安全设置。Apple Development 证书一年有效，当前签名也没有安全时间戳：证书到期（本轮有效证书至 2027-12-17）或被吊销后旧包会验签失败，必须在到期前用有效证书重签并重新发布。若将来具备付费会员，正式分发仍应改用 Developer ID 签名和公证，并在干净的 Mac 上验证下载、扩展加载及实际预览。
@@ -110,7 +114,7 @@ pluginkit -m -A -D -v | grep -F 'dev.spaceorbit.app.'
 
 | 扩展标识 | 期望包名 | 如何验收 |
 | --- | --- | --- |
-| `dev.spaceorbit.app.SpatialPreview` | `SpatialPreview.appex` | 新建或选取未缓存的 STL 和已安装的 CAD 格式，按空格检查几何、旋转、缩放和关闭 |
+| `dev.spaceorbit.app.SpatialPreview` | `SpatialPreview.appex` | 新建或选取未缓存的 STL 和已安装的 CAD / 3MF 格式，按空格检查几何、旋转、缩放和关闭 |
 | `dev.spaceorbit.app.SpatialThumbnail` | `SpatialThumbnail.appex` | Finder 图标视图开启图标预览，查看未缓存样本的缩略图 |
 
 单个 SpaceOrbit 行下出现两个「快速查看」符合设计。系统登记只说明能发现扩展。若要确认 STL 请求的处理者，可在预览打开时对照进程路径。

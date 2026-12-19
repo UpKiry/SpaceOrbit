@@ -1,5 +1,11 @@
 import SwiftUI
 
+private struct OptionalModule: Identifiable {
+    let module: Module
+    let package: ModulePackage
+    var id: String { module.rawValue }
+}
+
 @main
 struct SpaceOrbit: App {
     var body: some Scene {
@@ -13,15 +19,31 @@ struct SpaceOrbit: App {
 }
 
 struct ExtensionsView: View {
-    @State private var installedCAD = false
-    @State private var busy = false
-    @State private var message = ""
+    @State private var installed: Set<Module> = []
+    @State private var busy: Module?
+    @State private var message: [Module: String] = [:]
     @State private var query = ""
     private var matches: [Module] {
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: ".")))
         return Module.allCases.filter { item in
             term.isEmpty || ([item.rawValue] + item.formats).contains { $0.localizedCaseInsensitiveContains(term) }
         }
+    }
+    private var optionalModules: [OptionalModule] {
+        Module.allCases.compactMap { module in
+            guard let package = ModulePackage.current(module) else { return nil }
+            return OptionalModule(module: module, package: package)
+        }
+    }
+    private var visibleOptionalModules: [OptionalModule] {
+        optionalModules.filter { matches.contains($0.module) }
+    }
+
+    private func label(for module: Module) -> String {
+        if module.formats.count == 1, module.formats[0].caseInsensitiveCompare(module.rawValue) == .orderedSame {
+            return module.rawValue
+        }
+        return module.rawValue + " · " + module.formats.map { $0.uppercased() }.joined(separator: " / ")
     }
 
     var body: some View {
@@ -35,53 +57,58 @@ struct ExtensionsView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            if matches.contains(.cad), let package = CADPackage.current {
+            if !visibleOptionalModules.isEmpty {
                 Section("按需安装") {
-                    HStack {
-                        VStack(alignment: .leading) {
-                            Text("CAD · STEP / STP / IGES / IGS / BREP")
-                            Text(installedCAD ? "已安装" : ByteCountFormatter.string(fromByteCount: Int64(package.size), countStyle: .file))
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Button(installedCAD ? "卸载" : "下载安装") {
-                            busy = true
-                            message = ""
-                            let remove = installedCAD
-                            Task {
-                                defer { busy = false }
-                                do {
-                                    try await Self.update(package, remove: remove)
-                                    installedCAD = !remove
-                                } catch { message = error.localizedDescription }
+                    ForEach(visibleOptionalModules) { item in
+                        let isInstalled = installed.contains(item.module)
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack {
+                                VStack(alignment: .leading) {
+                                    Text(label(for: item.module))
+                                    Text(isInstalled ? "已安装" : ByteCountFormatter.string(fromByteCount: Int64(item.package.size), countStyle: .file))
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Button(isInstalled ? "卸载" : "下载安装") {
+                                    busy = item.module
+                                    message[item.module] = ""
+                                    let remove = isInstalled
+                                    Task {
+                                        defer { busy = nil }
+                                        do {
+                                            try await Self.update(item.package, for: item.module, remove: remove)
+                                            if remove { installed.remove(item.module) } else { installed.insert(item.module) }
+                                        } catch { message[item.module] = error.localizedDescription }
+                                    }
+                                }.disabled(busy != nil)
                             }
-                        }.disabled(busy)
+                            if busy == item.module { ProgressView() }
+                            if let text = message[item.module], !text.isEmpty {
+                                Text(text).foregroundStyle(.red)
+                            }
+                        }
+                        .padding(.vertical, 3)
                     }
-                    if busy { ProgressView() }
-                    if !message.isEmpty { Text(message).foregroundStyle(.red) }
-                }
-                .onAppear {
-                    installedCAD = package.directory.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
                 }
             }
             if matches.isEmpty {
                 ContentUnavailableView.search(text: query)
             } else {
-                ForEach([true, false], id: \.self) { installed in
-                    let items = matches.filter { $0.bundled == installed && ($0 != .cad || CADPackage.current == nil) }
+                ForEach([true, false], id: \.self) { isInstalled in
+                    let items = matches.filter { $0.bundled == isInstalled && ModulePackage.current($0) == nil }
                     if !items.isEmpty {
-                        Section(installed ? "已安装" : "计划支持") {
+                        Section(isInstalled ? "已安装" : "计划支持") {
                             ForEach(items) { item in
                                 HStack(spacing: 12) {
-                                    Image(systemName: installed ? "cube.fill" : "cube")
-                                        .foregroundStyle(installed ? Color.accentColor : .secondary)
+                                    Image(systemName: isInstalled ? "cube.fill" : "cube")
+                                        .foregroundStyle(isInstalled ? Color.accentColor : .secondary)
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text(item.rawValue).fontWeight(.medium)
                                         Text(item.formats.joined(separator: " · ").uppercased())
                                             .font(.caption).foregroundStyle(.secondary)
                                     }
                                     Spacer()
-                                    Text(installed ? "内置" : "未发布").foregroundStyle(.secondary)
+                                    Text(isInstalled ? "内置" : "未发布").foregroundStyle(.secondary)
                                 }
                                 .padding(.vertical, 3)
                             }
@@ -92,21 +119,28 @@ struct ExtensionsView: View {
         }
         .formStyle(.grouped)
         .searchable(text: $query, prompt: "搜索模块或文件后缀")
+        .onAppear {
+            installed = Set(optionalModules.compactMap { item in
+                guard let directory = item.package.directory(for: item.module),
+                      FileManager.default.fileExists(atPath: directory.path) else { return nil }
+                return item.module
+            })
+        }
     }
 
-    nonisolated private static func update(_ package: CADPackage, remove: Bool) async throws {
-        guard let target = package.directory else { throw CADPackage.Failure.group }
+    nonisolated private static func update(_ package: ModulePackage, for module: Module, remove: Bool) async throws {
+        guard let target = package.directory(for: module) else { throw ModulePackage.Failure.group }
         if remove {
             try FileManager.default.removeItem(at: target)
             return
         }
-        guard let url = URL(string: package.url) else { throw CADPackage.Failure.network }
+        guard let url = URL(string: package.url) else { throw ModulePackage.Failure.network }
         let session = URLSession(configuration: .ephemeral)
         defer { session.invalidateAndCancel() }
         let (file, response) = try await session.download(from: url)
         guard (response as? HTTPURLResponse)?.statusCode == 200,
               try file.resourceValues(forKeys: [.fileSizeKey]).fileSize == package.size
-        else { throw CADPackage.Failure.network }
+        else { throw ModulePackage.Failure.network }
         let metadata = try file.resourceValues(forKeys: [.quarantinePropertiesKey])
         try package.install(Data(contentsOf: file), at: target, quarantine: metadata.quarantineProperties)
     }

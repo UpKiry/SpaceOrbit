@@ -20,7 +20,7 @@ struct CADDecoder: SpatialDecoder {
         #if ORBIT_CHECKS
         let directory = Bundle.main.executableURL!.deletingLastPathComponent().appendingPathComponent("Frameworks")
         #else
-        guard let package = CADPackage.current, let directory = package.directory,
+        guard let package = ModulePackage.current(.cad), let directory = package.directory(for: .cad),
               FileManager.default.fileExists(atPath: directory.path) else { throw MeshError.unsupported }
         if let cached { return cached }
         try package.verify(directory)

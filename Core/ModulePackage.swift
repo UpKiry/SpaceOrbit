@@ -2,7 +2,8 @@ import Foundation
 import CryptoKit
 import Compression
 
-struct CADPackage: Decodable {
+/// One signed optional parser package. `OrbitModules` in Info.plist is keyed by `Module.rawValue`.
+struct ModulePackage: Decodable {
     struct Entry: Decodable {
         let size: Int
         let sha256: String
@@ -11,32 +12,51 @@ struct CADPackage: Decodable {
     let size, abi: Int
     let files: [String: Entry]
 
-    static let current: CADPackage? = {
-        guard let raw = Bundle.main.object(forInfoDictionaryKey: "OrbitCAD"),
-              let data = try? PropertyListSerialization.data(fromPropertyList: raw, format: .binary, options: 0),
+    static func expectedABI(_ module: Module) -> Int? {
+        switch module {
+        case .cad: 2
+        case .manufacturing: 1
+        default: nil
+        }
+    }
+
+    static func libraryName(_ module: Module) -> String? {
+        switch module {
+        case .cad: "libOrbitCAD.dylib"
+        case .manufacturing: "libOrbitThreeMF.dylib"
+        default: nil
+        }
+    }
+
+    static func current(_ module: Module) -> ModulePackage? {
+        guard let abi = expectedABI(module), let library = libraryName(module),
+              let entries = Bundle.main.object(forInfoDictionaryKey: "OrbitModules") as? [String: Any],
+              let value = entries[module.rawValue],
+              let data = try? PropertyListSerialization.data(fromPropertyList: value, format: .binary, options: 0),
               let package = try? PropertyListDecoder().decode(Self.self, from: data),
-              package.abi == 2 else { return nil }
+              package.abi == abi, package.files[library] != nil
+        else { return nil }
         return package
-    }()
+    }
 
     enum Failure: LocalizedError {
         case group, invalid, network
         var errorDescription: String? {
             switch self {
             case .group: "无法访问模块共享目录。"
-            case .invalid: "CAD 模块与当前版本不匹配或校验失败。"
-            case .network: "无法下载 CAD 模块，请检查下载源。"
+            case .invalid: "模块与当前版本不匹配或校验失败。"
+            case .network: "无法下载模块，请检查下载源。"
             }
         }
     }
 
-    var directory: URL? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: team + ".dev.spaceorbit.modules")?
-            .appendingPathComponent("CAD-v2-" + sha256, isDirectory: true)
-    }
-
     static func digest(_ data: Data) -> String {
         SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    func directory(for module: Module) -> URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: team + ".dev.spaceorbit.modules")?
+            .appendingPathComponent("\(module.rawValue)-v\(abi)-\(sha256)", isDirectory: true)
     }
 
     func verify(_ root: URL) throws {
@@ -54,7 +74,8 @@ struct CADPackage: Decodable {
     func install(_ data: Data, at target: URL, quarantine: [String: Any]? = nil) throws {
         guard data.count == size, size <= 64 << 20, Self.digest(data) == sha256,
               let archive = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Data],
-              Set(archive.keys) == Set(files.keys), files["libOrbitCAD.dylib"] != nil
+              Set(archive.keys) == Set(files.keys),
+              files.keys.contains(where: { $0.hasPrefix("libOrbit") && $0.hasSuffix(".dylib") })
         else { throw Failure.invalid }
         let fm = FileManager.default
         let staging = target.deletingLastPathComponent().appendingPathComponent(UUID().uuidString)

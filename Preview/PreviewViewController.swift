@@ -35,9 +35,9 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         let id = UUID()
         request = id
         missingModule.isHidden = true
-        if Module.resolve(url.pathExtension) == .cad, let directory = CADPackage.current?.directory,
-           !FileManager.default.fileExists(atPath: directory.path) {
-            missingModule.stringValue = "\(url.lastPathComponent)\n请在 SpaceOrbit 中安装 CAD 模块。"
+        if let module = Module.resolve(url.pathExtension), let package = ModulePackage.current(module),
+           let directory = package.directory(for: module), !FileManager.default.fileExists(atPath: directory.path) {
+            missingModule.stringValue = "\(url.lastPathComponent)\n请在 SpaceOrbit 中安装 \(module.rawValue) 模块。"
             missingModule.isHidden = false
             return
         }
