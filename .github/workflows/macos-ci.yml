@@ -1,0 +1,80 @@
+name: macOS CI
+
+on:
+  push:
+    branches: [main, 'dot/spaceorbit-ci']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: Arm64 Release build (unsigned)
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Validate build inputs
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          test "$(uname -m)" = arm64
+          plutil -lint Config/*.plist Config/*.entitlements SpaceOrbit.xcodeproj/project.pbxproj
+          for script in Scripts/*.sh Tests/check.sh; do bash -n "$script"; done
+          python3 -m compileall -q Scripts
+      - name: Build and verify bundled Quick Look extensions
+        run: |
+          set -euo pipefail
+          xcodebuild -project SpaceOrbit.xcodeproj -target SpaceOrbit -configuration Release \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO SYMROOT="$RUNNER_TEMP/spaceorbit-build" build
+          app="$RUNNER_TEMP/spaceorbit-build/Release/SpaceOrbit.app"
+          for name in SpaceOrbit SpatialPreview SpatialThumbnail; do
+            bundle="$app"
+            if [[ "$name" != SpaceOrbit ]]; then bundle="$app/Contents/PlugIns/$name.appex"; fi
+            test -f "$bundle/Contents/Info.plist"
+            test "$(lipo -archs "$bundle/Contents/MacOS/$name")" = arm64
+            /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$bundle/Contents/Info.plist"
+          done
+          mkdir -p dist
+          ditto -c -k --keepParent "$app" "dist/SpaceOrbit-arm64-unsigned.zip"
+          (cd dist && shasum -a 256 SpaceOrbit-arm64-unsigned.zip > SHA256SUMS)
+          git rev-parse HEAD > dist/COMMIT
+      - name: Upload verification artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: SpaceOrbit-arm64-unsigned
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  parser-tests:
+    name: Mesh, CAD and 3MF parser checks
+    runs-on: macos-26
+    timeout-minutes: 85
+    env:
+      JOBS: '3'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up native tools
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          for tool in cmake ninja; do
+            command -v "$tool" >/dev/null || brew install "$tool"
+          done
+      - name: Build pinned Open CASCADE and run parser checks
+        run: |
+          set -euo pipefail
+          bash Scripts/build-occt.sh
+          sh Tests/check.sh
