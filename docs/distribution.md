@@ -2,7 +2,7 @@
 
 [项目首页](../README.md) · [当前架构](architecture.md) · [开发与验证](development.md)
 
-**状态：CAD 与 3MF 按需模块已验证；Alpha 2 已发布开发预览，正式签名与分发待验证。** 仅 Mesh 内置。开发版支持从本机 HTTP 下载独立 CAD 与 3MF 包，通过 App Group 让两个入口共享一份库。见[实现](architecture.md)与[验证步骤](development.md#cad)。当前发布使用 Apple Development 签名、未公证，首次打开需用户手动放行，见[开发指南](development.md)。下文的通用签名目录、独立更新、回滚及跨领域能力仍为提案。
+**Alpha 3 源码支持本地 Sculta 模块，公开下载仍为 Alpha 2。** 签名候选包流程仅包含 CAD 和 3MF 两个按需模块。 仅 Mesh 内置。开发版支持从本机 HTTP 下载独立 CAD 与 3MF 包，通过 App Group 让两个入口共享一份库。见[实现](architecture.md)与[验证步骤](development.md#cad)。当前发布使用 Apple Development 签名、未公证，首次打开需用户手动放行，见[开发指南](development.md)。下文的通用签名目录、独立更新、回滚及跨领域能力仍为提案。
 
 ## 用户装什么
 

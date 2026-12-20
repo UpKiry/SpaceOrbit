@@ -4,6 +4,10 @@
 
 以下命令从仓库根目录执行。仅检查代码时无需系统注册。需要真实 Finder 验收时，在同一台 Mac 上选定一个集成工作树，避免多个应用副本竞争相同的标识。
 
+## 0.1.0 Alpha 3 验收记录
+
+本机开发版已通过签名检查，用户已确认 Finder 预览交互。Mesh、CAD、3MF 回归和 Sculta 专项检查通过。此次完整回归使用已有的 CAD 动态库，本机未重新编译 OCCT。手动样本按格式保存在 [Tests/Manual](../Tests/Manual)，对应的检查项目见[样本说明](../Tests/README.md)。
+
 ## 预览交互验收
 
 在 Finder 选中 [Prism.off](../Tests/Manual/Prism.off) 按空格。左下角应显示 X 2 × Y 1.5 × Z 4（原始单位）、8 个三角面和文件大小，下方为 SpaceOrbit。鼠标左拖旋转、右拖平移、滚轮缩放，检查触控板双指滚动和捏合仍按原方式工作。单击右下角立方体的可见面，双击恢复方向。切换左上角三种模式，回到实体时应恢复原材质，切换文件应回到实体模式。
@@ -33,7 +37,7 @@
 <a id="manual"></a>
 ## 用户手动验收
 
-主线开发版在「扩展」页搜索模块或后缀，下载后模块从「可下载」移到「已安装」，卸载后移回。「通用」页显示 Finder 使用说明。下方 Alpha 2 发布版步骤沿用旧版按钮名称。
+Alpha 3 开发版在「扩展」页搜索模块或后缀，下载后模块从「可下载」移到「已安装」，卸载后移回。「通用」页显示 Finder 使用说明。下方 Alpha 2 发布版步骤沿用旧版按钮名称。
 
 日常验证只做与改动相关的步骤。已有可用版本时直接从第 3 步开始。下列完整流程适用于验证 GitHub Releases 下载和 CAD / 3MF 重装。
 
@@ -121,10 +125,10 @@ lsof -n -c SpatialPreview -c SpatialThumbnail | grep -E 'libOrbitCAD|libOrbitThr
 
 **GitHub Release 只上传主程序 ZIP 和插件（`.orbit`）。** GitHub 会在附件下显示 SHA-256，无需上传 `SHA256SUMS`。保留应用内的模块完整性校验。第三方源码、许可和构建说明均不单独上传。在正文中链接与构建版本及摘要一致的 OCCT 上游源码包，用 `<details>` 折叠展示第三方许可和构建说明。
 
-以下命令只生成压缩包，不替换或启动已有开发副本。
+Alpha 3 的签名工作流和以下示例只打包 CAD、3MF 两个可选模块。Sculta 需按[本地验证](#sculta)单独配置。以下命令只生成压缩包，不替换或启动已有开发副本。
 
 ```sh
-tag=v0.1.0-alpha.2
+tag=v0.1.0-alpha.3
 bash Scripts/package-cad.sh "https://github.com/UpKiry/SpaceOrbit/releases/download/$tag/CAD.orbit"
 bash Scripts/package-threemf.sh "https://github.com/UpKiry/SpaceOrbit/releases/download/$tag/3MF.orbit"
 CAD_CATALOG=.build/modules-cad/CAD.plist THREEMF_CATALOG=.build/modules-3mf/3MF.plist ORBIT_ARCHIVE=".build/SpaceOrbit-$tag-arm64.zip" bash Scripts/build-local.sh
