@@ -1,0 +1,58 @@
+"""Check optional format declarations on the host and both Quick Look extensions."""
+import hashlib
+from pathlib import Path
+import plistlib
+import subprocess
+import sys
+import tempfile
+import zipfile
+
+types = {
+    "CAD": {"org.iso.step", "org.iso.iges", "dev.spaceorbit.brep"},
+    "3MF": {"org.3mf.3mf"},
+    "Sculta": {"dev.spaceorbit.sculta"},
+}
+targets = ["SpaceOrbit", "SpatialPreview", "SpatialThumbnail"]
+
+
+def check(target, info, modules):
+    if info.get("OrbitModules") != modules:
+        sys.exit(f"{target}: incorrect module catalogs")
+    if target == "SpaceOrbit":
+        declared = {t["UTTypeIdentifier"] for t in info["UTImportedTypeDeclarations"]}
+    else:
+        declared = set(info["NSExtension"]["NSExtensionAttributes"]["QLSupportedContentTypes"])
+    for name in modules:
+        missing = types[name] - declared
+        if missing:
+            sys.exit(f"{target}: missing {missing}")
+    print("OK", target, sorted(modules))
+
+
+if len(sys.argv) == 1:
+    # Exercise the same plist injection as a signed build, without signing or registration.
+    catalog = Path(".build/checks-sculta/Sculta.plist")
+    with tempfile.TemporaryDirectory() as temp:
+        for target in targets:
+            bundle = Path(temp) / (target + (".app" if target == "SpaceOrbit" else ".appex"))
+            info = bundle / "Contents/Info.plist"
+            info.parent.mkdir(parents=True)
+            info.write_bytes(Path(f"Config/{target}.plist").read_bytes())
+            subprocess.run([sys.executable, "Scripts/configure-modules.py", bundle,
+                            "Config/Sandbox.entitlements", bundle / "permissions", catalog], check=True)
+            check(target, plistlib.loads(info.read_bytes()), {"Sculta": plistlib.loads(catalog.read_bytes())})
+else:
+    archive, base = Path(sys.argv[1]), sys.argv[2]
+    modules = {}
+    for name in types:
+        module = plistlib.loads(Path(f".build/modules-{name.lower()}/{name}.plist").read_bytes())
+        asset = (archive.parent / f"{name}.orbit").read_bytes()
+        if (module["url"] != f"{base}/{name}.orbit" or len(asset) != module["size"]
+                or hashlib.sha256(asset).hexdigest() != module["sha256"]):
+            sys.exit(f"{name}: release asset does not match catalog")
+        modules[name] = module
+    with zipfile.ZipFile(archive) as package:
+        for target in targets:
+            prefix = "" if target == "SpaceOrbit" else f"PlugIns/{target}.appex/Contents/"
+            info = package.read(f"SpaceOrbit.app/Contents/{prefix}Info.plist")
+            check(target, plistlib.loads(info), modules)

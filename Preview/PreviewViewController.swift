@@ -177,9 +177,13 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
                 node.geometry.map { (node, $0) }
             }
             if let data = model.info {
-                let size = zip(["X", "Y", "Z"], data.dimensions).map { axis, value in
-                    axis + " " + Double(value).formatted(.number.precision(.fractionLength(0...3)))
-                }.joined(separator: " × ")
+                let format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...3))
+                var parts: [String] = []
+                for (axis, value) in zip(["X", "Y", "Z"], data.dimensions) {
+                    let number = Double(value).formatted(format)
+                    parts.append("\(axis) \(number)")
+                }
+                let size = parts.joined(separator: " × ")
                 let unit = data.millimeters ? " mm" : "（原始单位）"
                 let file = data.bytes.map { "  ·  " + ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file) } ?? ""
                 info.stringValue = size + unit + "\n" + data.triangles.formatted() + " 个三角面" + file

@@ -4,13 +4,15 @@
 - 左上角菜单可切换实体、线框和叠加边线。鼠标左键旋转、右键平移、滚轮缩放，触控板沿用系统手势。
 - 设置页支持按模块名或后缀搜索。下载时显示百分比，预览加载时显示处理阶段。
 - 修复 3MF 跨单位组件定位、颜色继承和耗材映射，减少网格复制与无颜色模型的内存占用。
-- 源码新增 Sculta 本地模块和重复加载缓存。当前签名打包流程不分发 Sculta 引擎。
+- 新增 Sculta 按需模块，支持自包含的 Sculta-Pipe 模型，同一扩展进程可复用小型网格。
 
 ## 安装与模块
 
 Apple Silicon 开发预览版，目标系统为 macOS 14 及以上。使用 Apple Development 签名，未经 Developer ID 签名及 Apple 公证。遇到恶意软件、损坏或证书异常警告，请停止启动并反馈提示原文。
 
-下载并解压本页的 arm64 ZIP。主程序内置 Mesh，CAD 和 3MF 可在应用内按需安装。请使用同一版本的应用和模块。
+下载并解压本页的 arm64 ZIP。主程序内置 Mesh，CAD、3MF 和 Sculta 可在应用内按需安装。请使用同一版本的应用和模块。
+
+Sculta 模块使用 wrong-nebula 的 [sculta-3d 0.4.6](https://github.com/wrong-nebula/sculta/tree/c2d1aa94b5be42c4445678d0114efd30eaaed51a) 原版 WASM，许可为 GPL-3.0-or-later。对应源码、构建文件和许可全文见附件 `sculta-3d-0.4.6-source.tar.gz`。使用预览无需另行安装源码。
 
 CAD 模块使用 Open CASCADE Technology 7.9.3。[下载 OCCT 7.9.3 官方源码](https://github.com/Open-Cascade-SAS/OCCT/archive/refs/tags/V7_9_3.tar.gz)（仅供开发者参考，安装无需下载）。3MF 模块没有单独的第三方代码。
 

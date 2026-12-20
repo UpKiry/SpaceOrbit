@@ -12,9 +12,19 @@
 
 在 Finder 选中 [Prism.off](../Tests/Manual/Prism.off) 按空格。左下角应显示 X 2 × Y 1.5 × Z 4（原始单位）、8 个三角面和文件大小，下方为 SpaceOrbit。鼠标左拖旋转、右拖平移、滚轮缩放，检查触控板双指滚动和捏合仍按原方式工作。单击右下角立方体的可见面，双击恢复方向。切换左上角三种模式，回到实体时应恢复原材质，切换文件应回到实体模式。
 
+<a id="new-format"></a>
+## 新增格式与 Extensions 检查清单
+
+1. 核对 `Core/Catalog.swift`、设置页的扩展搜索与状态、文件后缀及别名。按需模块还需检查 ABI、依赖、安装、校验、卸载和缺失提示。
+2. 同步主程序 UTType 和 SpatialPreview、SpatialThumbnail 的支持类型。按需格式由 `Scripts/configure-modules.py` 注入。检查 Xcode 目标、脚本编译范围及 `Tests/check-extensions.py` 的预期类型。
+3. 补充正常、异常和手动样本，分别验证预览与缩略图。让普通 CI 和签名候选包都执行相关检查。
+4. 核对打包脚本、清单、同标签下载地址、签名归档、Actions 产物和 GitHub Release 附件。更新 README、发布说明和第三方许可说明。
+
 ## GitHub Actions：CI 与候选包
 
-- **macOS CI**：PR 和主分支提交运行两个独立检查：Apple Silicon Release 编译（校验 App 内含两个 arm64 Quick Look 扩展），以及自建固定版本 OCCT 后运行 Mesh、CAD、3MF 解析检查。可在 Actions 页面手动重跑。构建作业上传 `SpaceOrbit-arm64-unsigned`，包含 ZIP、摘要和源码提交；它是编译验证用的未签名产物，不用于 Finder 验收或公开分发。
+项目以 Xcode 26 为兼容基线。两个工作流在 macOS 作业中通过 `Scripts/select-xcode26.sh` 选择运行器上最新的稳定版 Xcode 26，缺少时明确报错。使用更高版本开发时，避免依赖新编译器的类型推断或专有 API。工具链版本与 macOS 14 部署目标分别维护。
+
+- **macOS CI**：PR 和主分支提交运行两个独立检查：Apple Silicon Release 编译（校验 App 内含两个 arm64 Quick Look 扩展），以及自建固定版本 OCCT 后运行 Mesh、CAD、3MF 解析检查，再串行执行 Sculta 专项测试和扩展声明检查。可在 Actions 页面手动重跑。构建作业上传 `SpaceOrbit-arm64-unsigned`，包含 ZIP、摘要和源码提交；它是编译验证用的未签名产物，不用于 Finder 验收或公开分发。
 - **OCCT 缓存**：两个工作流共用 `.build/occt/install` 的精确匹配缓存。键包含 runner 架构、Xcode/SDK 和构建工具版本、固定源码校验和所在的构建脚本，以及缓存步骤本身；未命中才编译。PR 和 `main` 各受 GitHub 缓存分支隔离，PR 的结果不会被主分支的签名打包采用。
 - **Package signed release candidate**：只在主分支手动运行。先在仓库设置建立 `release-signing` 环境，限制到 `main`，按仓库支持情况加审批；将有效 Apple Development 身份的 PKCS#12（包含私钥及所需证书链）以 Base64 保存到环境 Secret `SPACEORBIT_SIGNING_P12_BASE64`，密码放在 `SPACEORBIT_SIGNING_P12_PASSWORD`。不要把它们提交到 Git 或发到聊天。没有签名身份时只使用普通 CI。
 
@@ -24,11 +34,11 @@
 
 | 模式 | 签名成功后的行为 |
 | --- | --- |
-| `draft`（默认） | 自动创建预发布草稿并上传三个附件。核对版本说明、提交和附件后，在 Releases 编辑草稿并发布。草稿期间公开模块下载地址尚不可用 |
+| `draft`（默认） | 自动创建预发布草稿并上传五个附件。核对版本说明、提交和附件后，在 Releases 编辑草稿并发布。草稿期间公开模块下载地址尚不可用 |
 | `prerelease` | 直接公开预发布版，不设为 Latest。仅在确认可以公开时选择，不等待额外人工确认 |
 | `artifact` | 仅保留 Actions 候选包，适合测试签名。不会创建标签或 Release |
 
-签名作业复跑解析检查，用同一身份打包主程序和两个模块。所有模式均保留 Actions 产物 14 天。独立的 Ubuntu 作业仅在创建 Release 时获得 `contents: write`，不接触签名环境。它核对同次运行的 `COMMIT` 与触发提交、三个非空附件、远端标签和已有 Release（含草稿），使用触发提交作为标签目标。更新 OCCT 时同步核对[发布正文与许可](release-notes.md)中的源码地址、摘要和构建说明。
+签名作业复跑解析检查，签名主程序及两个原生模块，使用相同团队标识打包 Sculta WASM，并核对归档内三个目标的模块清单、下载地址及附件摘要。所有模式均保留 Actions 产物 14 天。独立的 Ubuntu 作业仅在创建 Release 时获得 `contents: write`，不接触签名环境。它核对同次运行的 `COMMIT` 与触发提交、五个非空附件、远端标签和已有 Release（含草稿），使用触发提交作为标签目标。更新 OCCT 时同步核对[发布正文与许可](release-notes.md)中的源码地址、摘要和构建说明。
 
 若创建失败，先查看 Release 草稿、标签及作业日志。权限错误时检查仓库 Actions 写权限和标签规则。上传中断可能留下不完整草稿，核对同次产物后补齐缺失附件。不要覆盖已发布文件或移动旧标签。公开后按下文验证实际下载、Finder 预览与缩略图。
 
@@ -65,7 +75,7 @@ Alpha 3 开发版在「扩展」页搜索模块或后缀，下载后模块从「
 
 ## 1. 不启动应用的检查
 
-先按 [README](../README.md) 准备依赖。[build-occt.sh](../Scripts/build-occt.sh) 用固定校验和的 OCCT 7.9.3 源码按 macOS 14.0 自建精简库，关闭 OpenGL 可视化与 Draw 模块，不启用 TBB 和 FreeType，默认安装到 `.build/occt/install`；已有兼容产物可用 `OCCT_PREFIX` 指定。[build-cad.py](../Scripts/build-cad.py) 编译原生桥接库，将依赖复制到输出目录，改为相对路径并重新签名，并拒绝最低系统版本高于 14.0 的动态库。[build-threemf.py](../Scripts/build-threemf.py) 把 3MF 解析器和 C 桥接编译为 `libOrbitThreeMF.dylib`，同样限制 macOS 14.0 并用同一签名身份。检查用临时签名，开发包用同一开发身份。默认 plist 和默认脚本构建只含 Mesh；只有设置 `CAD_CATALOG` / `THREEMF_CATALOG` 才声明并启用相应可选模块。发布前需另行核对各依赖的许可、架构与最低系统版本。
+先按 [README](../README.md) 准备依赖。[build-occt.sh](../Scripts/build-occt.sh) 用固定校验和的 OCCT 7.9.3 源码按 macOS 14.0 自建精简库，关闭 OpenGL 可视化与 Draw 模块，不启用 TBB 和 FreeType，默认安装到 `.build/occt/install`；已有兼容产物可用 `OCCT_PREFIX` 指定。[build-cad.py](../Scripts/build-cad.py) 编译原生桥接库，将依赖复制到输出目录，改为相对路径并重新签名，并拒绝最低系统版本高于 14.0 的动态库。[build-threemf.py](../Scripts/build-threemf.py) 把 3MF 解析器和 C 桥接编译为 `libOrbitThreeMF.dylib`，同样限制 macOS 14.0 并用同一签名身份。检查用临时签名，开发包用同一开发身份。默认 plist 和默认脚本构建只含 Mesh；只有设置 `CAD_CATALOG` / `THREEMF_CATALOG` / `SCULTA_CATALOG` 才声明并启用相应可选模块。发布前需另行核对各依赖的许可、架构与最低系统版本。
 
 ```sh
 xcodebuild -version
@@ -121,17 +131,20 @@ find .build/Development/SpaceOrbit.app -name '*.dylib'
 lsof -n -c SpatialPreview -c SpatialThumbnail | grep -E 'libOrbitCAD|libOrbitThreeMF'
 ```
 
-发布开发预览时，把同一标签下的完整 GitHub Releases 下载 URL 作为打包脚本首个参数。应用和模块必须使用同一份清单。将主程序和对应模块（`CAD.orbit`、`3MF.orbit`）发布在同一标签下。已发布标签不要覆盖应用和模块。
+发布开发预览时，将同一标签下的 GitHub Releases 下载 URL 传给各打包脚本。应用和模块必须使用同一份清单。将主程序和对应模块（`CAD.orbit`、`3MF.orbit`、`Sculta.orbit`）发布在同一标签下。已发布标签不要覆盖应用和模块。
 
-**GitHub Release 只上传主程序 ZIP 和插件（`.orbit`）。** GitHub 会在附件下显示 SHA-256，无需上传 `SHA256SUMS`。保留应用内的模块完整性校验。第三方源码、许可和构建说明均不单独上传。在正文中链接与构建版本及摘要一致的 OCCT 上游源码包，用 `<details>` 折叠展示第三方许可和构建说明。
+**发布附件包括主程序 ZIP、三个模块和含 LICENSE 的 Sculta 源码归档。** GitHub 会在附件下显示 SHA-256，无需上传 `SHA256SUMS`。保留应用内的模块完整性校验。OCCT 源码、许可和构建说明不单独上传。在正文中链接与构建版本及摘要一致的 OCCT 上游源码包，用 `<details>` 折叠展示第三方许可和构建说明。
 
-Alpha 3 的签名工作流和以下示例只打包 CAD、3MF 两个可选模块。Sculta 需按[本地验证](#sculta)单独配置。以下命令只生成压缩包，不替换或启动已有开发副本。
+Sculta 使用 npm 的固定版本，校验压缩包和 WASM 摘要。发布时还要核对相同 gitHead 的源码摘要，并将 `.build/sculta-ci/source.tar.gz` 作为 `sculta-3d-0.4.6-source.tar.gz` 附上。以下命令只生成压缩包，不替换或启动已有开发副本。
 
 ```sh
 tag=v0.1.0-alpha.3
 bash Scripts/package-cad.sh "https://github.com/UpKiry/SpaceOrbit/releases/download/$tag/CAD.orbit"
 bash Scripts/package-threemf.sh "https://github.com/UpKiry/SpaceOrbit/releases/download/$tag/3MF.orbit"
-CAD_CATALOG=.build/modules-cad/CAD.plist THREEMF_CATALOG=.build/modules-3mf/3MF.plist ORBIT_ARCHIVE=".build/SpaceOrbit-$tag-arm64.zip" bash Scripts/build-local.sh
+bash Scripts/prepare-sculta.sh --source
+team=$(/usr/libexec/PlistBuddy -c 'Print :team' .build/modules-cad/CAD.plist)
+python3 Scripts/package-sculta.py .build/sculta-ci/sculta.wasm "$team" "https://github.com/UpKiry/SpaceOrbit/releases/download/$tag/Sculta.orbit"
+SCULTA_CATALOG=.build/modules-sculta/Sculta.plist CAD_CATALOG=.build/modules-cad/CAD.plist THREEMF_CATALOG=.build/modules-3mf/3MF.plist ORBIT_ARCHIVE=".build/SpaceOrbit-$tag-arm64.zip" bash Scripts/build-local.sh
 ```
 
 当前发布使用有效的 Apple Development 证书签名，未经 Developer ID 签名或公证。下载后的首次打开会被系统拦截，README 与发布说明应引导用户到「系统设置 → 隐私与安全性」点「仍要打开」；不要教用户删除隔离属性或关闭系统安全设置。Apple Development 证书一年有效，当前签名也没有安全时间戳：证书到期（本轮有效证书至 2027-12-17）或被吊销后旧包会验签失败，必须在到期前用有效证书重签并重新发布。若将来具备付费会员，正式分发仍应改用 Developer ID 签名和公证，并在干净的 Mac 上验证下载、扩展加载及实际预览。

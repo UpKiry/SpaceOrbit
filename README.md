@@ -14,14 +14,14 @@
 
 3MF 修正了嵌套组件与跨单位部件的位置、继承颜色和耗材编号。无着色网格不再为每个顶点存储默认颜色。
 
-**Sculta（本地可选模块）** 属于参数化 CAD，使用独立按需模块。配置模块清单并安装后，可从自包含的 UTF-8 `.sculta` 文件生成预览和缩略图场景。首版支持 Sculta-Pipe 具名零件，合并显示为暖白模型，不加载外部资源，不保留材质。源码上限 1 MiB。同一扩展进程内再次打开内容相同的文件时，可复用内存中的小型网格。参见[本地验证](docs/development.md#sculta)。
+**Sculta（Alpha 3 可选模块）** 属于参数化 CAD，使用独立按需模块。配置模块清单并安装后，可从自包含的 UTF-8 `.sculta` 文件生成预览和缩略图场景。首版支持 Sculta-Pipe 具名零件，合并显示为暖白模型，不加载外部资源，不保留材质。源码上限 1 MiB。同一扩展进程内再次打开内容相同的文件时，可复用内存中的小型网格。参见[本地验证](docs/development.md#sculta)。
 
 ## 可预览的文件
 
 | 格式 | 当前支持与限制 |
 | --- | --- |
 | STEP、STP、IGES、IGS、BREP（可选 CAD） | 支持 Open CASCADE 文本 BREP。本地三角化实体与曲面，按 Z 轴向上摆放。STEP 保留零件色、实例色和面级颜色；IGES、BREP 仍为统一材质。不展示装配树、标注或外部引用；复杂装配可能显示不完整 |
-| Sculta | 自包含的 `.sculta` 源码，最大 1 MiB。需单独配置本地模块 |
+| Sculta | 自包含的 `.sculta` 源码，最大 1 MiB。需安装 Sculta 模块 |
 | 3MF（可选） | 标准 3MF，以及 Bambu Studio、OrcaSlicer、PrusaSlicer 的切片工程（多零件、颜色、多盘）。读取颜色、耗材映射、组件和构建变换。不支持纹理、梁结构等扩展；分割绘制的三角面不细分；修改器与负体积按普通几何显示 |
 | STL | 二进制与文本，按 Z 轴向上摆放 |
 | OBJ | 优先通过 Model I/O 导入，外部材质和纹理受文件访问权限限制 |
@@ -32,7 +32,7 @@
 
 ## 从源码开始
 
-默认构建需要完整 Xcode。运行全量测试和制作独立 CAD 包另需 Python 3.9+、CMake 和 Ninja；3MF 模块只需当前 Xcode 的 Swift 编译器。先运行 `brew install cmake ninja`，再运行 `bash Scripts/build-occt.sh` 按 macOS 14.0 从固定源码自建精简的 Open CASCADE 7.9.3（首次编译较久，产物在 `.build/occt/install`），之后在仓库根目录运行独立检查。CAD 产物中每个动态库的最低系统版本由打包脚本校验，不得超过 macOS 14.0；尚未在旧系统实测。
+项目以 Xcode 26 为兼容基线，构建需要完整 Xcode。运行全量测试和制作独立 CAD 包另需 Python 3.9+、CMake 和 Ninja；3MF 模块只需当前 Xcode 的 Swift 编译器。先运行 `brew install cmake ninja`，再运行 `bash Scripts/build-occt.sh` 按 macOS 14.0 从固定源码自建精简的 Open CASCADE 7.9.3（首次编译较久，产物在 `.build/occt/install`），之后在仓库根目录运行独立检查。CAD 产物中每个动态库的最低系统版本由打包脚本校验，不得超过 macOS 14.0；尚未在旧系统实测。
 
 ```sh
 sh Tests/check.sh
@@ -44,7 +44,7 @@ sh Tests/check.sh
 bash Scripts/build-local.sh
 ```
 
-脚本会签名、打开 `.build/Development/SpaceOrbit.app` 并核对两个扩展的登记路径。**只使用这个开发副本**，无需拖到「应用程序」。在 Finder 打开[手动预览样本](Tests/Manual)，选中 `Ring.stl` 按空格。每种格式各有一份样本，参见[预期效果](Tests/README.md)。3MF、STEP、IGES 和 BREP 均需按[独立模块验证](docs/development.md#cad)打包并在主程序按需安装后预览。如果仍显示系统默认预览，参阅[快速查看排障](docs/development.md)。
+脚本会签名、打开 `.build/Development/SpaceOrbit.app` 并核对两个扩展的登记路径。**只使用这个开发副本**，无需拖到「应用程序」。在 Finder 打开[手动预览样本](Tests/Manual)，选中 `Ring.stl` 按空格。每种格式各有一份样本，参见[预期效果](Tests/README.md)。3MF、STEP、IGES 和 BREP 均需按[独立模块验证](docs/development.md#cad)打包并在主程序按需安装后预览。从源码验证 Sculta 时参阅[模块配置](docs/development.md#sculta)。如果仍显示系统默认预览，参阅[快速查看排障](docs/development.md)。
 
 ## 项目文档
 

@@ -2,7 +2,7 @@
 
 [项目首页](../README.md) · [当前架构](architecture.md) · [开发与验证](development.md)
 
-**Alpha 3 源码支持本地 Sculta 模块，公开下载仍为 Alpha 2。** 签名候选包流程仅包含 CAD 和 3MF 两个按需模块。 仅 Mesh 内置。开发版支持从本机 HTTP 下载独立 CAD 与 3MF 包，通过 App Group 让两个入口共享一份库。见[实现](architecture.md)与[验证步骤](development.md#cad)。当前发布使用 Apple Development 签名、未公证，首次打开需用户手动放行，见[开发指南](development.md)。下文的通用签名目录、独立更新、回滚及跨领域能力仍为提案。
+**Alpha 3 支持 Sculta 模块，公开下载仍为 Alpha 2。** 签名候选包流程包含 CAD、3MF 和 Sculta 三个按需模块。仅 Mesh 内置。开发版支持从本机 HTTP 下载独立 CAD 与 3MF 包，通过 App Group 让两个入口共享一份库。见[实现](architecture.md)与[验证步骤](development.md#cad)。当前发布使用 Apple Development 签名、未公证，首次打开需用户手动放行，见[开发指南](development.md)。下文的通用签名目录、独立更新、回滚及跨领域能力仍为提案。
 
 ## 用户装什么
 
@@ -10,7 +10,7 @@
 
 | 领域 | 原生入口 | 内部模块 | 输出 |
 |---|---|---|---|
-| Spatial 三维 | SpatialPreview、SpatialThumbnail | Mesh 内置，CAD、Scene、glTF、3MF、G-code、Point Cloud 按需 | 场景、几何、材质、相机 |
+| Spatial 三维 | SpatialPreview、SpatialThumbnail | Mesh 内置，CAD、Sculta、Scene、glTF、3MF、G-code、Point Cloud 按需 | 场景、几何、材质、相机 |
 | Canvas 二维 | 未来独立提供 | 按二维解析依赖划分 | 画布、图层 |
 | Document 文档 | 未来独立提供 | 按文档解析依赖划分 | 页面、版面 |
 

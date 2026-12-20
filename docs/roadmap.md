@@ -2,7 +2,7 @@
 
 [项目首页](../README.md) · [当前架构](architecture.md) · [开发与验证](development.md) · [模块分发提案](distribution.md)
 
-**0.1.0 Alpha 3 已完成本机开发版验收。** 本轮重点是 Quick Look 交互、模型信息和本地 Sculta 支持。公开下载仍为 Alpha 2。
+**0.1.0 Alpha 3 已完成本机开发版验收。** 本轮重点是 Quick Look 交互、模型信息和Sculta 按需模块。公开下载仍为 Alpha 2。
 
 ## 已发布与计划
 

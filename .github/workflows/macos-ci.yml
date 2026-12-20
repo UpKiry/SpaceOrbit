@@ -23,6 +23,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+      - name: Select Xcode 26
+        run: bash Scripts/select-xcode26.sh
       - name: Validate build inputs
         run: |
           set -euo pipefail
@@ -58,7 +60,7 @@ jobs:
           retention-days: 14
 
   parser-tests:
-    name: Mesh, CAD and 3MF parser checks
+    name: Mesh, CAD, 3MF and Sculta parser checks
     runs-on: macos-26
     timeout-minutes: 85
     env:
@@ -67,7 +69,14 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+      - name: Select Xcode 26
+        run: bash Scripts/select-xcode26.sh
       - name: Prepare Open CASCADE
         uses: ./.github/actions/prepare-occt
       - name: Run parser checks
         run: sh Tests/check.sh
+      - name: Verify Sculta engine, package and parser
+        run: |
+          bash Scripts/prepare-sculta.sh
+          SCULTA_WASM="$PWD/.build/sculta-ci/sculta.wasm" sh Tests/check.sh --sculta
+          python3 Tests/check-extensions.py
