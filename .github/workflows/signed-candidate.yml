@@ -155,3 +155,9 @@ jobs:
           gh release create "$RELEASE_TAG" "${assets[@]}" --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --title "SpaceOrbit $RELEASE_TAG" \
             --notes-file docs/release-notes.md "${flags[@]}"
+          # Drafts may not have a tag yet. Query the release list by tag.
+          release_id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq ".[] | select(.tag_name == \"$RELEASE_TAG\") | .id")
+          [[ "$release_id" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/releases/$release_id" > "$RUNNER_TEMP/release.json"
+          python3 Tests/check-release-assets.py "$RUNNER_TEMP/release.json" "${assets[@]}"

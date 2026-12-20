@@ -38,11 +38,11 @@ def check(target, info, modules):
 
 if sys.argv[1:2] == ["--assets"]:
     # Check the exact arguments passed to gh, including duplicates and extra paths.
-    tag, *assets = sys.argv[2:]
+    tag, *uploaded = sys.argv[2:]
     expected = [f"dist/SpaceOrbit-{tag}-arm64.zip", *(f"dist/{assets.get(name, name)}.orbit" for name in types)]
-    if sorted(assets) != sorted(expected):
-        sys.exit(f"Release assets must match {expected}, got {assets}")
-    for asset in map(Path, assets):
+    if sorted(uploaded) != sorted(expected):
+        sys.exit(f"Release assets must match {expected}, got {uploaded}")
+    for asset in map(Path, uploaded):
         if asset.is_symlink() or not asset.is_file() or not asset.stat().st_size:
             sys.exit(f"Invalid release asset: {asset}")
 elif len(sys.argv) == 1:

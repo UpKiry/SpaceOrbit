@@ -1,3 +1,7 @@
+## 源码开发版
+
+新增 Scene、G-code 和 Point Cloud 可选模块。Scene 支持 FBX、DAE、3DS 的层级和部分动画。G-code 支持路径分层及时间、耗材估算。Point Cloud 支持 LAS、LAZ、PCD。格式限制和开发检查见项目文档。
+
 ## SpaceOrbit 0.1.0 Alpha 4
 
 - 新增 glTF 模块，支持在 Finder 查看 GLB 和 glTF 模型的预览与缩略图。
