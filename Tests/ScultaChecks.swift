@@ -1,0 +1,42 @@
+import Foundation
+import SceneKit
+
+enum ScultaChecks {
+    static func run(in directory: URL) throws {
+        precondition(Module.resolve("SCULTA") == .sculta && !Module.sculta.bundled)
+        let folder = URL(fileURLWithPath: ".build/checks-sculta")
+        let package = try PropertyListDecoder().decode(ModulePackage.self, from: Data(contentsOf: folder.appendingPathComponent("Sculta.plist")))
+        let target = directory.appendingPathComponent("Sculta")
+        try package.install(Data(contentsOf: folder.appendingPathComponent("download/Sculta.orbit")), at: target)
+        try package.verify(target)
+        let engine = try Data(contentsOf: target.appendingPathComponent("sculta.wasm"))
+        let source = Data("""
+        units("mm")
+        w = 4
+        a = box(w,2,3)
+        b = box(2,2,2) | move(10,0,0)
+        """.utf8)
+        let mesh = try ScultaDecoder.decode(source, engine: engine)
+        precondition(mesh.positions.count == 72 && !mesh.hasColors)
+        precondition(mesh.positions.map(\.x).max() == 11 && mesh.positions.map(\.x).min() == -2)
+        let sample = directory.appendingPathComponent("parts.sculta")
+        try source.write(to: sample)
+        for purpose in [SpatialScene.Purpose.preview, .thumbnail] {
+            let scene = try SpatialScene(url: sample, purpose: purpose)
+            let model = scene.scene.rootNode.childNodes[0]
+            precondition(abs(model.eulerAngles.x + .pi / 2) < 0.001)
+            precondition(model.childNodes[0].geometry?.elements.first?.primitiveCount == 24)
+        }
+        for invalid in [Data(), Data([255]), Data("a = box(".utf8), Data("x = 3".utf8)] {
+            do { _ = try ScultaDecoder.decode(invalid, engine: engine); fatalError("Invalid scene accepted") }
+            catch MeshError.malformed {}
+        }
+        do {
+            _ = try ScultaDecoder.decode(Data(repeating: 32, count: ScultaDecoder.sourceLimit + 1), engine: engine)
+            fatalError("Oversized source accepted")
+        } catch MeshError.oversized {}
+        do { _ = try ScultaDecoder.decode(source, engine: Data()); fatalError("Wrong engine accepted") }
+        catch MeshError.unsupported {}
+        print("OK Sculta package, parts, axes, preview, thumbnail, malformed and oversized files")
+    }
+}

@@ -168,3 +168,26 @@ pgrep -fl 'SpatialPreview.appex/Contents/MacOS/SpatialPreview'
 - **资源**　异常文件应返回错误，不崩溃、不写回。材质模型和无材质模型各测一次，记录关联资源是否可读。
 - **性能**　固定模型、屏幕、缩放比例和窗口大小。分别记录冷启动至首帧、静止、持续旋转、关闭后的 GPU 活动。记录硬件及采样时长，区分真实 Finder 与离屏测试。
 - **基线**　`81fe97f` 是用户验证过的初版。`3935c49` 包含 GPU 调整和登记修复，用户确认 STL 快速查看恢复。Finder GPU 降幅、其他提供者共存和不同 macOS 版本的行为仍需单独测量。
+
+<a id="sculta"></a>
+## Sculta 本地开发
+
+使用本地已有的 sculta-3d 0.4.6。专项检查使用独立测试目录，不需要 CAD 或开发签名。以下打包示例从已有开发版读取团队编号，须与本轮开发签名一致。
+
+```sh
+export SCULTA_WASM="$(npm root -g)/sculta-3d/wasm/sculta.wasm"
+sh Tests/check.sh --sculta
+team=$(codesign -dv .build/Development/SpaceOrbit.app 2>&1 | sed -n 's/^TeamIdentifier=//p')
+python3 Scripts/package-sculta.py "$SCULTA_WASM" "$team"
+SCULTA_CATALOG="$PWD/.build/modules-sculta/Sculta.plist" bash Scripts/build-local.sh
+```
+
+最后一条命令会替换并打开开发版。下载时用另一终端运行 `python3 -m http.server 18765 --bind 127.0.0.1 --directory .build/modules-sculta/download`。在「扩展」下载 Sculta 后关闭服务。该包仅供本地测试。
+
+1. 将下面两行保存到同一个 UTF-8 文件 `parts.sculta`。
+2. 在 Finder 选中文件按空格，检查两个分离的暖白长方体，可旋转缩放。关闭后在图标视图单独检查缩略图。失败时记录是哪条路径、是否有模块提示及系统报错。
+
+```text
+a = box(4,2,3)
+b = box(2,2,2) | move(10,0,0)
+```

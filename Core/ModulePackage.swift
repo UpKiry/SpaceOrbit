@@ -15,13 +15,14 @@ struct ModulePackage: Decodable {
     static func expectedABI(_ module: Module) -> Int? {
         switch module {
         case .cad: 2
-        case .manufacturing: 1
+        case .manufacturing, .sculta: 1
         default: nil
         }
     }
 
     static func libraryName(_ module: Module) -> String? {
         switch module {
+        case .sculta: "sculta.wasm"
         case .cad: "libOrbitCAD.dylib"
         case .manufacturing: "libOrbitThreeMF.dylib"
         default: nil
@@ -72,10 +73,11 @@ struct ModulePackage: Decodable {
     }
 
     func install(_ data: Data, at target: URL, quarantine: [String: Any]? = nil) throws {
+        let isSculta = Set(files.keys) == ["sculta.wasm"]
         guard data.count == size, size <= 64 << 20, Self.digest(data) == sha256,
               let archive = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Data],
               Set(archive.keys) == Set(files.keys),
-              files.keys.contains(where: { $0.hasPrefix("libOrbit") && $0.hasSuffix(".dylib") })
+              isSculta || files.keys.contains(where: { $0.hasPrefix("libOrbit") && $0.hasSuffix(".dylib") })
         else { throw Failure.invalid }
         let fm = FileManager.default
         let staging = target.deletingLastPathComponent().appendingPathComponent(UUID().uuidString)
@@ -83,7 +85,7 @@ struct ModulePackage: Decodable {
         defer { try? fm.removeItem(at: staging) }
         var remaining = 128 << 20
         for (name, entry) in files {
-            guard name.hasSuffix(".dylib"), !name.contains("/"), !name.contains("\0"),
+            guard isSculta || name.hasSuffix(".dylib"), !name.contains("/"), !name.contains("\0"),
                   entry.size > 0, entry.size <= remaining, let blob = archive[name], !blob.isEmpty
             else { throw Failure.invalid }
             remaining -= entry.size

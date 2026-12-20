@@ -64,6 +64,12 @@ STEP 颜色经 XCAF（`STEPCAFControl_Reader` 与 `XCAFDoc_ColorTool`）按标�
 
 `preferredFramesPerSecond = 0` 让 SceneKit 跟随显示节奏。初版默认已有此行为。减少单帧工作量来自抗锯齿、缩略图阴影和索引处理的变化。保留导入的材质，缺失时使用暖白哑光。预览在透明 SCNView 后放置系统 NSVisualEffectView，由 Quick Look 管理窗口和标题栏。视觉方向见[预览概念图](concepts/preview.png)和[设置概念图](concepts/settings.png)，以系统实际背景与原生控件为准。
 
+## Sculta 参数化模型
+
+[ScultaDecoder](../Spatial/Sculta.swift) 由预览和缩略图共享。独立模块只含固定摘要的 sculta-3d 0.4.6 WebAssembly 引擎。每次请求创建独立 JavaScriptCore 上下文，仅执行固定桥接代码，源码作为字节数组交给严格模式 Sculta-Pipe。引擎无宿主导入，不调用 CLI、读取相邻文件或写出模型。全场景导出为内存中的二进制 STL，复用 Mesh 解码和 Z 轴向上变换。
+
+1 MiB 源码上限和 100 万面输出上限不能约束求值期间的内存与耗时。当前只在同步求值、导出前后及网格解析中检查取消。公开分发前需评估复杂输入的资源隔离和引擎 GPL-3.0-or-later 分发条件。仅带 SCULTA_CATALOG 的构建声明 dev.spaceorbit.sculta。
+
 ## 增加格式的检查顺序
 
 1. 确定具体 UTType、后缀和潜在冲突。优先复用已声明类型。OFF 的导入声明见[宿主配置](../Config/SpaceOrbit.plist)。

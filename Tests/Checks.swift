@@ -6,6 +6,10 @@ import SceneKit
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
         defer { try? FileManager.default.removeItem(at: directory) }
+        if CommandLine.arguments.dropFirst().elementsEqual(["--sculta"]) {
+            try checkPackage(in: directory)
+            return try ScultaChecks.run(in: directory)
+        }
         if CommandLine.arguments.dropFirst().elementsEqual(["--3mf"]) {
             try ColorPipelineChecks.run(in: directory)
             return try ThreeMFChecks.run(in: directory)

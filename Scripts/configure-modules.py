@@ -5,6 +5,12 @@ import plistlib
 import sys
 
 MODULES = {
+    "Sculta": {
+        "abi": 1,
+        "library": "sculta.wasm",
+        "types": [("dev.spaceorbit.sculta", "Sculta Model", ["sculta"], None)],
+        "appExtras": [],
+    },
     "CAD": {
         "abi": 2,
         "library": "libOrbitCAD.dylib",

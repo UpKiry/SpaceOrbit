@@ -10,8 +10,11 @@
 		000000000000000000000092 = { isa = PBXBuildFile; fileRef = 000000000000000000000090; };
 		000000000000000000000093 = { isa = PBXBuildFile; fileRef = 000000000000000000000090; };
 		000000000000000000000094 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Spatial/ThreeMF.swift"; sourceTree = "<group>"; };
+		000000000000000000000097 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Spatial/Sculta.swift"; sourceTree = "<group>"; };
 		000000000000000000000095 = { isa = PBXBuildFile; fileRef = 000000000000000000000094; };
+		000000000000000000000098 = { isa = PBXBuildFile; fileRef = 000000000000000000000097; };
 		000000000000000000000096 = { isa = PBXBuildFile; fileRef = 000000000000000000000094; };
+		000000000000000000000099 = { isa = PBXBuildFile; fileRef = 000000000000000000000097; };
 		000000000000000000000080 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Spatial/CAD.swift"; sourceTree = "<group>"; };
 		000000000000000000000081 = { isa = PBXBuildFile; fileRef = 000000000000000000000080; };
 		000000000000000000000082 = { isa = PBXBuildFile; fileRef = 000000000000000000000080; };
@@ -165,6 +168,7 @@
 				"000000000000000000000013",
 				"000000000000000000000081",
 				"000000000000000000000095",
+				"000000000000000000000098",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -255,6 +259,7 @@
 				"000000000000000000000082",
 				"00000000000000000000001D",
 				"000000000000000000000096",
+				"000000000000000000000099",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -364,6 +369,7 @@
 				"000000000000000000000080",
 				"000000000000000000000006",
 				"000000000000000000000094",
+				"000000000000000000000097",
 				"000000000000000000000026",
 			);
 			sourceTree = "<group>";

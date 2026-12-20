@@ -5,6 +5,7 @@ private extension Module {
         switch self {
         case .mesh: "cube"
         case .cad: "pencil.and.ruler"
+        case .sculta: "chevron.left.forwardslash.chevron.right"
         case .scene: "square.3.layers.3d"
         case .gltf: "globe"
         case .manufacturing: "printer"

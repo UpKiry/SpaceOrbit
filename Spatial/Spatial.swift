@@ -98,6 +98,7 @@ struct SpatialScene {
         let decoder: any SpatialDecoder
         switch module {
         case .mesh: decoder = MeshDecoder()
+        case .sculta: decoder = ScultaDecoder()
         case .cad: decoder = CADDecoder()
         case .manufacturing: decoder = ThreeMFDecoder()
         default: throw MeshError.unsupported
@@ -110,7 +111,7 @@ struct SpatialScene {
               [center.x,center.y,center.z].allSatisfy({ ($0 / radius).isFinite }) else { throw MeshError.malformed }
         model.pivot = SCNMatrix4MakeTranslation(center.x, center.y, center.z)
         model.scale = SCNVector3(1/radius,1/radius,1/radius)
-        if module == .cad || module == .manufacturing || url.pathExtension.lowercased() == "stl" { model.eulerAngles.x = -.pi / 2 }
+        if module == .sculta || module == .cad || module == .manufacturing || url.pathExtension.lowercased() == "stl" { model.eulerAngles.x = -.pi / 2 }
         scene.rootNode.addChildNode(model)
         camera.camera = SCNCamera()
         camera.camera?.fieldOfView = 38

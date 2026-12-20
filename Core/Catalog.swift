@@ -1,7 +1,7 @@
 import Foundation
 
 enum Module: String, CaseIterable, Identifiable {
-    case mesh = "Mesh", cad = "CAD", scene = "Scene", gltf = "glTF"
+    case mesh = "Mesh", cad = "CAD", sculta = "Sculta", scene = "Scene", gltf = "glTF"
     case manufacturing = "3MF", toolpath = "G-code", cloud = "Point Cloud"
 
     var id: String { rawValue }
@@ -9,6 +9,7 @@ enum Module: String, CaseIterable, Identifiable {
         switch self {
         case .mesh: ["stl", "obj", "ply", "off"]
         case .cad: ["step", "stp", "iges", "igs", "brep"]
+        case .sculta: ["sculta"]
         case .scene: ["fbx", "dae", "3ds"]
         case .gltf: ["gltf", "glb"]
         case .manufacturing: ["3mf"]
