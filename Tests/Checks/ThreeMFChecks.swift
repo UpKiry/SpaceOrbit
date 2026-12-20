@@ -3,8 +3,8 @@ import SceneKit
 
 /// Alpha 2: 3MF core, colors, production extension, and slicer-project checks.
 enum ThreeMFChecks {
-    private static func decode(_ name: String) throws -> Triangles {
-        try ThreeMFDecoder.decode(Data(contentsOf: URL(fileURLWithPath: "Tests/" + name)))
+    private static func decode(_ name: String, folder: String = "Fixtures/3MF") throws -> Triangles {
+        try ThreeMFDecoder.decode(Data(contentsOf: URL(fileURLWithPath: "Tests/\(folder)/\(name)")))
     }
 
     private static func box(_ triangles: Triangles) -> (min: Point, max: Point) {
@@ -236,7 +236,7 @@ enum ThreeMFChecks {
         print("OK 3MF slicer colours")
 
         // Multi-plate Bambu project: four objects on two plates with three filaments.
-        let multi = try decode("ThreeMFMultiPlate.3mf")
+        let multi = try decode("ThreeMFMultiPlate.3mf", folder: "Manual")
         expect(multi.positions.count == 48 * 3, "multi-plate triangle count")
         expect(multi.colors.count == 48 * 3, "multi-plate colours")
         let multiBox = box(multi)
@@ -256,7 +256,7 @@ enum ThreeMFChecks {
         print("OK 3MF multi-plate")
 
         // Through the routed scene: 3MF is Z-up and must take the same rotation as CAD.
-        let scene = try SpatialScene(url: URL(fileURLWithPath: "Tests/ThreeMFUnit.3mf"))
+        let scene = try SpatialScene(url: URL(fileURLWithPath: "Tests/Fixtures/3MF/ThreeMFUnit.3mf"))
         expect(abs(scene.scene.rootNode.childNodes[0].eulerAngles.x * 180 / .pi + 90) < 0.001, "3MF Z-up rotation")
         print("OK 3MF routing")
 

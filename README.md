@@ -8,11 +8,11 @@
 
 ## 主线变化（尚未发布）
 
-设置窗口的「扩展」页按已安装、可下载和计划支持分组，可输入模块名或文件后缀搜索。「通用」页提供 Finder 操作和扩展启用说明。预览使用系统材质背景，保留模型原色，无颜色时使用暖白哑光。
+设置窗口的「扩展」页按已安装、可下载和计划支持分组，可输入模块名或文件后缀搜索。「通用」页提供 Finder 操作和扩展启用说明。下载时显示已接收字节占模块大小的百分比，下载后单独提示校验和安装。预览沿用 Quick Look 窗口背景，右下角显示 SpaceOrbit，加载条表示处理阶段。保留模型原色，无颜色时使用暖白哑光。
 
 3MF 修正了嵌套组件与跨单位部件的位置、继承颜色和耗材编号。无着色网格不再为每个顶点存储默认颜色。这些变化尚未包含在上面的 Alpha 2 下载包中。
 
-**Sculta（开发中，尚未发布）** 属于参数化 CAD，使用独立按需模块。配置模块清单并安装后，可从自包含的 UTF-8 `.sculta` 文件生成预览和缩略图场景。首版支持 Sculta-Pipe 具名零件，合并显示为暖白模型，不加载外部资源，不保留材质。源码上限 1 MiB。参见[本地验证](docs/development.md#sculta)。
+**Sculta（开发中，尚未发布）** 属于参数化 CAD，使用独立按需模块。配置模块清单并安装后，可从自包含的 UTF-8 `.sculta` 文件生成预览和缩略图场景。首版支持 Sculta-Pipe 具名零件，合并显示为暖白模型，不加载外部资源，不保留材质。源码上限 1 MiB。同一扩展进程内再次打开内容相同的文件时，可复用内存中的小型网格。参见[本地验证](docs/development.md#sculta)。
 
 ## 可预览的文件
 
@@ -41,7 +41,7 @@ sh Tests/check.sh
 bash Scripts/build-local.sh
 ```
 
-脚本会签名、打开 `.build/Development/SpaceOrbit.app` 并核对两个扩展的登记路径。**只使用这个开发副本**，无需拖到「应用程序」。在 Finder 里选本地 STL 按空格。3MF、[STEP](Tests/Box.step)、[IGES](Tests/Box.igs) 和 [BREP](Tests/Box.brep) 均需按[独立模块验证](docs/development.md#cad)打包并在主程序按需安装后预览。如果仍显示系统默认预览，参阅[快速查看排障](docs/development.md)。
+脚本会签名、打开 `.build/Development/SpaceOrbit.app` 并核对两个扩展的登记路径。**只使用这个开发副本**，无需拖到「应用程序」。在 Finder 打开[手动预览样本](Tests/Manual)，选中 `Ring.stl` 按空格。每种格式各有一份样本，参见[预期效果](Tests/README.md)。3MF、STEP、IGES 和 BREP 均需按[独立模块验证](docs/development.md#cad)打包并在主程序按需安装后预览。如果仍显示系统默认预览，参阅[快速查看排障](docs/development.md)。
 
 ## 项目文档
 

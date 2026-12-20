@@ -15,6 +15,26 @@ private extension Module {
     }
 }
 
+// One observer per download. The pinned package size also works without Content-Length.
+private final class DownloadProgress: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    private var observation: NSKeyValueObservation?
+    let report: @Sendable (Int64) -> Void
+
+    init(report: @escaping @Sendable (Int64) -> Void) {
+        self.report = report
+    }
+
+    func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) {
+        observation = task.observe(\.countOfBytesReceived, options: [.initial, .new]) { [report] task, _ in
+            report(task.countOfBytesReceived)
+        }
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        observation = nil
+    }
+}
+
 @main
 struct SpaceOrbit: App {
     var body: some Scene {
@@ -29,6 +49,8 @@ struct SpaceOrbit: App {
 
 struct ExtensionsView: View {
     @State private var installed: Set<Module> = []
+    @State private var percent = 0
+    @State private var operation = UUID()
     @State private var busy: Module?
     @State private var message: [Module: String] = [:]
     @State private var query = ""
@@ -121,8 +143,13 @@ struct ExtensionsView: View {
                             } else if let package = ModulePackage.current(module) {
                                 let remove = installed.contains(module)
                                 if busy == module {
-                                    ProgressView().controlSize(.small)
-                                    Text(remove ? "正在卸载" : "正在安装")
+                                    if remove {
+                                        Text("正在卸载")
+                                    } else if percent == 100 {
+                                        Text("正在校验并安装")
+                                    } else {
+                                        Text("\(percent)%").monospacedDigit()
+                                    }
                                 } else {
                                     if !remove {
                                         Text(ByteCountFormatter.string(fromByteCount: Int64(package.size), countStyle: .file))
@@ -136,6 +163,12 @@ struct ExtensionsView: View {
                                 Text("未发布").foregroundStyle(.secondary)
                             }
                         }
+                        if busy == module && !installed.contains(module) {
+                            ProgressView(value: Double(percent), total: 100)
+                                .progressViewStyle(.linear)
+                                .accessibilityLabel("下载 \(module.rawValue)")
+                                .padding(.leading, 44)
+                        }
                         if let error = message[module] {
                             Text(error).foregroundStyle(.red)
                         }
@@ -147,30 +180,42 @@ struct ExtensionsView: View {
     }
 
     private func change(_ package: ModulePackage, _ module: Module, remove: Bool) {
+        let id = UUID()
+        operation = id
+        percent = 0
         busy = module
         message[module] = nil
         Task {
             defer { busy = nil }
             do {
-                try await Self.update(package, for: module, remove: remove)
+                try await Self.update(package, for: module, remove: remove) { bytes in
+                    let value = Int(min(bytes, Int64(package.size)) * 100 / Int64(max(1, package.size)))
+                    Task { @MainActor in
+                        guard operation == id, busy == module, value > percent else { return }
+                        percent = value
+                    }
+                }
                 if remove { installed.remove(module) } else { installed.insert(module) }
             } catch { message[module] = error.localizedDescription }
         }
     }
 
-    nonisolated private static func update(_ package: ModulePackage, for module: Module, remove: Bool) async throws {
+    nonisolated private static func update(_ package: ModulePackage, for module: Module, remove: Bool,
+                                           report: @escaping @Sendable (Int64) -> Void) async throws {
         guard let target = package.directory(for: module) else { throw ModulePackage.Failure.group }
         if remove {
             try FileManager.default.removeItem(at: target)
             return
         }
         guard let url = URL(string: package.url) else { throw ModulePackage.Failure.network }
-        let session = URLSession(configuration: .ephemeral)
+        let observer = DownloadProgress(report: report)
+        let session = URLSession(configuration: .ephemeral, delegate: observer, delegateQueue: nil)
         defer { session.invalidateAndCancel() }
         let (file, response) = try await session.download(from: url)
         guard (response as? HTTPURLResponse)?.statusCode == 200,
               try file.resourceValues(forKeys: [.fileSizeKey]).fileSize == package.size
         else { throw ModulePackage.Failure.network }
+        report(Int64(package.size))
         let metadata = try file.resourceValues(forKeys: [.quarantinePropertiesKey])
         try package.install(Data(contentsOf: file), at: target, quarantine: metadata.quarantineProperties)
     }

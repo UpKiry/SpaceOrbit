@@ -10,12 +10,7 @@ enum ScultaChecks {
         try package.install(Data(contentsOf: folder.appendingPathComponent("download/Sculta.orbit")), at: target)
         try package.verify(target)
         let engine = try Data(contentsOf: target.appendingPathComponent("sculta.wasm"))
-        let source = Data("""
-        units("mm")
-        w = 4
-        a = box(w,2,3)
-        b = box(2,2,2) | move(10,0,0)
-        """.utf8)
+        let source = try Data(contentsOf: URL(fileURLWithPath: "Tests/Manual/Parts.sculta"))
         let mesh = try ScultaDecoder.decode(source, engine: engine)
         precondition(mesh.positions.count == 72 && !mesh.hasColors)
         precondition(mesh.positions.map(\.x).max() == 11 && mesh.positions.map(\.x).min() == -2)
@@ -27,6 +22,14 @@ enum ScultaChecks {
             precondition(abs(model.eulerAngles.x + .pi / 2) < 0.001)
             precondition(model.childNodes[0].geometry?.elements.first?.primitiveCount == 24)
         }
+        let cached = try ScultaDecoder.decode(source, engine: engine) { _ in
+            fatalError("Repeated source evaluated again")
+        }
+        precondition(cached.positions == mesh.positions)
+        let edited = Data("a = box(2,2,2)".utf8)
+        try edited.write(to: sample)
+        let refreshed = try SpatialScene(url: sample)
+        precondition(refreshed.scene.rootNode.childNodes[0].childNodes[0].geometry?.elements.first?.primitiveCount == 12)
         for invalid in [Data(), Data([255]), Data("a = box(".utf8), Data("x = 3".utf8)] {
             do { _ = try ScultaDecoder.decode(invalid, engine: engine); fatalError("Invalid scene accepted") }
             catch MeshError.malformed {}

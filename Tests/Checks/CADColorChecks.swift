@@ -16,7 +16,7 @@ enum CADColorChecks {
     }
 
     private static func geometry(_ file: String) throws -> SCNGeometry {
-        let url = URL(fileURLWithPath: "Tests/" + file)
+        let url = Checks.cadSample(file)
         let model = try SpatialScene(url: url)
         let node = model.scene.rootNode.childNodes[0]
         guard let geometry = node.childNodes[0].geometry else { throw MeshError.malformed }

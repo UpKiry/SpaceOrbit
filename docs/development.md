@@ -35,7 +35,7 @@
 
 1. 打开 [Alpha 2 发布页](https://github.com/UpKiry/SpaceOrbit/releases/tag/v0.1.0-alpha.2)，下载应用 ZIP。关闭旧预览并退出 SpaceOrbit。开发机只保留仓库下 `.build/Development/SpaceOrbit.app` 这一份，将解压出的应用替换到此处再打开。已有发布版时跳过替换。未公证的发布包首次打开若被系统拦截，到「系统设置 → 隐私与安全性」点「仍要打开」；若出现其他安全警告，停止并记录提示原文。
 2. 在「按需安装」找到 CAD。仅测试重装时，点「卸载」，确认按钮变为「下载安装」。点「下载安装」，等待出现「已安装」和「卸载」。无需手动下载 CAD.orbit 或启动本地服务。
-3. 按 ⌘Q 退出主程序。在 Finder 打开仓库的 [Tests](../Tests) 文件夹，选中 `Box.step`，按空格。应看到长方体。拖动旋转、捏合缩放，再按空格关闭。检查其他格式时换成 `Box.igs` 或 `Box.brep`。
+3. 按 ⌘Q 退出主程序。在 Finder 打开仓库的 [手动样本](../Tests/Manual) 文件夹，选中 `ColoredAssembly.step`，按空格。应看到四个不同颜色的箱体。拖动旋转、捏合缩放，再按空格关闭。检查其他格式时换成 `Box.igs` 或 `Box.brep`。
 4. 在 Finder 按 ⌘1 切到图标视图，按 ⌘J 确认启用「显示图标预览」。用新命名的样本副本避开旧缓存。应显示居中的模型缩略图。
 5. 正常时回复「通过」即可。异常时说明卡在哪一步、文件后缀和实际现象，例如「第 4 步，IGS 空格正常，图标空白」。无需默认提供截图或完整日志。
 
@@ -51,8 +51,8 @@
 
 3MF 和 CAD 都是按需模块。先按[独立模块验证](#cad)生成清单并构建（同时设置 `CAD_CATALOG` 与 `THREEMF_CATALOG`），再启动两个本地下载服务。主程序「扩展」页应同时列出 CAD 与 3MF，可分别下载和卸载。
 
-1. 3MF 下载与卸载：在「扩展」点 3MF 的「下载」，等它显示「已安装」并出现「卸载」；按 ⌘Q 退出主程序。在 Finder 选中 [ThreeMFMultiPlate.3mf](../Tests/ThreeMFMultiPlate.3mf) 按空格：四个方块分两盘，第一盘在左（红、蓝），第二盘在右（绿、红），两盘相隔较远。拖动旋转核对位置；按 ⌘1 用新命名副本检查缩略图。再回主程序点 3MF 的「卸载」，确认按钮变回「下载」；用新命名 3MF 样本按空格应显示「请在 SpaceOrbit 中安装 3MF 模块。」，缩略图不应出图。重新「下载」后恢复。
-2. 颜色与布局：选中 [ThreeMFColors.3mf](../Tests/ThreeMFColors.3mf)：方形的对角两半分别为绿色和黄色。选中 [ThreeMFPaint.3mf](../Tests/ThreeMFPaint.3mf)：一排四个三角依次为绿、红、绿、蓝。已安装 CAD 后，选中 [ColoredAssembly.step](../Tests/ColoredAssembly.step)：四个箱体中红色与蓝色是同一原型的两个实例，位置沿 X 相隔 20；另有绿色零件和默认米白零件。[FaceColor.step](../Tests/FaceColor.step) 的顶面红色、−X 面蓝色、其余绿色。
+1. 3MF 下载与卸载：在「扩展」点 3MF 的「下载」，等它显示「已安装」并出现「卸载」；按 ⌘Q 退出主程序。在 Finder 选中 [ThreeMFMultiPlate.3mf](../Tests/Manual/ThreeMFMultiPlate.3mf) 按空格：四个方块分两盘，第一盘在左（红、蓝），第二盘在右（绿、红），两盘相隔较远。拖动旋转核对位置；按 ⌘1 用新命名副本检查缩略图。再回主程序点 3MF 的「卸载」，确认按钮变回「下载」；用新命名 3MF 样本按空格应显示「请在 SpaceOrbit 中安装 3MF 模块。」，缩略图不应出图。重新「下载」后恢复。
+2. 颜色与布局：选中 [ThreeMFColors.3mf](../Tests/Fixtures/3MF/ThreeMFColors.3mf)：方形的对角两半分别为绿色和黄色。选中 [ThreeMFPaint.3mf](../Tests/Fixtures/3MF/ThreeMFPaint.3mf)：一排四个三角依次为绿、红、绿、蓝。已安装 CAD 后，选中 [ColoredAssembly.step](../Tests/Manual/ColoredAssembly.step)：四个箱体中红色与蓝色是同一原型的两个实例，位置沿 X 相隔 20；另有绿色零件和默认米白零件。[FaceColor.step](../Tests/Fixtures/CAD/FaceColor.step) 的顶面红色、−X 面蓝色、其余绿色。
 3. 正常时回复「通过」；异常时说明步骤、文件、实际现象。验收完成后，在服务终端按 Control-C 停止两个下载服务。
 
 ## 1. 不启动应用的检查
@@ -71,7 +71,7 @@ sh Tests/check.sh
 git diff --check
 ```
 
-[检查程序](../Tests/Checks.swift)在临时目录生成文本和二进制 STL、OBJ、PLY、OFF，检查几何、无效输入、模块映射，以及预览和缩略图的环境遮蔽差异。另以 Open CASCADE 生成的 10 × 20 × 30 长方体检查 STEP、STP、IGES、IGS、BREP 在两种场景中的面数、损坏与超限文件。另有 `Tests/ThreeMF*.3mf` 与彩色 STEP 样本：检查 3MF 的颜色、单位、组件变换、production 路径、切片耗材映射、多盘平铺以及损坏、循环、超限输入；检查 STEP 实例色、面级颜色和无颜色回归。检查会先在 `.build/Frameworks` 生成 CAD 与 3MF 模块库；检查程序通过 `ORBIT_CHECKS` 从该目录加载，覆盖 Core、Spatial 与两个模块的实际 ABI，不覆盖 SwiftUI、扩展注册或 Finder。受限环境下 OBJ、PLY 可能走备用路径，涉及材质时还应在正常图形会话中验证。
+[检查程序](../Tests/Checks/Checks.swift)在临时目录生成文本和二进制 STL、OBJ、PLY、OFF，检查几何、无效输入、模块映射，以及预览和缩略图的环境遮蔽差异。另以 Open CASCADE 生成的 10 × 20 × 30 长方体检查 STEP、STP、IGES、IGS、BREP 在两种场景中的面数、损坏与超限文件。另有 `Tests/Fixtures/3MF/` 与彩色 STEP 样本：检查 3MF 的颜色、单位、组件变换、production 路径、切片耗材映射、多盘平铺以及损坏、循环、超限输入；检查 STEP 实例色、面级颜色和无颜色回归。检查会先在 `.build/Frameworks` 生成 CAD 与 3MF 模块库；检查程序通过 `ORBIT_CHECKS` 从该目录加载，覆盖 Core、Spatial 与两个模块的实际 ABI，不覆盖 SwiftUI、扩展注册或 Finder。受限环境下 OBJ、PLY 可能走备用路径，涉及材质时还应在正常图形会话中验证。
 
 仅修改 3MF 模块时，可先运行 `sh Tests/check.sh --3mf`，无需构建 OCCT。测试通过系统自带的 `/usr/bin/zip` 在临时目录生成混合单位、同编号色板、耗材空位和大网格样本。性能回归检查比较 8 千和 6.4 万个三角面的解码 CPU 时间，输入扩大 8 倍时耗时应低于原来的 24 倍。计时包含模块调用与网格回传，排除生成样本和 Finder 渲染。完整检查仍运行 `sh Tests/check.sh`。
 
@@ -184,10 +184,5 @@ SCULTA_CATALOG="$PWD/.build/modules-sculta/Sculta.plist" bash Scripts/build-loca
 
 最后一条命令会替换并打开开发版。下载时用另一终端运行 `python3 -m http.server 18765 --bind 127.0.0.1 --directory .build/modules-sculta/download`。在「扩展」下载 Sculta 后关闭服务。该包仅供本地测试。
 
-1. 将下面两行保存到同一个 UTF-8 文件 `parts.sculta`。
+1. 打开[手动样本目录](../Tests/Manual)，找到 `Parts.sculta`。
 2. 在 Finder 选中文件按空格，检查两个分离的暖白长方体，可旋转缩放。关闭后在图标视图单独检查缩略图。失败时记录是哪条路径、是否有模块提示及系统报错。
-
-```text
-a = box(4,2,3)
-b = box(2,2,2) | move(10,0,0)
-```

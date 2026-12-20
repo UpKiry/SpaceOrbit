@@ -6,7 +6,7 @@ if [ "$#" -eq 1 ] && [ "$1" = "--sculta" ]; then
     : "${SCULTA_WASM:?Set SCULTA_WASM to sculta-3d 0.4.6 wasm/sculta.wasm}"
     export SCULTA_OUTPUT=".build/checks-sculta"
     python3 Scripts/package-sculta.py "$SCULTA_WASM" TESTTEAM01
-    swiftc -D ORBIT_CHECKS -module-cache-path "$PWD/.build/modules" Core/*.swift Spatial/*.swift Tests/*.swift -o .build/checks
+    swiftc -D ORBIT_CHECKS -module-cache-path "$PWD/.build/modules" Core/*.swift Spatial/*.swift Tests/Checks/*.swift -o .build/checks
     .build/checks "$@"
     exit
 fi
@@ -17,5 +17,5 @@ elif [ "$#" -ne 1 ] || [ "$1" != "--3mf" ]; then
     exit 2
 fi
 python3 Scripts/build-threemf.py .build/Frameworks -
-swiftc -D ORBIT_CHECKS -module-cache-path "$PWD/.build/modules" Core/*.swift Spatial/*.swift Tests/*.swift -o .build/checks
+swiftc -D ORBIT_CHECKS -module-cache-path "$PWD/.build/modules" Core/*.swift Spatial/*.swift Tests/Checks/*.swift -o .build/checks
 .build/checks "$@"

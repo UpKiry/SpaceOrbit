@@ -1,0 +1,4 @@
+units("mm")
+w = 4
+a = box(w,2,3)
+b = box(2,2,2) | move(10,0,0)

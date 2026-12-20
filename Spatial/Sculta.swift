@@ -4,6 +4,20 @@ import SceneKit
 
 /// Self-contained Sculta-Pipe scenes. The engine has no host imports.
 struct ScultaDecoder: SpatialDecoder {
+    var report: LoadingReport = { _ in }
+
+    // Immutable vertex buffers can be shared, but each request needs its own SceneKit nodes.
+    private final class CachedMesh {
+        let mesh: Triangles
+        init(_ mesh: Triangles) { self.mesh = mesh }
+    }
+    private static let cache: NSCache<NSString, CachedMesh> = {
+        let cache = NSCache<NSString, CachedMesh>()
+        cache.countLimit = 4
+        cache.totalCostLimit = 24 << 20
+        return cache
+    }()
+
     static let sourceLimit = 1 << 20
     static let engineDigest = "ecc2059dc9b40a2a5a0be4de0147a12227dbd45405714ecfccac6bb23f4513d3"
 
@@ -12,6 +26,7 @@ struct ScultaDecoder: SpatialDecoder {
         let file = try FileHandle(forReadingFrom: url)
         defer { try? file.close() }
         let source = try file.read(upToCount: Self.sourceLimit + 1) ?? Data()
+        report(.preparing)
         #if ORBIT_CHECKS
         guard let path = ProcessInfo.processInfo.environment["SCULTA_WASM"] else { throw MeshError.unsupported }
         let engine = URL(fileURLWithPath: path)
@@ -21,20 +36,24 @@ struct ScultaDecoder: SpatialDecoder {
         try package.verify(directory)
         let engine = directory.appendingPathComponent("sculta.wasm")
         #endif
-        let mesh = try Self.decode(source, engine: Data(contentsOf: engine))
+        let mesh = try Self.decode(source, engine: Data(contentsOf: engine), report: report)
+        try Task.checkCancellation()
+        report(.building)
         let root = SCNNode()
         root.addChildNode(mesh.node())
         return root
     }
 
-    static func decode(_ source: Data, engine: Data) throws -> Triangles {
+    static func decode(_ source: Data, engine: Data, report: LoadingReport = { _ in }) throws -> Triangles {
         guard source.count <= sourceLimit else { throw MeshError.oversized }
         guard !source.isEmpty, !source.contains(0), String(data: source, encoding: .utf8) != nil else {
             throw MeshError.malformed
         }
-        guard ModulePackage.digest(engine) == engineDigest, let context = JSContext() else {
-            throw MeshError.unsupported
-        }
+        try Task.checkCancellation()
+        guard ModulePackage.digest(engine) == engineDigest else { throw MeshError.unsupported }
+        let key = ModulePackage.digest(source) as NSString
+        if let hit = cache.object(forKey: key) { return hit.mesh }
+        guard let context = JSContext() else { throw MeshError.unsupported }
         try Task.checkCancellation()
         let ctx = context.jsGlobalContextRef
         func bind(_ data: Data, as key: NSString) throws {
@@ -46,6 +65,7 @@ struct ScultaDecoder: SpatialDecoder {
         }
         try bind(engine, as: "engine")
         try bind(source, as: "source")
+        report(.generating)
         // Only constant glue is evaluated as JavaScript. Discard the entire VM after each file.
         guard context.evaluateScript("""
             const api = new WebAssembly.Instance(new WebAssembly.Module(engine)).exports;
@@ -59,6 +79,7 @@ struct ScultaDecoder: SpatialDecoder {
             api.sculta_result_is_err() === 0
             """)?.toBool() == true else { throw MeshError.malformed }
         try Task.checkCancellation()
+        report(.exporting)
         guard let size = context.evaluateScript("""
             api.sculta_session_export_scene_format(session, ...input([115,116,108])); // stl
             api.sculta_result_is_err() ? 0 : api.sculta_result_len()
@@ -72,6 +93,12 @@ struct ScultaDecoder: SpatialDecoder {
               JSObjectGetTypedArrayByteLength(ctx, result.jsValueRef, nil) == Int(size),
               let bytes = JSObjectGetTypedArrayBytesPtr(ctx, result.jsValueRef, nil) else { throw MeshError.malformed }
         let data = withExtendedLifetime(result) { Data(bytes: bytes, count: Int(size)) }
-        return try Triangles.decode(data, format: "stl")
+        let mesh = try Triangles.decode(data, format: "stl")
+        try Task.checkCancellation()
+        let cost = (mesh.positions.capacity + mesh.normals.capacity) * MemoryLayout<Point>.stride
+        if cost <= 12 << 20 {
+            cache.setObject(CachedMesh(mesh), forKey: key, cost: cost)
+        }
+        return mesh
     }
 }

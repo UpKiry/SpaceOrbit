@@ -87,24 +87,44 @@ private func matte() -> SCNMaterial {
     return material
 }
 
+enum LoadingStage: Int, Sendable {
+    case reading = 1, preparing, generating, exporting, building, framing
+
+    var title: String {
+        switch self {
+        case .reading: "正在读取文件"
+        case .preparing: "正在准备引擎"
+        case .generating: "正在生成模型"
+        case .exporting: "正在提取网格"
+        case .building: "正在构建场景"
+        case .framing: "正在调整视角"
+        }
+    }
+}
+
+typealias LoadingReport = @Sendable (LoadingStage) -> Void
+
 struct SpatialScene {
     let scene = SCNScene()
     let camera = SCNNode()
 
     enum Purpose { case preview, thumbnail }
 
-    init(url: URL, purpose: Purpose = .preview) throws {
+    init(url: URL, purpose: Purpose = .preview, report: @escaping LoadingReport = { _ in }) throws {
         guard let module = Module.resolve(url.pathExtension) else { throw MeshError.unsupported }
         let decoder: any SpatialDecoder
         switch module {
         case .mesh: decoder = MeshDecoder()
-        case .sculta: decoder = ScultaDecoder()
+        case .sculta: decoder = ScultaDecoder(report: report)
         case .cad: decoder = CADDecoder()
         case .manufacturing: decoder = ThreeMFDecoder()
         default: throw MeshError.unsupported
         }
+        try Task.checkCancellation()
+        if module != .sculta { report(.generating) }
         let model = try decoder.geometry(at: url)
         try Task.checkCancellation()
+        report(.framing)
         let (center, rawRadius) = model.boundingSphere
         let radius = CGFloat(rawRadius)
         guard radius.isFinite, radius > 0, (1 / radius).isFinite,

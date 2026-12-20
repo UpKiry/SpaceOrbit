@@ -2,6 +2,12 @@ import Foundation
 import SceneKit
 
 @main struct Checks {
+    static func cadSample(_ name: String) -> URL {
+        let manual = ["Box.igs", "Box.brep", "ColoredAssembly.step"]
+        let folder = manual.contains(name) ? "Manual" : "Fixtures/CAD"
+        return URL(fileURLWithPath: "Tests/\(folder)/\(name)")
+    }
+
     static func main() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
@@ -15,6 +21,16 @@ import SceneKit
             return try ThreeMFChecks.run(in: directory)
         }
         try checkPackage(in: directory)
+        for (name, count) in [("Ring.stl", 768), ("Pyramid.obj", 6), ("Diamond.ply", 8), ("Prism.off", 8)] {
+            let url = URL(fileURLWithPath: "Tests/Manual/" + name)
+            for purpose in [SpatialScene.Purpose.preview, .thumbnail] {
+                let scene = try SpatialScene(url: url, purpose: purpose)
+                let nodes = scene.scene.rootNode.childNodes[0].childNodes
+                let faces = nodes.flatMap { $0.geometry?.elements ?? [] }.reduce(0) { $0 + $1.primitiveCount }
+                precondition(faces == count, name)
+            }
+            print("OK", name)
+        }
         let vertices = "0 0 0\n1 0 0\n0 1 0\n"
         let ascii = "solid sample\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 1 0 0\nvertex 0 1 0\nendloop\nendfacet\nendsolid sample"
         let off = "OFF\n3 1 0\n" + vertices + "3 0 1 2\n"
@@ -47,7 +63,7 @@ import SceneKit
         precondition(Module.resolve("StEP") == .cad && !Module.cad.bundled)
         precondition(Module.resolve("txt") == nil)
         for (ext, sample) in [("step","step"), ("STP","step"), ("IGES","igs"), ("igs","igs"), ("brep","brep")] {
-            let box = try Data(contentsOf: URL(fileURLWithPath: "Tests/Box." + sample))
+            let box = try Data(contentsOf: cadSample("Box." + sample))
             let url = directory.appendingPathComponent("box." + ext)
             try box.write(to: url)
             for purpose in [SpatialScene.Purpose.preview, .thumbnail] {

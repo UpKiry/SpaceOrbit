@@ -19,7 +19,7 @@ SpaceOrbit 将系统入口与模型处理分开。一个应用包携带两个原
 ## 一次 STL 预览
 
 1. Finder 按文件的 UTType 选择快速查看提供者。系统读取[预览声明](../Config/SpatialPreview.plist)与[缩略图声明](../Config/SpatialThumbnail.plist)。Swift 目录中的后缀只在扩展收到请求后用于路由。
-2. 预览控制器取消上一项任务，清空旧场景，在后台创建 `SpatialScene`。加载完成后核对请求 ID 和取消状态，避免快速切换时旧结果覆盖新文件。
+2. 预览控制器取消上一项任务，清空旧场景，先交付带进度条的视图，再在后台创建 `SpatialScene`。阶段条按实际处理步骤推进，不预测剩余时间。加载完成后核对请求 ID 和取消状态，避免快速切换时旧结果覆盖新文件。
 3. `Module.resolve` 按小写后缀查表。内置模块按类型选择解析器，STL 使用 `MeshDecoder`。
 4. 解析器检查文件类型和大小。二进制 STL 按面数与字节长度匹配，其他 STL 走文本解析。三角面按顶点顺序输出，使用隐式索引。退化面被跳过，空网格返回错误。
 5. 场景按包围球居中并缩放，STL 绕 X 轴旋转以适配 Z 轴向上的模型。预览控制器绑定相机和场景。关闭或切换文件无需写入原模型。
@@ -62,11 +62,11 @@ STEP 颜色经 XCAF（`STEPCAFControl_Reader` 与 `XCAFDoc_ColorTool`）按标�
 | 抗锯齿 | 2× MSAA | 2× MSAA |
 | 屏幕空间环境遮蔽 | 开启，保留细节阴影 | 关闭 |
 
-`preferredFramesPerSecond = 0` 让 SceneKit 跟随显示节奏。初版默认已有此行为。减少单帧工作量来自抗锯齿、缩略图阴影和索引处理的变化。保留导入的材质，缺失时使用暖白哑光。预览在透明 SCNView 后放置系统 NSVisualEffectView，由 Quick Look 管理窗口和标题栏。视觉方向见[预览概念图](concepts/preview.png)和[设置概念图](concepts/settings.png)，以系统实际背景与原生控件为准。
+`preferredFramesPerSecond = 0` 让 SceneKit 跟随显示节奏。初版默认已有此行为。减少单帧工作量来自抗锯齿、缩略图阴影和索引处理的变化。保留导入的材质，缺失时使用暖白哑光。预览以透明 SCNView 和原生控件叠放在普通 NSView 内，由 Quick Look 管理背景、窗口和标题栏。视觉方向见[预览概念图](concepts/preview.png)和[设置概念图](concepts/settings.png)，以系统实际背景与原生控件为准。
 
 ## Sculta 参数化模型
 
-[ScultaDecoder](../Spatial/Sculta.swift) 由预览和缩略图共享。独立模块只含固定摘要的 sculta-3d 0.4.6 WebAssembly 引擎。每次请求创建独立 JavaScriptCore 上下文，仅执行固定桥接代码，源码作为字节数组交给严格模式 Sculta-Pipe。引擎无宿主导入，不调用 CLI、读取相邻文件或写出模型。全场景导出为内存中的二进制 STL，复用 Mesh 解码和 Z 轴向上变换。
+[ScultaDecoder](../Spatial/Sculta.swift) 由预览和缩略图共享。独立模块只含固定摘要的 sculta-3d 0.4.6 WebAssembly 引擎。每次请求验证引擎，按源码 SHA-256 在当前进程内查找不可变网格。NSCache 目标上限为 4 项、24 MiB，单个顶点和法线缓冲区合计超过 12 MiB 的模型不缓存。每次独立构造 SceneKit 节点，不缓存文件路径、源码或失败结果。未命中时创建独立 JavaScriptCore 上下文，仅执行固定桥接代码，源码作为字节数组交给严格模式 Sculta-Pipe。引擎无宿主导入，不调用 CLI、读取相邻文件或写出模型。全场景导出为内存中的二进制 STL，复用 Mesh 解码和 Z 轴向上变换。
 
 1 MiB 源码上限和 100 万面输出上限不能约束求值期间的内存与耗时。当前只在同步求值、导出前后及网格解析中检查取消。公开分发前需评估复杂输入的资源隔离和引擎 GPL-3.0-or-later 分发条件。仅带 SCULTA_CATALOG 的构建声明 dev.spaceorbit.sculta。
 
