@@ -6,6 +6,9 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
     private let cube = ViewCube()
     private let mode = NSPopUpButton(frame: .zero, pullsDown: false)
     private let info = NSTextField(labelWithString: "")
+    private let layerSlider = NSSlider(value: 1, minValue: 1, maxValue: 1, target: nil, action: nil)
+    private let layerLabel = NSTextField(labelWithString: "")
+    private var toolpath: SCNNode?
     private var surfaces: [(node: SCNNode, solid: SCNGeometry)] = []
     private var overlays: [SCNNode] = []
     private let canvas = OrbitCanvas(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
@@ -58,13 +61,22 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         let brand = NSTextField(labelWithString: "SpaceOrbit")
         brand.font = .systemFont(ofSize: 12, weight: .medium)
         brand.textColor = .secondaryLabelColor
-        for item in [resources, chooseResources, status, bar, brand, mode, info, cube] as [NSView] {
+        for item in [resources, chooseResources, status, bar, brand, mode, info, cube, layerSlider, layerLabel] as [NSView] {
             item.translatesAutoresizingMaskIntoConstraints = false
             container.addSubview(item)
         }
+        layerSlider.target = self
+        layerSlider.action = #selector(selectLayer)
+        layerSlider.isHidden = true
+        layerLabel.isHidden = true
         let width = bar.widthAnchor.constraint(equalToConstant: 240)
         width.priority = .defaultHigh
         NSLayoutConstraint.activate([
+            layerLabel.leadingAnchor.constraint(equalTo: mode.leadingAnchor),
+            layerLabel.topAnchor.constraint(equalTo: mode.bottomAnchor, constant: 8),
+            layerSlider.leadingAnchor.constraint(equalTo: mode.leadingAnchor),
+            layerSlider.topAnchor.constraint(equalTo: layerLabel.bottomAnchor, constant: 3),
+            layerSlider.widthAnchor.constraint(equalToConstant: 160),
             chooseResources.topAnchor.constraint(equalTo: status.bottomAnchor, constant: 12),
             chooseResources.centerXAnchor.constraint(equalTo: container.centerXAnchor),
             status.centerXAnchor.constraint(equalTo: container.centerXAnchor),
@@ -92,7 +104,18 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         preferredContentSize = container.frame.size
     }
 
+    @objc private func selectLayer() {
+        guard let toolpath else { return }
+        let count = Int(layerSlider.doubleValue.rounded())
+        layerLabel.stringValue = "显示到第 \(count) 层"
+        for (index, node) in toolpath.childNodes.enumerated() { node.isHidden = index >= count }
+        canvas.setNeedsDisplay(canvas.bounds)
+    }
+
     private func clearControls() {
+        toolpath = nil
+        layerSlider.isHidden = true
+        layerLabel.isHidden = true
         mode.selectItem(at: 0)
         mode.isHidden = true
         cube.isHidden = true
@@ -275,7 +298,23 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
                 if let geometry = node.geometry { found.append((node, geometry)) }
             }
             surfaces = found
-            if let data = model.info {
+            if Module.resolve(url.pathExtension) == .toolpath,
+               let metadata = GCodeStatistics(node: model.content),
+               metadata.layers > 0 {
+                let layers = metadata.layers
+                toolpath = model.content
+                layerSlider.minValue = 1
+                layerSlider.maxValue = Double(max(2, layers))
+                layerSlider.integerValue = layers
+                layerSlider.isEnabled = layers > 1
+                layerSlider.isHidden = false
+                layerLabel.isHidden = false
+                selectLayer()
+                let time = "\(Int(metadata.seconds / 60)) 分钟"
+                let length = "\((metadata.filamentMM / 1000).formatted()) m"
+                info.stringValue = "估计时间 \(time)  ·  耗材 \(length)"
+                info.isHidden = false
+            } else if let data = model.info {
                 let format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...3))
                 var parts: [String] = []
                 for (axis, value) in zip(["X", "Y", "Z"], data.dimensions) {

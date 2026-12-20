@@ -27,6 +27,11 @@ MODULES = {
         "types": [("org.3mf.3mf", "3MF Model", ["3mf"], ["model/3mf"])],
         "appExtras": ["com.bambulab.3mf"],
     },
+    "G-code": {
+        "abi": 1, "library": "libOrbitGCode.dylib",
+        "types": [("dev.spaceorbit.gcode", "G-code", ["gcode", "gco"], None)],
+        "appExtras": [],
+    },
     "glTF": {
         "abi": 2,
         "library": "libOrbitGLTF.dylib",

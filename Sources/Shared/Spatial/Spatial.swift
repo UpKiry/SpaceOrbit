@@ -160,6 +160,7 @@ struct SpatialScene {
         case .cad: decoder = CADDecoder()
         case .manufacturing: decoder = ThreeMFDecoder()
         case .gltf: decoder = GLTFDecoder(animate: purpose == .preview)
+        case .toolpath: decoder = GCodeDecoder()
         default: throw MeshError.unsupported
         }
         try Task.checkCancellation()

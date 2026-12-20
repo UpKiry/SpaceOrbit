@@ -11,8 +11,10 @@ types = {
     "CAD": {"org.iso.step", "org.iso.iges", "dev.spaceorbit.brep"},
     "3MF": {"org.3mf.3mf"},
     "Sculta": {"dev.spaceorbit.sculta"},
+    "G-code": {"dev.spaceorbit.gcode"},
     "glTF": {"org.khronos.gltf", "org.khronos.glb"},
 }
+assets = {"G-code": "GCode"}
 targets = ["SpaceOrbit", "SpatialPreview", "SpatialThumbnail"]
 
 
@@ -35,7 +37,7 @@ def check(target, info, modules):
 if sys.argv[1:2] == ["--assets"]:
     # Check the exact arguments passed to gh, including duplicates and extra paths.
     tag, *assets = sys.argv[2:]
-    expected = [f"dist/SpaceOrbit-{tag}-arm64.zip", *(f"dist/{name}.orbit" for name in types)]
+    expected = [f"dist/SpaceOrbit-{tag}-arm64.zip", *(f"dist/{assets.get(name, name)}.orbit" for name in types)]
     if sorted(assets) != sorted(expected):
         sys.exit(f"Release assets must match {expected}, got {assets}")
     for asset in map(Path, assets):
@@ -57,9 +59,11 @@ else:
     archive, base = Path(sys.argv[1]), sys.argv[2]
     modules = {}
     for name in types:
-        module = plistlib.loads(Path(f".build/modules-{name.lower()}/{name}.plist").read_bytes())
-        asset = (archive.parent / f"{name}.orbit").read_bytes()
-        if (module["url"] != f"{base}/{name}.orbit" or len(asset) != module["size"]
+        slug = assets.get(name, name).lower()
+        file = assets.get(name, name)
+        module = plistlib.loads(Path(f".build/modules-{slug}/{file}.plist").read_bytes())
+        asset = (archive.parent / f"{file}.orbit").read_bytes()
+        if (module["url"] != f"{base}/{file}.orbit" or len(asset) != module["size"]
                 or hashlib.sha256(asset).hexdigest() != module["sha256"]):
             sys.exit(f"{name}: release asset does not match catalog")
         modules[name] = module

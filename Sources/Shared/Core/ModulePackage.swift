@@ -15,7 +15,7 @@ struct ModulePackage: Decodable {
     static func expectedABI(_ module: Module) -> Int? {
         switch module {
         case .cad: 2
-        case .manufacturing, .sculta: 1
+        case .manufacturing, .sculta, .toolpath: 1
         case .gltf: 2
         default: nil
         }
@@ -26,6 +26,7 @@ struct ModulePackage: Decodable {
         case .sculta: "sculta.wasm"
         case .cad: "libOrbitCAD.dylib"
         case .manufacturing: "libOrbitThreeMF.dylib"
+        case .toolpath: "libOrbitGCode.dylib"
         case .gltf: "libOrbitGLTF.dylib"
         default: nil
         }
