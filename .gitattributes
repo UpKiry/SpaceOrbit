@@ -1,0 +1,2 @@
+# Preserve upstream vendored source formatting.
+Modules/PointCloud/vendor/** -whitespace

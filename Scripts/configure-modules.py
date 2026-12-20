@@ -35,6 +35,14 @@ MODULES = {
             ("com.autodesk.3ds", "3DS", ["3ds"], None),
         ], "appExtras": [],
     },
+    "Point Cloud": {
+        "abi": 1, "library": "libOrbitPointCloud.dylib",
+        "types": [
+            ("dev.spaceorbit.las", "LAS", ["las"], None),
+            ("dev.spaceorbit.laz", "LAZ", ["laz"], None),
+            ("dev.spaceorbit.pcd", "Point Cloud Data", ["pcd"], None),
+        ], "appExtras": [],
+    },
     "G-code": {
         "abi": 1, "library": "libOrbitGCode.dylib",
         "types": [("dev.spaceorbit.gcode", "G-code", ["gcode", "gco"], None)],

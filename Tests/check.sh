@@ -25,4 +25,5 @@ swiftc -D ORBIT_CHECKS -module-cache-path "$PWD/.build/modules" Sources/Shared/C
 if [ "$#" -eq 0 ]; then
     sh Tests/check-gcode.sh
     sh Tests/check-scene.sh
+    sh Tests/PointCloud.sh
 fi

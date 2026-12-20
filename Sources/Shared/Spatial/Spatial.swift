@@ -161,6 +161,7 @@ struct SpatialScene {
         case .manufacturing: decoder = ThreeMFDecoder()
         case .gltf: decoder = GLTFDecoder(animate: purpose == .preview)
         case .scene: decoder = SceneDecoder(animate: purpose == .preview)
+        case .cloud: decoder = PointCloudDecoder()
         case .toolpath: decoder = GCodeDecoder()
         default: throw MeshError.unsupported
         }

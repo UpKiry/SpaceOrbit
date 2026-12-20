@@ -88,6 +88,7 @@ jobs:
           bash Scripts/package-threemf.sh "$base/3MF.orbit"
           bash Scripts/package-gltf.sh "$base/glTF.orbit"
           bash Scripts/package-scene.sh "$base/Scene.orbit"
+          bash Scripts/package-pointcloud.sh "$base/PointCloud.orbit"
           bash Scripts/package-gcode.sh "$base/GCode.orbit"
           team=$(/usr/libexec/PlistBuddy -c 'Print :team' .build/modules-cad/CAD.plist)
           python3 Scripts/package-sculta.py .build/sculta-ci/sculta.wasm "$team" "$base/Sculta.orbit"
@@ -97,9 +98,10 @@ jobs:
             THREEMF_CATALOG=.build/modules-3mf/3MF.plist \
             GLTF_CATALOG=.build/modules-gltf/glTF.plist \
             SCENE_CATALOG=.build/modules-scene/Scene.plist \
+            POINTCLOUD_CATALOG=.build/modules-pointcloud/PointCloud.plist \
             GCODE_CATALOG=.build/modules-gcode/GCode.plist \
             ORBIT_ARCHIVE="$PWD/dist/SpaceOrbit-$RELEASE_TAG-arm64.zip" bash Scripts/build-local.sh
-          cp .build/modules-scene/download/Scene.orbit .build/modules-gcode/download/GCode.orbit dist/
+          cp .build/modules-scene/download/Scene.orbit .build/modules-pointcloud/download/PointCloud.orbit .build/modules-gcode/download/GCode.orbit dist/
           cp .build/modules-cad/download/CAD.orbit .build/modules-3mf/download/3MF.orbit .build/modules-gltf/download/glTF.orbit .build/modules-sculta/download/Sculta.orbit dist/
           python3 Tests/check-extensions.py "dist/SpaceOrbit-$RELEASE_TAG-arm64.zip" "$base"
           git rev-parse HEAD > dist/COMMIT
@@ -135,7 +137,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(cat dist/COMMIT)" = "$GITHUB_SHA"
-          assets=("dist/SpaceOrbit-$RELEASE_TAG-arm64.zip" dist/CAD.orbit dist/3MF.orbit dist/glTF.orbit dist/Sculta.orbit dist/Scene.orbit dist/GCode.orbit)
+          assets=("dist/SpaceOrbit-$RELEASE_TAG-arm64.zip" dist/CAD.orbit dist/3MF.orbit dist/glTF.orbit dist/Sculta.orbit dist/Scene.orbit dist/PointCloud.orbit dist/GCode.orbit)
           python3 Tests/check-extensions.py --assets "$RELEASE_TAG" "${assets[@]}"
           # Check again after packaging. Abort on API errors or a newly created tag.
           refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$RELEASE_TAG" --jq '.[].ref')

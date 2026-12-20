@@ -12,10 +12,11 @@ types = {
     "3MF": {"org.3mf.3mf"},
     "Sculta": {"dev.spaceorbit.sculta"},
     "Scene": {"com.autodesk.fbx", "org.khronos.collada", "com.autodesk.3ds"},
+    "Point Cloud": {"dev.spaceorbit.las", "dev.spaceorbit.laz", "dev.spaceorbit.pcd"},
     "G-code": {"dev.spaceorbit.gcode"},
     "glTF": {"org.khronos.gltf", "org.khronos.glb"},
 }
-assets = {"G-code": "GCode"}
+assets = {"Point Cloud": "PointCloud", "G-code": "GCode"}
 targets = ["SpaceOrbit", "SpatialPreview", "SpatialThumbnail"]
 
 
