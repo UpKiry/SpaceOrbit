@@ -11,7 +11,7 @@ types = {
     "CAD": {"org.iso.step", "org.iso.iges", "dev.spaceorbit.brep"},
     "3MF": {"org.3mf.3mf"},
     "Sculta": {"dev.spaceorbit.sculta"},
-    "Scene": {"com.autodesk.fbx", "org.khronos.collada", "com.autodesk.3ds"},
+    "Scene": {"com.autodesk.fbx", "org.khronos.collada.digital-asset-exchange", "com.autodesk.3ds"},
     "Point Cloud": {"dev.spaceorbit.las", "dev.spaceorbit.laz", "dev.spaceorbit.pcd"},
     "G-code": {"dev.spaceorbit.gcode"},
     "glTF": {"org.khronos.gltf", "org.khronos.glb"},

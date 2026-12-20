@@ -31,7 +31,7 @@ MODULES = {
         "abi": 1, "library": "libOrbitScene.dylib",
         "types": [
             ("com.autodesk.fbx", "FBX", ["fbx"], None),
-            ("org.khronos.collada", "COLLADA", ["dae"], None),
+            ("org.khronos.collada.digital-asset-exchange", "COLLADA", ["dae"], None),
             ("com.autodesk.3ds", "3DS", ["3ds"], None),
         ], "appExtras": [],
     },
