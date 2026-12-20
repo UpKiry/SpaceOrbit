@@ -402,7 +402,17 @@ final class GLTFScene {
             guard colorAccessor.components == 3 || colorAccessor.components == 4, colorAccessor.count == count else { throw MeshError.malformed }
             let raw = try reader.values(colorIndex, colorAccessor.components)
             guard raw.allSatisfy(\.isFinite) else { throw MeshError.malformed }
-            colorList = colorAccessor.components == 4 ? raw : (0..<count).flatMap { [raw[$0 * 3], raw[$0 * 3 + 1], raw[$0 * 3 + 2], 1] }
+            if colorAccessor.components == 4 {
+                colorList = raw
+            } else {
+                var rgba = [Float]()
+                rgba.reserveCapacity(count * 4)
+                for i in stride(from: 0, to: raw.count, by: 3) {
+                    rgba.append(contentsOf: raw[i..<(i + 3)])
+                    rgba.append(1)
+                }
+                colorList = rgba
+            }
         }
         var sources = [Self.source(positions, .vertex, 3)]
         if let normalList { sources.append(Self.source(normalList, .normal, 3)) }
@@ -481,11 +491,26 @@ final class GLTFScene {
         if let accessor = list[entry.skin]["inverseBindMatrices"]?.int {
             let values = try reader.values(accessor, 16)
             guard values.count == joints.count * 16, values.allSatisfy(\.isFinite) else { throw MeshError.malformed }
-            inverse = stride(from: 0, to: values.count, by: 16).map { i in
-                NSValue(scnMatrix4: SCNMatrix4(m11: CGFloat(values[i]), m12: CGFloat(values[i + 4]), m13: CGFloat(values[i + 8]), m14: CGFloat(values[i + 12]),
-                                               m21: CGFloat(values[i + 1]), m22: CGFloat(values[i + 5]), m23: CGFloat(values[i + 9]), m24: CGFloat(values[i + 13]),
-                                               m31: CGFloat(values[i + 2]), m32: CGFloat(values[i + 6]), m33: CGFloat(values[i + 10]), m34: CGFloat(values[i + 14]),
-                                               m41: CGFloat(values[i + 3]), m42: CGFloat(values[i + 7]), m43: CGFloat(values[i + 11]), m44: CGFloat(values[i + 15])))
+            inverse.reserveCapacity(joints.count)
+            for i in stride(from: 0, to: values.count, by: 16) {
+                var matrix = SCNMatrix4Identity
+                matrix.m11 = CGFloat(values[i + 0])
+                matrix.m12 = CGFloat(values[i + 4])
+                matrix.m13 = CGFloat(values[i + 8])
+                matrix.m14 = CGFloat(values[i + 12])
+                matrix.m21 = CGFloat(values[i + 1])
+                matrix.m22 = CGFloat(values[i + 5])
+                matrix.m23 = CGFloat(values[i + 9])
+                matrix.m24 = CGFloat(values[i + 13])
+                matrix.m31 = CGFloat(values[i + 2])
+                matrix.m32 = CGFloat(values[i + 6])
+                matrix.m33 = CGFloat(values[i + 10])
+                matrix.m34 = CGFloat(values[i + 14])
+                matrix.m41 = CGFloat(values[i + 3])
+                matrix.m42 = CGFloat(values[i + 7])
+                matrix.m43 = CGFloat(values[i + 11])
+                matrix.m44 = CGFloat(values[i + 15])
+                inverse.append(NSValue(scnMatrix4: matrix))
             }
         } else {
             inverse = bones.map { NSValue(scnMatrix4: SCNMatrix4Invert($0.worldTransform)) }
