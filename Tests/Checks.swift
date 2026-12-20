@@ -7,6 +7,7 @@ import SceneKit
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
         defer { try? FileManager.default.removeItem(at: directory) }
         if CommandLine.arguments.dropFirst().elementsEqual(["--3mf"]) {
+            try ColorPipelineChecks.run(in: directory)
             return try ThreeMFChecks.run(in: directory)
         }
         try checkPackage(in: directory)

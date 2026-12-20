@@ -19,7 +19,7 @@ struct Triangles {
     private(set) var normals = [Point]()
     /// sRGB vertex colors, one per vertex. Meaningful only when `hasColors` is true.
     private(set) var colors = [Point]()
-    private(set) var hasColors = false
+    var hasColors: Bool { !colors.isEmpty }
     static let limit = 1_000_000
     /// The previous single-material appearance, used for triangles without an assigned color.
     static let defaultColor = Point(0.91, 0.89, 0.84)
@@ -32,11 +32,15 @@ struct Triangles {
         guard length.isFinite else { throw MeshError.malformed }
         guard length > 0 else { return }
         let n = cross / length
-        if color != nil { hasColors = true }
-        let value = color ?? Self.defaultColor
+        if color != nil || hasColors {
+            if colors.isEmpty {
+                colors = Array(repeating: Self.defaultColor, count: positions.count)
+            }
+            let value = color ?? Self.defaultColor
+            colors.append(value); colors.append(value); colors.append(value)
+        }
         positions.append(a); positions.append(b); positions.append(c)
         normals.append(n); normals.append(n); normals.append(n)
-        colors.append(value); colors.append(value); colors.append(value)
     }
 
     static func decode(_ data: Data, format: String) throws -> Self {

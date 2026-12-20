@@ -24,7 +24,12 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
             missingModule.centerYAnchor.constraint(equalTo: canvas.centerYAnchor),
             missingModule.widthAnchor.constraint(lessThanOrEqualTo: canvas.widthAnchor, multiplier: 0.9)
         ])
-        view = canvas
+        let backdrop = NSVisualEffectView(frame: canvas.frame)
+        backdrop.material = .underWindowBackground
+        backdrop.blendingMode = .behindWindow
+        canvas.autoresizingMask = [.width, .height]
+        backdrop.addSubview(canvas)
+        view = backdrop
         preferredContentSize = canvas.frame.size
     }
 

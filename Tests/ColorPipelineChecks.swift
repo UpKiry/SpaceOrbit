@@ -16,7 +16,7 @@ enum ColorPipelineChecks {
 
         var plain = Triangles()
         try plain.add(Point(0, 0, 0), Point(1, 0, 0), Point(0, 1, 0))
-        precondition(!plain.hasColors && plain.colors.count == 3)
+        precondition(!plain.hasColors && plain.colors.isEmpty)
         precondition(plain.node().geometry!.sources(for: .color).isEmpty)
 
         var colored = Triangles()

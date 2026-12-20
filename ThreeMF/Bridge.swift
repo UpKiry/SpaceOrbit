@@ -19,7 +19,7 @@ private enum ThreeMFBridge {
                     let p = mesh.positions[t * 3 + vertex]
                     positions.append(p.x); positions.append(p.y); positions.append(p.z)
                 }
-                let c = mesh.colors[t * 3]
+                let c = mesh.hasColors ? mesh.colors[t * 3] : .zero
                 func byte(_ value: Float) -> UInt8 {
                     UInt8(Int((min(max(value, 0), 1) * 255).rounded()))
                 }

@@ -29,6 +29,8 @@
 <a id="manual"></a>
 ## 用户手动验收
 
+主线开发版在「扩展」页搜索模块或后缀，下载后模块从「可下载」移到「已安装」，卸载后移回。「通用」页显示 Finder 使用说明。下方 Alpha 2 发布版步骤沿用旧版按钮名称。
+
 日常验证只做与改动相关的步骤。已有可用版本时直接从第 3 步开始。下列完整流程适用于验证 GitHub Releases 下载和 CAD / 3MF 重装。
 
 1. 打开 [Alpha 2 发布页](https://github.com/UpKiry/SpaceOrbit/releases/tag/v0.1.0-alpha.2)，下载应用 ZIP。关闭旧预览并退出 SpaceOrbit。开发机只保留仓库下 `.build/Development/SpaceOrbit.app` 这一份，将解压出的应用替换到此处再打开。已有发布版时跳过替换。未公证的发布包首次打开若被系统拦截，到「系统设置 → 隐私与安全性」点「仍要打开」；若出现其他安全警告，停止并记录提示原文。
@@ -47,9 +49,9 @@
 
 ### Alpha 2：3MF 与 CAD 颜色手动验收
 
-3MF 和 CAD 都是按需模块。先按[独立模块验证](#cad)生成清单并构建（同时设置 `CAD_CATALOG` 与 `THREEMF_CATALOG`），再启动两个本地下载服务。主程序「按需安装」应同时列出 CAD 与 3MF，可分别下载和卸载。
+3MF 和 CAD 都是按需模块。先按[独立模块验证](#cad)生成清单并构建（同时设置 `CAD_CATALOG` 与 `THREEMF_CATALOG`），再启动两个本地下载服务。主程序「扩展」页应同时列出 CAD 与 3MF，可分别下载和卸载。
 
-1. 3MF 下载与卸载：在「按需安装」点 3MF 的「下载安装」，等它显示「已安装」并出现「卸载」；按 ⌘Q 退出主程序。在 Finder 选中 [ThreeMFMultiPlate.3mf](../Tests/ThreeMFMultiPlate.3mf) 按空格：四个方块分两盘，第一盘在左（红、蓝），第二盘在右（绿、红），两盘相隔较远。拖动旋转核对位置；按 ⌘1 用新命名副本检查缩略图。再回主程序点 3MF 的「卸载」，确认按钮变回「下载安装」；用新命名 3MF 样本按空格应显示「请在 SpaceOrbit 中安装 3MF 模块。」，缩略图不应出图。重新「下载安装」后恢复。
+1. 3MF 下载与卸载：在「扩展」点 3MF 的「下载」，等它显示「已安装」并出现「卸载」；按 ⌘Q 退出主程序。在 Finder 选中 [ThreeMFMultiPlate.3mf](../Tests/ThreeMFMultiPlate.3mf) 按空格：四个方块分两盘，第一盘在左（红、蓝），第二盘在右（绿、红），两盘相隔较远。拖动旋转核对位置；按 ⌘1 用新命名副本检查缩略图。再回主程序点 3MF 的「卸载」，确认按钮变回「下载」；用新命名 3MF 样本按空格应显示「请在 SpaceOrbit 中安装 3MF 模块。」，缩略图不应出图。重新「下载」后恢复。
 2. 颜色与布局：选中 [ThreeMFColors.3mf](../Tests/ThreeMFColors.3mf)：方形的对角两半分别为绿色和黄色。选中 [ThreeMFPaint.3mf](../Tests/ThreeMFPaint.3mf)：一排四个三角依次为绿、红、绿、蓝。已安装 CAD 后，选中 [ColoredAssembly.step](../Tests/ColoredAssembly.step)：四个箱体中红色与蓝色是同一原型的两个实例，位置沿 X 相隔 20；另有绿色零件和默认米白零件。[FaceColor.step](../Tests/FaceColor.step) 的顶面红色、−X 面蓝色、其余绿色。
 3. 正常时回复「通过」；异常时说明步骤、文件、实际现象。验收完成后，在服务终端按 Control-C 停止两个下载服务。
 
@@ -102,9 +104,9 @@ python3 -m http.server 18763 --bind 127.0.0.1 --directory .build/modules-cad/dow
 python3 -m http.server 18764 --bind 127.0.0.1 --directory .build/modules-3mf/download
 ```
 
-1. 未安装时，选取未缓存的 CAD 或 3MF 样本，空格预览应提示「请在 SpaceOrbit 中安装 … 模块」。主程序「按需安装」同时列出两个模块；点击相应「下载安装」，确认对应本地服务收到一次 GET，按钮变为「已安装」。退出主程序，在服务终端按 Control-C 停止下载服务。
+1. 未安装时，选取未缓存的 CAD 或 3MF 样本，空格预览应提示「请在 SpaceOrbit 中安装 … 模块」。主程序「扩展」同时列出两个模块；点击相应「下载」，确认对应本地服务收到一次 GET，模块移至「已安装」。退出主程序，在服务终端按 Control-C 停止下载服务。
 2. 用新文件名分别检查各模块的空格预览和缩略图：CAD 五种后缀，3MF 的颜色、多盘和切片工程样本。首次映射签名库可能需要等待。在预览打开时执行下列命令，第一条应无输出，第二条应显示两个进程映射同一路径的模块库（路径与 inode）。进程退出后需重新触发请求。
-3. 在主程序卸载任一模块，确认按钮变回「下载安装」；用新命名的对应类型样本按空格应显示安装提示，缩略图无结果。重新安装需重新启动对应的下载服务。独立检查通过编译标志加载 `.build/Frameworks` 的测试库，无法替代实际下载验收。
+3. 在主程序卸载任一模块，确认按钮变回「下载」；用新命名的对应类型样本按空格应显示安装提示，缩略图无结果。重新安装需重新启动对应的下载服务。独立检查通过编译标志加载 `.build/Frameworks` 的测试库，无法替代实际下载验收。
 
 ```sh
 find .build/Development/SpaceOrbit.app -name '*.dylib'

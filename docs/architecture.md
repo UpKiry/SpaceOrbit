@@ -49,7 +49,7 @@ OBJ 和 PLY 优先走 Model I/O。当系统声明可导入但未得到网格时�
 
 STEP 颜色经 XCAF（`STEPCAFControl_Reader` 与 `XCAFDoc_ColorTool`）按标签层级读取：面级色覆盖实体/壳体色，实例色覆盖零件原型色。桥接 ABI 为 `orbit_cad_v2`，每次回调回传逐三角的 sRGB RGBA 字节（A=0 表示未着色）；目录的 `abi` 为 2。IGES 与 BREP 仍无颜色。
 
-有颜色的几何由 `Triangles` 存 sRGB 顶点色；`Triangles.node()` 在 `hasColors` 时把颜色转线性并添加 `.color` 语义源，材质 diffuse 调白。无颜色模型仍沿用原来的单一哑光材质，不创建颜色源。两种来源（3MF 与 CAD）共用这条路径。
+有颜色的几何由 `Triangles` 存 sRGB 顶点色；`Triangles.node()` 在 `hasColors` 时把颜色转线性并添加 `.color` 语义源，材质 diffuse 调白。无颜色模型仍沿用原来的单一哑光材质，不分配顶点色数组，也不创建颜色源。首个着色面出现时，为之前的面补齐暖白色。3MF 桥接层对全无色网格发送 A=0，接收方忽略 RGB。两种来源（3MF 与 CAD）共用这条路径。
 
 输入限制 64 MiB，输出限制 100 万个有效三角面。可在读取、转换、三角化各阶段之间及输出批次间取消。单次原生调用期间无法及时中断，输出限制也无法约束内核峰值内存。复杂装配可能只显示部分几何。
 
@@ -62,7 +62,7 @@ STEP 颜色经 XCAF（`STEPCAFControl_Reader` 与 `XCAFDoc_ColorTool`）按标�
 | 抗锯齿 | 2× MSAA | 2× MSAA |
 | 屏幕空间环境遮蔽 | 开启，保留细节阴影 | 关闭 |
 
-`preferredFramesPerSecond = 0` 让 SceneKit 跟随显示节奏。初版默认已有此行为。减少单帧工作量来自抗锯齿、缩略图阴影和索引处理的变化。保留导入的材质，缺失时使用暖白哑光。视觉方向见[预览概念图](concepts/preview.png)和[设置概念图](concepts/settings.png)，以系统实际背景与原生控件为准。
+`preferredFramesPerSecond = 0` 让 SceneKit 跟随显示节奏。初版默认已有此行为。减少单帧工作量来自抗锯齿、缩略图阴影和索引处理的变化。保留导入的材质，缺失时使用暖白哑光。预览在透明 SCNView 后放置系统 NSVisualEffectView，由 Quick Look 管理窗口和标题栏。视觉方向见[预览概念图](concepts/preview.png)和[设置概念图](concepts/settings.png)，以系统实际背景与原生控件为准。
 
 ## 增加格式的检查顺序
 

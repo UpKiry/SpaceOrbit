@@ -93,6 +93,10 @@ enum ThreeMFChecks {
             expect(simd_distance(actual, target) < 0.001, "nested units: \(actual) expected \(target)")
         }
         expect(result.colors.prefix(6).allSatisfy { $0 == Point(1,0,0) }, "inherited palette belongs to parent")
+        let fallback = Point(232, 227, 214) / Float(255)
+        expect(result.colors.count == 9 && result.colors.suffix(3).allSatisfy {
+            simd_distance($0, fallback) < 0.001
+        }, "unpainted external instance keeps the matte fallback")
         expect(result.normals.allSatisfy { $0.z > 0.999 }, "mirrored instance winding")
         let url = directory.appendingPathComponent("nested.3mf")
         try data.write(to: url)
@@ -206,7 +210,7 @@ enum ThreeMFChecks {
             "0 0 500", "0 100 500", "-100 0 500",
         ]
         expect(points == expected, "component transforms and nesting: \(points)")
-        expect(!components.hasColors, "uncoloured components stay on the default material")
+        expect(components.colors.isEmpty, "uncoloured components stay on the default material")
         print("OK 3MF components and units")
 
         // Production p:path: one component path through a local object, one direct build item path.

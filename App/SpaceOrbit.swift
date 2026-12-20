@@ -1,9 +1,17 @@
 import SwiftUI
 
-private struct OptionalModule: Identifiable {
-    let module: Module
-    let package: ModulePackage
-    var id: String { module.rawValue }
+private extension Module {
+    var symbol: String {
+        switch self {
+        case .mesh: "cube"
+        case .cad: "pencil.and.ruler"
+        case .scene: "square.3.layers.3d"
+        case .gltf: "globe"
+        case .manufacturing: "printer"
+        case .toolpath: "point.topleft.down.to.point.bottomright.curvepath"
+        case .cloud: "circle.dotted"
+        }
+    }
 }
 
 @main
@@ -29,102 +37,123 @@ struct ExtensionsView: View {
             term.isEmpty || ([item.rawValue] + item.formats).contains { $0.localizedCaseInsensitiveContains(term) }
         }
     }
-    private var optionalModules: [OptionalModule] {
-        Module.allCases.compactMap { module in
-            guard let package = ModulePackage.current(module) else { return nil }
-            return OptionalModule(module: module, package: package)
-        }
-    }
-    private var visibleOptionalModules: [OptionalModule] {
-        optionalModules.filter { matches.contains($0.module) }
-    }
-
-    private func label(for module: Module) -> String {
-        if module.formats.count == 1, module.formats[0].caseInsensitiveCompare(module.rawValue) == .orderedSame {
-            return module.rawValue
-        }
-        return module.rawValue + " · " + module.formats.map { $0.uppercased() }.joined(separator: " / ")
-    }
+    @State private var showGeneral = false
 
     var body: some View {
-        Form {
-            Section {
-                Label("三维预览", systemImage: "cube.transparent")
-                    .font(.headline)
-                Text("在 Finder 中选中模型，按空格键预览。拖动旋转，捏合缩放，双击恢复视角。")
-                DisclosureGroup("如何启用预览和缩略图？") {
-                    Text("在系统设置中搜索“快速查看”，检查 SpaceOrbit 的预览和缩略图扩展是否已启用。")
-                        .foregroundStyle(.secondary)
-                }
+        VStack(spacing: 12) {
+            Picker("设置", selection: $showGeneral) {
+                Text("扩展").tag(false)
+                Text("通用").tag(true)
             }
-            if !visibleOptionalModules.isEmpty {
-                Section("按需安装") {
-                    ForEach(visibleOptionalModules) { item in
-                        let isInstalled = installed.contains(item.module)
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack {
-                                VStack(alignment: .leading) {
-                                    Text(label(for: item.module))
-                                    Text(isInstalled ? "已安装" : ByteCountFormatter.string(fromByteCount: Int64(item.package.size), countStyle: .file))
-                                        .foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                Button(isInstalled ? "卸载" : "下载安装") {
-                                    busy = item.module
-                                    message[item.module] = ""
-                                    let remove = isInstalled
-                                    Task {
-                                        defer { busy = nil }
-                                        do {
-                                            try await Self.update(item.package, for: item.module, remove: remove)
-                                            if remove { installed.remove(item.module) } else { installed.insert(item.module) }
-                                        } catch { message[item.module] = error.localizedDescription }
-                                    }
-                                }.disabled(busy != nil)
-                            }
-                            if busy == item.module { ProgressView() }
-                            if let text = message[item.module], !text.isEmpty {
-                                Text(text).foregroundStyle(.red)
-                            }
-                        }
-                        .padding(.vertical, 3)
+            .labelsHidden()
+            .pickerStyle(.segmented)
+            .frame(width: 176)
+            .padding(.top, 12)
+
+            if showGeneral {
+                Form {
+                    Section("Finder 快速查看") {
+                        Label("选中模型后按空格键打开或关闭预览。", systemImage: "space")
+                        Text("拖动旋转，捏合缩放，双击恢复视角。")
+                        Text("在系统设置中搜索“快速查看”，检查 SpaceOrbit 的预览和缩略图扩展是否已启用。")
+                    }
+                    Section("文件与模块") {
+                        Text("模型仅在本机读取，预览不会修改原文件。")
+                        Text("预览和缩略图共用已安装的模块。卸载模块后可在“扩展”中重新下载。")
                     }
                 }
-            }
-            if matches.isEmpty {
-                ContentUnavailableView.search(text: query)
+                .formStyle(.grouped)
             } else {
-                ForEach([true, false], id: \.self) { isInstalled in
-                    let items = matches.filter { $0.bundled == isInstalled && ModulePackage.current($0) == nil }
-                    if !items.isEmpty {
-                        Section(isInstalled ? "已安装" : "计划支持") {
-                            ForEach(items) { item in
-                                HStack(spacing: 12) {
-                                    Image(systemName: isInstalled ? "cube.fill" : "cube")
-                                        .foregroundStyle(isInstalled ? Color.accentColor : .secondary)
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text(item.rawValue).fontWeight(.medium)
-                                        Text(item.formats.joined(separator: " · ").uppercased())
-                                            .font(.caption).foregroundStyle(.secondary)
-                                    }
-                                    Spacer()
-                                    Text(isInstalled ? "内置" : "未发布").foregroundStyle(.secondary)
-                                }
-                                .padding(.vertical, 3)
-                            }
-                        }
+                HStack {
+                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                    TextField("搜索名称或文件格式", text: $query)
+                        .textFieldStyle(.plain)
+                    if !query.isEmpty {
+                        Button { query = "" } label: { Image(systemName: "xmark.circle.fill") }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("清除搜索")
                     }
+                }
+                .padding(7)
+                .background(.background, in: RoundedRectangle(cornerRadius: 7))
+                .padding(.horizontal, 20)
+                if matches.isEmpty {
+                    ContentUnavailableView.search(text: query)
+                } else {
+                    Form {
+                        let available = matches.filter { !$0.bundled && !installed.contains($0) }
+                        modules("已安装", matches.filter { $0.bundled || installed.contains($0) })
+                        modules("可下载", available.filter { ModulePackage.current($0) != nil })
+                        modules("计划支持", available.filter { ModulePackage.current($0) == nil })
+                    }
+                    .formStyle(.grouped)
+                    .scrollContentBackground(.hidden)
                 }
             }
         }
-        .formStyle(.grouped)
-        .searchable(text: $query, prompt: "搜索模块或文件后缀")
+        .background(.regularMaterial)
         .onAppear {
-            installed = Set(optionalModules.compactMap { item in
-                guard let directory = item.package.directory(for: item.module),
-                      FileManager.default.fileExists(atPath: directory.path) else { return nil }
-                return item.module
+            installed = Set(Module.allCases.filter { module in
+                guard let directory = ModulePackage.current(module)?.directory(for: module) else { return false }
+                return FileManager.default.fileExists(atPath: directory.path)
             })
+        }
+    }
+
+    @ViewBuilder
+    private func modules(_ title: String, _ items: [Module]) -> some View {
+        if !items.isEmpty {
+            Section(title) {
+                ForEach(items) { module in
+                    VStack(alignment: .leading) {
+                        HStack(spacing: 12) {
+                            Image(systemName: module.symbol)
+                                .font(.title2).foregroundStyle(Color.accentColor).frame(width: 32)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(module.rawValue).fontWeight(.semibold)
+                                Text(module.formats.joined(separator: " · ").uppercased())
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            if module.bundled {
+                                Text("内置").foregroundStyle(.secondary)
+                            } else if let package = ModulePackage.current(module) {
+                                let remove = installed.contains(module)
+                                if busy == module {
+                                    ProgressView().controlSize(.small)
+                                    Text(remove ? "正在卸载" : "正在安装")
+                                } else {
+                                    if !remove {
+                                        Text(ByteCountFormatter.string(fromByteCount: Int64(package.size), countStyle: .file))
+                                            .font(.caption).foregroundStyle(.secondary)
+                                    }
+                                    Button(remove ? "卸载" : "下载") {
+                                        change(package, module, remove: remove)
+                                    }.disabled(busy != nil)
+                                }
+                            } else {
+                                Text("未发布").foregroundStyle(.secondary)
+                            }
+                        }
+                        if let error = message[module] {
+                            Text(error).foregroundStyle(.red)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+            }
+        }
+    }
+
+    private func change(_ package: ModulePackage, _ module: Module, remove: Bool) {
+        busy = module
+        message[module] = nil
+        Task {
+            defer { busy = nil }
+            do {
+                try await Self.update(package, for: module, remove: remove)
+                if remove { installed.remove(module) } else { installed.insert(module) }
+            } catch { message[module] = error.localizedDescription }
         }
     }
 
