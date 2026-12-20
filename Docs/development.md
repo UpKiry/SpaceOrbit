@@ -12,12 +12,12 @@
 
 ## 预览交互验收
 
-在 Finder 选中 [Prism.off](../Tests/Manual/Mesh/Prism.off) 按空格。左下角应显示 X 2 × Y 1.5 × Z 4（原始单位）、8 个三角面和文件大小，下方为 SpaceOrbit。鼠标左拖旋转、右拖平移、滚轮缩放，检查触控板双指滚动和捏合仍按原方式工作。单击右下角立方体的可见面，双击恢复方向。切换左上角三种模式，回到实体时应恢复原材质，切换文件应回到实体模式。
+在 Finder 选中 [Prism.off](../Tests/Manual/Mesh/Prism.off) 按空格。左下角应显示 单位未知 · X 2 × Y 1.5 × Z 4、8 个三角面和文件大小，下方为 SpaceOrbit。鼠标左拖旋转、右拖平移、滚轮缩放，检查触控板双指滚动和捏合仍按原方式工作。单击右下角立方体的可见面，双击恢复方向。左上角默认只显示「本体」。点击打开菜单，应显示四种模式及原设计图标，依次为球体、硬边立方体、实心三角网格和空心三角网格，当前项有勾号。选「仅线框」后菜单应收起、按钮应显示「仅线框」，模型应保留视角并只显示线框。点击菜单外或按 Esc 可关闭菜单。回到「本体」应恢复原材质，切换文件应回到「本体」。已安装 glTF 模块时，可打开 [Showcase.glb](../Tests/Manual/glTF/Showcase.glb) 检查每个轴值后显示 m。
 
 <a id="new-format"></a>
 ## 新增格式与 Extensions 检查清单
 
-1. 核对 `Sources/Shared/Core/Catalog.swift`、设置页的扩展搜索与状态、文件后缀及别名。按需模块还需检查 ABI、依赖、安装、校验、卸载和缺失提示。
+1. 核对 `Sources/Shared/Core/Catalog.swift`、扩展管理页的搜索与状态、文件后缀及别名。按需模块还需检查 ABI、依赖、安装、校验、卸载和缺失提示。
 2. 同步主程序 UTType 和 SpatialPreview、SpatialThumbnail 的支持类型。按需格式由 `Scripts/configure-modules.py` 注入。检查 Xcode 目标、脚本编译范围及 `Tests/Scripts/check-extensions.py` 的预期类型。
 3. 补充正常、异常和手动样本，分别验证预览与缩略图。让普通 CI 和签名候选包都执行相关检查。
 4. 核对打包脚本、清单、同标签下载地址、签名归档、Actions 产物和 GitHub Release 附件。更新 README、发布说明和第三方许可说明。
@@ -79,17 +79,11 @@ bash Scripts/package-pointcloud.sh
 bash Scripts/package-gcode.sh
 ```
 
-如有多个开发身份，先设置 `SIGN_IDENTITY`。所有清单的团队和架构必须一致。用配套清单构建，缺项时记录原因。仅在用户明确要求时使用单模块构建。以下命令会替换并打开开发版。
+清单准备齐后，在 Finder 双击仓库根目录的 [Build-Local.command](../Build-Local.command)，也可在终端运行 `./Build-Local.command`。脚本优先使用上面打包生成的清单。对应文件不存在时，会查找 `.build/catalog-source/` 中的同名清单。缺少清单时会列出路径并停止。只有在明确需要单模块构建时，才直接给 `Scripts/build-local.sh` 传入指定清单。
 
-```sh
-CAD_CATALOG=.build/modules-cad/CAD.plist \
-THREEMF_CATALOG=.build/modules-3mf/3MF.plist \
-SCULTA_CATALOG=.build/modules-sculta/Sculta.plist \
-GLTF_CATALOG=.build/modules-gltf/glTF.plist \
-SCENE_CATALOG=.build/modules-scene/Scene.plist \
-POINTCLOUD_CATALOG=.build/modules-pointcloud/PointCloud.plist \
-GCODE_CATALOG=.build/modules-gcode/GCode.plist bash Scripts/build-local.sh
-```
+如有多个开发身份，在终端设置 `SIGN_IDENTITY` 后运行脚本。所有清单的团队和架构必须一致。
+
+需要清除开发版时，先退出 SpaceOrbit 并关闭 Finder 预览，然后双击 [Clean-Local.command](../Clean-Local.command)。它只把 `.build/Development/SpaceOrbit.app` 移到废纸篓，保留已安装的模块、清单、构建缓存和归档。
 
 构建后核对主程序与两个扩展的可选模块清单。以下检查假设七个可选模块均可用，Mesh 内置。
 

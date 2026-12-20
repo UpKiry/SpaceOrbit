@@ -55,7 +55,7 @@ import SceneKit
                 if purpose == .preview {
                     let info = scene.info!
                     let bytes = try Data(contentsOf: url).count
-                    precondition(info.triangles == count && info.bytes == bytes && !info.millimeters)
+                    precondition(info.triangles == count && info.bytes == bytes && info.lengthUnit == nil)
                     if name == "Prism.off" { precondition(info.dimensions == [2, 1.5, 4]) }
                 } else {
                     precondition(scene.info == nil)

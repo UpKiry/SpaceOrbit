@@ -1,6 +1,6 @@
 # SpaceOrbit 品牌与图标
 
-[主界面与 Quick Look 设计稿](SpaceOrbit-界面设计.fig) · [界面与交互说明](Interface.md)
+历史资料 · [主界面与 Quick Look 设计稿（过时）](SpaceOrbit-界面设计（过时）.fig) · [界面与交互说明（过时）](Interface.md)
 
 SpaceOrbit 使用点云球体和轨道作为图形标志，字标采用 Avenir Next Demi Bold。浅色与深色背景分别使用对应的 SVG。
 

@@ -119,13 +119,12 @@ private final class ModuleStore {
 }
 
 private enum WindowPage: String, CaseIterable, Identifiable {
-    case overview = "概览", extensions = "扩展管理", settings = "设置", about = "关于"
+    case overview = "概览", extensions = "扩展管理", about = "关于"
     var id: Self { self }
     var symbol: String {
         switch self {
         case .overview: "house"
         case .extensions: "square.grid.2x2"
-        case .settings: "gearshape"
         case .about: "info.circle"
         }
     }
@@ -165,7 +164,6 @@ private struct MainWindow: View {
                     switch selection ?? .overview {
                     case .overview: OverviewPage(active: store.active) { selection = .extensions }
                     case .extensions: ExtensionsView(store: store, query: $query)
-                    case .settings: SettingsPage()
                     case .about: AboutPage()
                     }
                 }
@@ -368,23 +366,6 @@ private struct GLTFSettingsView: View {
             }
         }
         .padding(24).frame(width: 360)
-    }
-}
-
-private struct SettingsPage: View {
-    @State private var showSteps = false
-    var body: some View {
-        Form {
-            if ModulePackage.current(.gltf) != nil {
-                Section("预览") { AutoplaySetting() }
-            }
-            Section("Finder 快速查看") {
-                DisclosureGroup("如何启用预览和缩略图", isExpanded: $showSteps) {
-                    Text("打开系统设置，搜索“快速查看”，检查 SpaceOrbit 的预览和缩略图扩展是否已启用。")
-                        .foregroundStyle(.secondary)
-                }
-            }
-        }
     }
 }
 

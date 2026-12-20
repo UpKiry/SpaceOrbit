@@ -137,7 +137,7 @@ enum GLTFChecks {
         let bytes = try Data(contentsOf: showcase).count
         let scene = try SpatialScene(url: showcase)
         let info = scene.info!
-        precondition(info.triangles == 84 && info.bytes == bytes && !info.millimeters, "Showcase info")
+        precondition(info.triangles == 84 && info.bytes == bytes && info.lengthUnit == .meters, "Showcase info")
         precondition(info.dimensions.count == 3
                      && zip(info.dimensions, [6.3, 4.85, 2.0]).allSatisfy { abs($0 - $1) < 1e-3 },
                      "Showcase dimensions \(info.dimensions)")

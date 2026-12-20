@@ -6,7 +6,12 @@ import SceneKit
 final class PreviewViewController: NSViewController, QLPreviewingController {
     private let cube = ViewCube()
     private let selection = DisplaySelection()
-    private lazy var mode = NSHostingView(rootView: DisplayModeBar(selection: selection))
+    private lazy var mode = NSHostingView(rootView: DisplayModeButton(selection: selection) { [weak self] in
+        guard let self else { return }
+        self.setModeMenuVisible(!self.selection.menuVisible)
+    })
+    private lazy var modeMenu = NSHostingView(rootView: DisplayModeMenu(selection: selection))
+    private var modeMenuMonitor: Any?
     private let info = NSTextField(labelWithString: "")
     private let layerSlider = NSSlider(value: 1, minValue: 1, maxValue: 1, target: nil, action: nil)
     private let layerLabel = NSTextField(labelWithString: "")
@@ -54,8 +59,12 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         cube.canvas = canvas
         cube.toolTip = "单击切换视角，双击恢复默认方向"
         selection.onSelect = { [weak self] index in
-            self?.display?.apply(index)
-            self?.canvas.needsDisplay = true
+            guard let self else { return }
+            self.setModeMenuVisible(false)
+            guard self.selection.index != index else { return }
+            self.selection.index = index
+            self.display?.apply(index)
+            self.canvas.needsDisplay = true
         }
         info.font = .monospacedDigitSystemFont(ofSize: 12, weight: .regular)
         info.maximumNumberOfLines = 2
@@ -80,7 +89,7 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         statusIcon.imageScaling = .scaleProportionallyUpOrDown
         statusIcon.contentTintColor = .secondaryLabelColor
         statusIcon.isHidden = true
-        for item in [resources, chooseResources, status, statusIcon, bar, brand, mode, info, cube, layerSlider, layerLabel, pointSlider, pointLabel] as [NSView] {
+        for item in [resources, chooseResources, status, statusIcon, bar, brand, mode, info, cube, layerSlider, layerLabel, pointSlider, pointLabel, modeMenu] as [NSView] {
             item.translatesAutoresizingMaskIntoConstraints = false
             container.addSubview(item)
         }
@@ -165,8 +174,12 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
             bar.centerXAnchor.constraint(equalTo: container.centerXAnchor),
             bar.topAnchor.constraint(equalTo: container.centerYAnchor, constant: 6),
             bar.widthAnchor.constraint(lessThanOrEqualTo: container.widthAnchor, multiplier: 0.7), width,
-            mode.widthAnchor.constraint(equalToConstant: 184),
-            mode.heightAnchor.constraint(equalToConstant: 44),
+            mode.widthAnchor.constraint(equalToConstant: 129),
+            mode.heightAnchor.constraint(equalToConstant: 36),
+            modeMenu.leadingAnchor.constraint(equalTo: mode.leadingAnchor),
+            modeMenu.topAnchor.constraint(equalTo: mode.bottomAnchor, constant: 7),
+            modeMenu.widthAnchor.constraint(equalToConstant: 170),
+            modeMenu.heightAnchor.constraint(equalToConstant: 142),
             mode.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 16),
             mode.topAnchor.constraint(equalTo: container.topAnchor, constant: 14),
             cube.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -12),
@@ -280,7 +293,35 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         setPlaying(module == .gltf ? OrbitPreferences.autoplay : true)
     }
 
+    private func setModeMenuVisible(_ visible: Bool) {
+        selection.menuVisible = visible
+        modeMenu.isHidden = !visible
+        if let modeMenuMonitor {
+            NSEvent.removeMonitor(modeMenuMonitor)
+            self.modeMenuMonitor = nil
+        }
+        guard visible else { return }
+        modeMenuMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .keyDown]) { [weak self] event in
+            guard let self else { return event }
+            if event.type == .keyDown {
+                guard event.keyCode == 53 else { return event } // Escape
+                self.setModeMenuVisible(false)
+                return nil
+            }
+            if let window = self.mode.window, event.window === window {
+                let location = event.locationInWindow
+                if self.mode.bounds.contains(self.mode.convert(location, from: nil))
+                    || self.modeMenu.bounds.contains(self.modeMenu.convert(location, from: nil)) {
+                    return event
+                }
+            }
+            self.setModeMenuVisible(false)
+            return event
+        }
+    }
+
     private func clearControls() {
+        setModeMenuVisible(false)
         if playing { setPlaying(false) }
         timer?.invalidate()
         timer = nil
@@ -312,6 +353,7 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
 
     override func viewDidDisappear() {
         super.viewDidDisappear()
+        setModeMenuVisible(false)
         if playing { setPlaying(false) }
         request = UUID()
         resourcePanel?.cancel(nil)
@@ -469,12 +511,11 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
                 var parts: [String] = []
                 for (axis, value) in zip(["X", "Y", "Z"], data.dimensions) {
                     let number = Double(value).formatted(format)
-                    parts.append("\(axis) \(number)")
+                    parts.append("\(axis) \(number)\(data.lengthUnit.map { " " + $0.rawValue } ?? "")")
                 }
-                let size = parts.joined(separator: " × ")
-                let unit = data.millimeters ? " mm" : "（原始单位）"
+                let size = (data.lengthUnit == nil ? "单位未知 · " : "") + parts.joined(separator: " × ")
                 let file = data.bytes.map { "  ·  " + ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file) } ?? ""
-                info.stringValue = size + unit + "\n" + data.triangles.formatted() + " 个三角面" + file
+                info.stringValue = size + "\n" + data.triangles.formatted() + " 个三角面" + file
                 info.isHidden = false
             }
             cube.isHidden = false
@@ -497,7 +538,7 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
                 if let data = model.info {
                     let extent = data.dimensions.map { Double($0).formatted(.number.precision(.fractionLength(0...3))) }
                     let file = data.bytes.map { "  ·  " + ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file) } ?? ""
-                    info.stringValue = "采样范围 " + extent.joined(separator: " × ") + "\n采样点数 " + count.formatted() + file
+                    info.stringValue = "采样范围（单位未知） " + extent.joined(separator: " × ") + "\n采样点数 " + count.formatted() + file
                 }
                 pointSlider.isHidden = pointElements.isEmpty
                 pointLabel.isHidden = pointElements.isEmpty
@@ -517,82 +558,143 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
     }
 }
 
-/// Segments use the same order as MeshDisplayController.apply.
+/// Menu entries use the same order as MeshDisplayController.apply.
 private final class DisplaySelection: ObservableObject {
+    static let modes = [
+        (title: "本体", asset: "Surface", symbol: "circle.lefthalf.filled"),
+        (title: "锐边", asset: "Edges", symbol: "cube"),
+        (title: "叠加线框", asset: "Overlay", symbol: "square.on.square"),
+        (title: "仅线框", asset: "Wireframe", symbol: "triangle")
+    ]
+
     @Published var index = 0
+    @Published var menuVisible = false
     var onSelect: ((Int) -> Void)?
 }
 
-private struct DisplayModeBar: View {
+private struct DisplayModeButton: View {
     @ObservedObject var selection: DisplaySelection
-    @Environment(\.colorScheme) private var scheme
-    @Namespace private var highlight
-
-    private static let modes = [
-        ("Surface", "模型本体", "circle.fill"),
-        ("Edges", "本体 + 锐利边缘", "cube"),
-        ("Overlay", "本体 + 线框", "hexagon.fill"),
-        ("Wireframe", "仅线框", "hexagon")
-    ]
+    let toggle: () -> Void
 
     var body: some View {
-        if #available(macOS 26, *) {
-            buttons.glassEffect(.regular, in: Capsule())
-        } else {
-            buttons.background(.regularMaterial, in: Capsule())
+        let current = DisplaySelection.modes[selection.index]
+        Button(action: toggle) {
+            HStack(spacing: 7) {
+                DisplayModeIcon(index: selection.index)
+                Text(current.title).fixedSize()
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
+            .font(.system(size: 13, weight: .semibold))
+            .padding(.horizontal, 10)
+            .frame(height: 36)
+            .contentShape(Rectangle())
+            .modifier(DisplayModeSurface())
         }
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .help("显示模式")
+        .accessibilityLabel("显示模式")
+        .accessibilityValue(selection.menuVisible ? "\(current.title)，已展开" : current.title)
     }
+}
 
-    private var buttons: some View {
-        HStack(spacing: 0) {
-            ForEach(Self.modes.indices, id: \.self) { index in
-                let selected = selection.index == index
+private struct DisplayModeMenu: View {
+    @ObservedObject var selection: DisplaySelection
+    @Environment(\.colorScheme) private var scheme
+    @State private var hovered: Int?
+
+    var body: some View {
+        VStack(spacing: 1) {
+            ForEach(DisplaySelection.modes.indices, id: \.self) { index in
+                let mode = DisplaySelection.modes[index]
+                let selected = index == selection.index
                 Button {
-                    guard !selected else { return }
-                    withAnimation(.snappy(duration: 0.24)) { selection.index = index }
                     selection.onSelect?(index)
                 } label: {
-                    Image(nsImage: image(index))
-                        .frame(width: 44, height: 36)
-                        .background {
-                            if selected {
-                                Capsule().fill(.primary.opacity(0.14))
-                                    .matchedGeometryEffect(id: "selection", in: highlight)
-                            }
+                    HStack(spacing: 7) {
+                        DisplayModeIcon(index: index)
+                        Text(mode.title)
+                        Spacer()
+                        if selected {
+                            Image(systemName: "checkmark")
+                                .foregroundStyle(scheme == .dark ? Color(red: 0.86, green: 0.75, blue: 0.98) : .purple)
+                                .accessibilityHidden(true)
                         }
-                        .contentShape(Capsule())
+                    }
+                    .font(.system(size: 13, weight: selected ? .semibold : .medium))
+                    .padding(.horizontal, 8)
+                    .frame(height: 32)
+                    .background {
+                        if selected {
+                            RoundedRectangle(cornerRadius: 8).fill(.purple.opacity(scheme == .dark ? 0.26 : 0.14))
+                        } else if hovered == index {
+                            RoundedRectangle(cornerRadius: 8).fill(.primary.opacity(0.10))
+                        }
+                    }
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(Self.modes[index].1)
-                .accessibilityLabel(Self.modes[index].1)
+                .onHover { hovering in
+                    if hovering { hovered = index }
+                    else if hovered == index { hovered = nil }
+                }
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
-        .padding(4)
+        .padding(5)
+        .modifier(DisplayModeSurface())
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("显示模式")
+        .accessibilityLabel("显示模式选项")
+    }
+}
+
+private struct DisplayModeIcon: View {
+    let index: Int
+    @Environment(\.colorScheme) private var scheme
+
+    private static let light = icons(dark: false)
+    private static let dark = icons(dark: true)
+
+    var body: some View {
+        let icons = scheme == .dark ? Self.dark : Self.light
+        let image = icons[index].map { Image(nsImage: $0).renderingMode(.original) }
+            ?? Image(systemName: DisplaySelection.modes[index].symbol)
+        image
+            .resizable()
+            .scaledToFit()
+            .frame(width: 18, height: 18)
+            .accessibilityHidden(true)
     }
 
-    private func image(_ index: Int) -> NSImage {
-        let (name, title, fallback) = Self.modes[index]
-        let dark = scheme == .dark
+    private static func icons(dark: Bool) -> [NSImage?] {
         let bundle = Bundle(for: PreviewViewController.self)
-        var icon: NSImage?
-        if let url = bundle.url(forResource: name, withExtension: "svg", subdirectory: "DisplayModes"),
-           var svg = try? String(contentsOf: url, encoding: .utf8) {
+        return DisplaySelection.modes.map { mode in
+            guard let url = bundle.url(forResource: mode.asset, withExtension: "svg", subdirectory: "DisplayModes"),
+                  var svg = try? String(contentsOf: url, encoding: .utf8) else { return nil }
             if dark {
                 svg = svg.replacingOccurrences(of: "#47277E", with: "#E4D8FF")
-                    .replacingOccurrences(of: "#6241AA", with: name == "Wireframe" ? "#C8ADFF" : "#7954C9")
+                    .replacingOccurrences(of: "#6241AA", with: mode.asset == "Wireframe" ? "#C8ADFF" : "#7954C9")
                     .replacingOccurrences(of: "#8966D5", with: "#BB9AFF")
             }
-            icon = NSImage(data: Data(svg.utf8))
+            return NSImage(data: Data(svg.utf8))
         }
-        if let icon {
-            icon.size = NSSize(width: 20 * icon.size.width / icon.size.height, height: 20)
-            icon.isTemplate = false
-            icon.accessibilityDescription = title
-        }
-        return icon ?? NSImage(systemSymbolName: fallback, accessibilityDescription: title) ?? NSImage()
+    }
+}
+
+private struct DisplayModeSurface: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 12)
+        let dark = scheme == .dark
+        let fill = dark ? Color(red: 0.14, green: 0.13, blue: 0.17) : Color(red: 0.98, green: 0.97, blue: 0.99)
+        content
+            .foregroundStyle(.primary)
+            .background(fill, in: shape)
+            .overlay { shape.strokeBorder(.primary.opacity(dark ? 0.17 : 0.14)).allowsHitTesting(false) }
     }
 }
 

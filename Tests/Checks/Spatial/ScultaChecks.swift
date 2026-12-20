@@ -19,7 +19,7 @@ enum ScultaChecks {
         for purpose in [SpatialScene.Purpose.preview, .thumbnail] {
             let scene = try SpatialScene(url: sample, purpose: purpose)
             if purpose == .preview {
-                precondition(scene.info?.millimeters == true && scene.info?.dimensions.first == 13)
+                precondition(scene.info?.lengthUnit == .millimeters && scene.info?.dimensions.first == 13)
                 precondition(scene.info?.triangles == 24)
             }
             let model = scene.scene.rootNode.childNodes[0]

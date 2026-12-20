@@ -123,7 +123,12 @@ struct ModelInfo {
     let dimensions: [CGFloat]
     let triangles: Int
     let bytes: Int?
-    let millimeters: Bool
+    enum LengthUnit: String {
+        case millimeters = "mm"
+        case meters = "m"
+    }
+
+    let lengthUnit: LengthUnit?
 
     init(model: SCNNode, url: URL) {
         // Capture source axes before the preview normalizes and rotates the model.
@@ -139,7 +144,14 @@ struct ModelInfo {
         }
         triangles = count
         bytes = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize
-        millimeters = ["3mf", "step", "stp", "igs", "iges", "sculta"].contains(url.pathExtension.lowercased())
+        switch url.pathExtension.lowercased() {
+        case "3mf", "step", "stp", "igs", "iges", "sculta", "gcode", "gco":
+            lengthUnit = .millimeters
+        case "gltf", "glb":
+            lengthUnit = .meters
+        default:
+            lengthUnit = nil
+        }
     }
 }
 

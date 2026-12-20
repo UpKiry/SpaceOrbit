@@ -38,7 +38,7 @@ git diff --cached --stat
 
 ## 不变的产品边界
 
-- 使用 Finder 原生 Quick Look。仅本地只读预览，不上传文件、自动下载模块、写回源文件或引入常驻服务。设置窗口使用系统 SwiftUI 控件。
+- 使用 Finder 原生 Quick Look。仅本地只读预览，不上传文件、自动下载模块、写回源文件或引入常驻服务。主程序使用系统 SwiftUI 控件。
 - 目录中的计划模块不代表可预览能力。只有可用解析器才能声明具体 UTType。预览与缩略图分别验收，不能假定出错后系统会改选其他提供者。
 - 开发版仅保留 `.build/Development/SpaceOrbit.app`。不要复制到 /Applications、运行临时包或提交构建产物。不要静默切换其他预览器、重置系统登记库、绕过安全检查或改动 iLoader 的证书和配对数据。
 - 遇到系统安全警告，停止启动并记录脱敏错误。不要反复重签试错。不要提交证书、账户信息、私钥、真实用户文件或本机用户目录路径。
@@ -53,7 +53,7 @@ git diff --cached --stat
 ## 格式与工具链
 
 - 保持 Xcode 26 兼容。新版本 Xcode 本地编译成功不能替代 Xcode 26 的 arm64 Release 检查。
-- 每次新增格式都要同步检查并更新 Extensions 全流程，包括设置页、主程序 UTType、预览和缩略图两个扩展、模块安装与卸载、自动测试、Actions 候选包与发布附件。按[新增格式清单](Docs/development.md#new-format)核对，并记录不适用的环节。
+- 每次新增格式都要同步检查并更新 Extensions 全流程，包括扩展管理页、主程序 UTType、预览和缩略图两个扩展、模块安装与卸载、自动测试、Actions 候选包与发布附件。按[新增格式清单](Docs/development.md#new-format)核对，并记录不适用的环节。
 
 ## 按改动选择检查
 

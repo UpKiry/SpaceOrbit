@@ -2,7 +2,7 @@
 
 [当前能力](../README.md) · [新增格式清单](development.md#new-format)
 
-Mesh 已内置，CAD、3MF、Sculta、glTF、Scene、G-code 和 Point Cloud 已接入按需模块。设置页中的计划模块不能声明可预览的文件类型。以下为后续评估方向，具体限制见首页和各模块文档。
+Mesh 已内置，CAD、3MF、Sculta、glTF、Scene、G-code 和 Point Cloud 已接入按需模块。扩展管理页中的计划模块不能声明可预览的文件类型。以下为后续评估方向，具体限制见首页和各模块文档。
 
 ## 格式与验收
 

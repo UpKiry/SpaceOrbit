@@ -8,7 +8,7 @@ SpaceOrbit 将系统入口与模型处理分开。一个应用包携带两个原
 
 ## 从哪里改
 
-`Sources/App/` 是设置应用，`Sources/QuickLook/` 下分别放预览和缩略图入口。`Sources/Shared/` 放共享的格式目录和场景代码。`Modules/` 放独立构建的 CAD、3MF、glTF、Scene、Point Cloud 与 G-code 源码，Sculta 引擎由脚本准备和打包。`Tests/` 的结构和检查入口见[测试与验收](../Tests/README.md)。
+`Sources/App/` 是主程序，包含概览、扩展管理和关于，`Sources/QuickLook/` 下分别放预览和缩略图入口。`Sources/Shared/` 放共享的格式目录和场景代码。`Modules/` 放独立构建的 CAD、3MF、glTF、Scene、Point Cloud 与 G-code 源码，Sculta 引擎由脚本准备和打包。`Tests/` 的结构和检查入口见[测试与验收](../Tests/README.md)。
 
 | 组件 | 职责 | 主要文件 |
 | --- | --- | --- |
