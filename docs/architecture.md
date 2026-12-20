@@ -79,7 +79,7 @@ STEP 颜色经 XCAF（`STEPCAFControl_Reader` 与 `XCAFDoc_ColorTool`）按标�
 | 抗锯齿 | 2× MSAA | 2× MSAA |
 | 屏幕空间环境遮蔽 | 开启，保留细节阴影 | 关闭 |
 
-`preferredFramesPerSecond = 0` 让 SceneKit 跟随显示节奏。初版默认已有此行为。减少单帧工作量来自抗锯齿、缩略图阴影和索引处理的变化。保留导入的材质，缺失时使用暖白哑光。预览以透明 SCNView 和原生控件叠放在普通 NSView 内，由 Quick Look 管理背景、窗口和标题栏。视觉方向见[预览概念图](concepts/preview.png)和[设置概念图](concepts/settings.png)，以系统实际背景与原生控件为准。
+`preferredFramesPerSecond = 0` 让 SceneKit 跟随显示节奏。初版默认已有此行为。减少单帧工作量来自抗锯齿、缩略图阴影和索引处理的变化。保留导入的材质，缺失时使用暖白哑光。预览以透明 SCNView 和原生控件叠放在普通 NSView 内，由 Quick Look 管理背景、窗口和标题栏。视觉方向以系统实际背景与原生控件为准。
 
 ## Sculta 参数化模型
 
