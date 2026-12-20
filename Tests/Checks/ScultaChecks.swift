@@ -18,6 +18,10 @@ enum ScultaChecks {
         try source.write(to: sample)
         for purpose in [SpatialScene.Purpose.preview, .thumbnail] {
             let scene = try SpatialScene(url: sample, purpose: purpose)
+            if purpose == .preview {
+                precondition(scene.info?.millimeters == true && scene.info?.dimensions.first == 13)
+                precondition(scene.info?.triangles == 24)
+            }
             let model = scene.scene.rootNode.childNodes[0]
             precondition(abs(model.eulerAngles.x + .pi / 2) < 0.001)
             precondition(model.childNodes[0].geometry?.elements.first?.primitiveCount == 24)

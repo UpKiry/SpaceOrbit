@@ -104,7 +104,33 @@ enum LoadingStage: Int, Sendable {
 
 typealias LoadingReport = @Sendable (LoadingStage) -> Void
 
+struct ModelInfo {
+    let dimensions: [CGFloat]
+    let triangles: Int
+    let bytes: Int?
+    let millimeters: Bool
+
+    init(model: SCNNode, url: URL) {
+        // Capture source axes before the preview normalizes and rotates the model.
+        let (low, high) = model.boundingBox
+        dimensions = [high.x - low.x, high.y - low.y, high.z - low.z]
+        var count = 0
+        model.enumerateChildNodes { node, _ in
+            for element in node.geometry?.elements ?? [] {
+                if element.primitiveType == .triangles || element.primitiveType == .triangleStrip {
+                    count += element.primitiveCount
+                }
+            }
+        }
+        triangles = count
+        bytes = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize
+        millimeters = ["3mf", "step", "stp", "igs", "iges", "sculta"].contains(url.pathExtension.lowercased())
+    }
+}
+
 struct SpatialScene {
+    let info: ModelInfo?
+    let content: SCNNode
     let scene = SCNScene()
     let camera = SCNNode()
 
@@ -125,6 +151,8 @@ struct SpatialScene {
         let model = try decoder.geometry(at: url)
         try Task.checkCancellation()
         report(.framing)
+        content = model
+        info = purpose == .preview ? ModelInfo(model: model, url: url) : nil
         let (center, rawRadius) = model.boundingSphere
         let radius = CGFloat(rawRadius)
         guard radius.isFinite, radius > 0, (1 / radius).isFinite,

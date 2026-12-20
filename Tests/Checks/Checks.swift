@@ -28,6 +28,14 @@ import SceneKit
                 let nodes = scene.scene.rootNode.childNodes[0].childNodes
                 let faces = nodes.flatMap { $0.geometry?.elements ?? [] }.reduce(0) { $0 + $1.primitiveCount }
                 precondition(faces == count, name)
+                if purpose == .preview {
+                    let info = scene.info!
+                    let bytes = try Data(contentsOf: url).count
+                    precondition(info.triangles == count && info.bytes == bytes && !info.millimeters)
+                    if name == "Prism.off" { precondition(info.dimensions == [2, 1.5, 4]) }
+                } else {
+                    precondition(scene.info == nil)
+                }
             }
             print("OK", name)
         }
@@ -47,6 +55,7 @@ import SceneKit
                 let node = model.scene.rootNode.childNodes[0]
                 precondition(node.childNodes[0].geometry!.sources(for: .vertex)[0].vectorCount == 3)
                 if name == "binary.stl" {
+                    precondition(model.info?.dimensions == [1, 1, 0])
                     let faces = node.childNodes[0].geometry!.elements[0]
                     precondition(faces.primitiveCount == 1 && faces.primitiveType == .triangles)
                     precondition(model.camera.camera!.screenSpaceAmbientOcclusionIntensity > 0)
