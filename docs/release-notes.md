@@ -1,16 +1,14 @@
-## SpaceOrbit 0.1.0 Alpha 3
+## SpaceOrbit 0.1.0 Alpha 4
 
-- 在 Finder 按空格即可查看模型尺寸、三角面数和文件大小。单击右下角立方体切换视角，双击恢复初始方向。
-- 左上角菜单可切换实体、线框和叠加边线。鼠标左键旋转、右键平移、滚轮缩放，触控板沿用系统手势。
-- 设置页支持按模块名或后缀搜索。下载时显示百分比，预览加载时显示处理阶段。
-- 修复 3MF 跨单位组件定位、颜色继承和耗材映射，减少网格复制与无颜色模型的内存占用。
-- 新增 Sculta 按需模块，支持自包含的 Sculta-Pipe 模型，同一扩展进程可复用小型网格。
+- 新增 glTF 模块，支持在 Finder 查看 GLB 和 glTF 模型的预览与缩略图。
+- 预览支持 PBR 材质、贴图、蒙皮及形变，循环播放首个动画片段。暂不支持 Draco、meshopt 和 BasisU 压缩。
+- 打开引用外部文件的模型时，可只读授权模型所在目录。在预览左下角查看已加载的文件或撤销该目录授权。缩略图不共享授权。
 
 ## 安装与模块
 
 Apple Silicon 开发预览版，目标系统为 macOS 14 及以上。使用 Apple Development 签名，未经 Developer ID 签名及 Apple 公证。遇到恶意软件、损坏或证书异常警告，请停止启动并反馈提示原文。
 
-下载并解压本页的 arm64 ZIP。主程序内置 Mesh，CAD、3MF 和 Sculta 可在应用内按需安装。请使用同一版本的应用和模块。
+下载并解压本页的 arm64 ZIP。主程序内置 Mesh，CAD、3MF、Sculta 和 glTF 可在应用内按需安装。请使用同一版本的应用和模块。
 
 Sculta 模块使用 wrong-nebula 的 [sculta-3d 0.4.6](https://github.com/wrong-nebula/sculta/tree/c2d1aa94b5be42c4445678d0114efd30eaaed51a) 原版 WASM，许可为 GPL-3.0-or-later。[下载对应源码、构建文件和许可全文](https://codeload.github.com/wrong-nebula/sculta/tar.gz/c2d1aa94b5be42c4445678d0114efd30eaaed51a)。使用预览无需另行安装源码。
 

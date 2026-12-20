@@ -10,7 +10,7 @@ enum ScultaChecks {
         try package.install(Data(contentsOf: folder.appendingPathComponent("download/Sculta.orbit")), at: target)
         try package.verify(target)
         let engine = try Data(contentsOf: target.appendingPathComponent("sculta.wasm"))
-        let source = try Data(contentsOf: URL(fileURLWithPath: "Tests/Manual/Parts.sculta"))
+        let source = try Data(contentsOf: URL(fileURLWithPath: "Tests/Manual/Sculta/Parts.sculta"))
         let mesh = try ScultaDecoder.decode(source, engine: engine)
         precondition(mesh.positions.count == 72 && !mesh.hasColors)
         precondition(mesh.positions.map(\.x).max() == 11 && mesh.positions.map(\.x).min() == -2)

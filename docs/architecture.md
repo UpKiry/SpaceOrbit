@@ -15,6 +15,7 @@ SpaceOrbit 将系统入口与模型处理分开。一个应用包携带两个原
 | Spatial | 路由到 Mesh、CAD 或 3MF、导入几何、构建 SceneKit 场景 | [Spatial.swift](../Spatial/Spatial.swift) |
 | Triangles | STL、OFF 和 OBJ、PLY 的备用几何解析 | [Mesh.swift](../Spatial/Mesh.swift) |
 | ThreeMF | 3MF ZIP/OPC 容器、组件与变换、颜色和切片工程 | [ThreeMF.swift](../Spatial/ThreeMF.swift) |
+| glTF | 可选 glTF 模块：读取 `.gltf` 与 `.glb`，构建层级、材质、蒙皮、形变、灯光与动画 | [Reader.swift](../GLTF/Reader.swift)、[Scene.swift](../GLTF/Scene.swift)、[Bridge.swift](../GLTF/Bridge.swift) |
 
 ## 一次 STL 预览
 
@@ -28,7 +29,7 @@ OBJ 和 PLY 优先走 Model I/O。当系统声明可导入但未得到网格时�
 
 ## 可选模块：3MF
 
-[ThreeMFDecoder](../Spatial/ThreeMF.swift) 是可选的 3MF 加载器；解析器和 [C 桥接](../ThreeMF/Bridge.swift) 位于 [ThreeMF/](../ThreeMF)，由 [build-threemf.py](../Scripts/build-threemf.py) 编译为独立 `libOrbitThreeMF.dylib`，不进入扩展可执行文件。构建时设置 `THREEMF_CATALOG` 才在签名前给两个入口加入 `org.3mf.3mf`、给宿主添加同名导入声明；默认 plist 与 Xcode 构建只声明 Mesh。`orbit_threemf_v1` 按 4096 个三角面一批回传位置和 sRGB RGBA 字节（A=0 表示未着色）；加载器复用 `Triangles` 与 Mesh 的场景构建路径，模块异常状态映射到现有 `MeshError`。加载器先核验共享模块目录的文件集合与摘要，再 `dlopen` 并缓存入口；已映射的代码随进程结束释放。
+[ThreeMFDecoder](../Spatial/ThreeMF.swift) 是可选的 3MF 加载器；解析器和 [C 桥接](../ThreeMF/Bridge.swift) 位于 [ThreeMF/](../ThreeMF)，由 [build-threemf.py](../Scripts/build-threemf.py) 编译为独立 `libOrbitThreeMF.dylib`，不进入扩展可执行文件。构建时设置 `THREEMF_CATALOG` 才在签名前给预览和缩略图加入 `org.3mf.3mf` 和 `com.bambulab.3mf`，宿主只导入 `org.3mf.3mf`；默认 plist 与 Xcode 构建只声明 Mesh。`orbit_threemf_v1` 按 4096 个三角面一批回传位置和 sRGB RGBA 字节（A=0 表示未着色）；加载器复用 `Triangles` 与 Mesh 的场景构建路径，模块异常状态映射到现有 `MeshError`。加载器先核验共享模块目录的文件集合与摘要，再 `dlopen` 并缓存入口；已映射的代码随进程结束释放。
 
 解析器自读 ZIP/OPC 容器：限制中央目录、条目数、单条解压（128 MiB）与总解压（256 MiB）预算，拒绝路径穿越和重复名称，用 `_rels/.rels` 定位根模型。
 
@@ -52,6 +53,20 @@ STEP 颜色经 XCAF（`STEPCAFControl_Reader` 与 `XCAFDoc_ColorTool`）按标�
 有颜色的几何由 `Triangles` 存 sRGB 顶点色；`Triangles.node()` 在 `hasColors` 时把颜色转线性并添加 `.color` 语义源，材质 diffuse 调白。无颜色模型仍沿用原来的单一哑光材质，不分配顶点色数组，也不创建颜色源。首个着色面出现时，为之前的面补齐暖白色。3MF 桥接层对全无色网格发送 A=0，接收方忽略 RGB。两种来源（3MF 与 CAD）共用这条路径。
 
 输入限制 64 MiB，输出限制 100 万个有效三角面。可在读取、转换、三角化各阶段之间及输出批次间取消。单次原生调用期间无法及时中断，输出限制也无法约束内核峰值内存。复杂装配可能只显示部分几何。
+
+## 可选模块：glTF
+
+`Module.resolve` 把 `gltf` 与 `glb` 后缀映射到 `Module.gltf`，`SpatialScene` 选择 [GLTFDecoder](../Spatial/GLTF.swift)。加载器校验后缀与文件大小（常规文件、不超过 64 MiB），把整个文件读入内存，再把字节与模型完整路径交给模块入口 `orbit_gltf_v2`，由宿主接管返回的 `SCNNode`。状态码 2、3、5 分别映射到取消、`MeshError.oversized` 和 `MeshError.unsupportedExtension`（「此模型使用了当前不支持的扩展。」）。
+
+模块 ABI 为 1，库名 `libOrbitGLTF.dylib`，加载方式与 CAD、3MF 相同：先核验共享模块目录的文件集合与摘要，再 `dlopen` 并缓存入口，已映射的代码随进程结束释放。[build-gltf.py](../Scripts/build-gltf.py) 把 [GLTF/](../GLTF) 下的源码与 [Mesh.swift](../Spatial/Mesh.swift) 编译为独立动态库并限制最低系统版本为 macOS 14.0；[package-gltf.py](../Scripts/package-gltf.py) 与 [package-gltf.sh](../Scripts/package-gltf.sh) 生成 `.build/modules-gltf/glTF.plist` 与 `download/glTF.orbit`。设置 `GLTF_CATALOG` 后，[configure-modules.py](../Scripts/configure-modules.py) 为两个扩展加入 `org.khronos.gltf` 与 `org.khronos.glb`，并给主程序添加同名导入声明；默认 plist 与 Xcode 构建只声明 Mesh。未安装模块时预览显示安装提示，缩略图返回错误。
+
+[Reader.swift](../GLTF/Reader.swift) 读取 JSON 与 GLB 容器、缓冲区、bufferView 与访问器（含稀疏、归一化整数、byteStride 与量化）。[Scene.swift](../GLTF/Scene.swift) 构建节点层级（TRS 与矩阵）、全部图元模式（点、线、线带、线环、三角、三角带、三角扇）、PBR 金属粗糙度材质与基础色、金属粗糙度、法线、遮蔽、自发光贴图及系数、alphaMode（OPAQUE、MASK、BLEND）与 alphaCutoff、双面、纹理（bufferView、data URI、同目录相对文件，采样器包裹与过滤）、动画（平移、旋转、缩放、形变权重；LINEAR、STEP、CUBICSPLINE）、蒙皮（`JOINTS_0`、`WEIGHTS_0` 与逆绑定矩阵，缺省时按关节当前变换计算）、最多 16 个形变目标、相机节点和 KHR_lights_punctual 灯光（方向光强度乘 400，点光按 4π 流明，聚光按锥角换算）。
+
+支持的扩展：`KHR_texture_transform`、`KHR_materials_emissive_strength`、`KHR_materials_unlit`、`KHR_mesh_quantization`、`KHR_lights_punctual`、`EXT_texture_webp`、`KHR_materials_pbrSpecularGlossiness`（近似换算）、`KHR_materials_ior`、`KHR_materials_clearcoat`。`KHR_materials_specular`、`KHR_materials_transmission`、`KHR_materials_volume`、`KHR_materials_sheen`、`KHR_materials_anisotropy`、`KHR_materials_iridescence`、`KHR_materials_variants` 与 `KHR_xmp_jsonlite` 被接受但不改变画面。文件把其他扩展列为必需扩展，或图元带 Draco、meshopt 扩展时（例如 `KHR_draco_mesh_compression`、`EXT_meshopt_compression`、`KHR_texture_basisu`）返回不支持的扩展。
+
+渲染约定：glTF 为 Y 轴向上，不做旋转；金属材质需要环境反射，场景使用内置的渐变环境贴图；文件自带灯光时不再添加默认方向光；预览只循环第一个动画片段。各通道共用从零到最晚关键帧的时间轴，通道范围外保持首尾值。缩略图不播放动画。初始形变权重按节点、网格、全零的顺序取值。节点数组只转换一次。外部资源直接按路径只读打开，不要求读取父目录。缓冲文件或贴图访问被拒时，交互预览通过状态码 6 提示选择模型所在目录。仅预览扩展尝试保存只读安全作用域书签，按目录路径摘要索引，解析时校验目录并在加载结束后释放访问。缩略图不弹窗、不共享书签。glTF 模块在文件读取成功后记录相对路径，预览根节点通过可选的 ResourceListing 协议返回去重排序后的列表。旧 ABI 2 模块仍可加载，但不提供列表。预览菜单按当前目录删除书签并重新加载，系统已允许的直接读取仍可用。读取时拒绝父目录、绝对路径和路径中的符号链接，按同一文件描述符检查大小并限量读取。
+
+限制：单文件 64 MiB；每个缓冲区 64 MiB、合计 128 MiB；外部文件只允许模型同目录下的相对路径，拒绝绝对路径、URL 与上级目录；单张图片数据 16 MiB、边长不超过 8192、解码后像素合计不超过 64 MiB，超出时报资源限制；顶点与索引各不超过 300 万，三角面不超过 100 万；节点深度 256；旋转与 CUBICSPLINE 通道重采样后每条不超过 4096 个关键帧，所有通道合计不超过 20 万。已知限制：只用一个 UV 集和一个关节权重集，切线属性忽略（由 SceneKit 自行推导），点图元按渲染器默认点大小绘制，相机节点保留在层级中但预览使用默认视角，材质变体不可切换。
 
 ## 渲染取舍
 

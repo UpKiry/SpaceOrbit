@@ -4,7 +4,7 @@
 
 ## 允许上传的文件
 
-草稿、预发布和正式版统一执行。每个标签只上传一个 `SpaceOrbit-<tag>-arm64.zip` 和本版官方扩展。当前扩展为 `CAD.orbit`、`3MF.orbit`、`Sculta.orbit`。Mesh 已内置。
+草稿、预发布和正式版统一执行。每个标签只上传一个 `SpaceOrbit-<tag>-arm64.zip` 和本版官方扩展。当前扩展为 `CAD.orbit`、`3MF.orbit`、`Sculta.orbit`、`glTF.orbit`。Mesh 已内置。
 
 - 禁止整目录上传。源码归档、单独的许可文件、摘要、清单、COMMIT 和调试产物均不得作为附件。GitHub 自动显示的两项 Source code 不计入上传清单。
 - 更新正文中的版本、安装说明、第三方许可与固定版本源码链接。Sculta 的源码链接应与 `Scripts/prepare-sculta.sh --source` 校验的 gitHead 和摘要一致。该归档仅用于校验。
@@ -14,7 +14,7 @@
 
 项目以 Xcode 26 为兼容基线。两个工作流在 macOS 作业中通过 `Scripts/select-xcode26.sh` 选择运行器上最新的稳定版 Xcode 26，缺少时明确报错。使用更高版本开发时，避免依赖新编译器的类型推断或专有 API。工具链版本与 macOS 14 部署目标分别维护。
 
-- **macOS CI**：PR 和主分支提交运行两个独立检查：Apple Silicon Release 编译（校验 App 内含两个 arm64 Quick Look 扩展），以及自建固定版本 OCCT 后运行 Mesh、CAD、3MF 解析检查，再串行执行 Sculta 专项测试和扩展声明检查。可在 Actions 页面手动重跑。构建作业上传 `SpaceOrbit-arm64-unsigned`，包含 ZIP、摘要和源码提交；它是编译验证用的未签名产物，不用于 Finder 验收或公开分发。
+- **macOS CI**：PR 和主分支提交运行两个独立检查：Apple Silicon Release 编译（校验 App 内含两个 arm64 Quick Look 扩展），以及自建固定版本 OCCT 后运行 Mesh、CAD、3MF、glTF 解析检查，再串行执行 Sculta 专项测试和扩展声明检查。可在 Actions 页面手动重跑。构建作业上传 `SpaceOrbit-arm64-unsigned`，包含 ZIP、摘要和源码提交；它是编译验证用的未签名产物，不用于 Finder 验收或公开分发。
 - **OCCT 缓存**：两个工作流共用 `.build/occt/install` 的精确匹配缓存。键包含 runner 架构、Xcode/SDK 和构建工具版本、固定源码校验和所在的构建脚本，以及缓存步骤本身；未命中才编译。PR 和 `main` 各受 GitHub 缓存分支隔离，PR 的结果不会被主分支的签名打包采用。
 - **Package signed release candidate**：只在主分支手动运行。先在仓库设置建立 `release-signing` 环境，限制到 `main`，按仓库支持情况加审批；将有效 Apple Development 身份的 PKCS#12（包含私钥及所需证书链）以 Base64 保存到环境 Secret `SPACEORBIT_SIGNING_P12_BASE64`，密码放在 `SPACEORBIT_SIGNING_P12_PASSWORD`。不要把它们提交到 Git 或发到聊天。没有签名身份时只使用普通 CI。
 
@@ -28,7 +28,7 @@
 | `prerelease` | 直接公开预发布版，不设为 Latest。仅在确认可以公开时选择，不等待额外人工确认 |
 | `artifact` | 仅保留 Actions 候选包，适合测试签名。不会创建标签或 Release |
 
-签名作业复跑解析检查，签名主程序及两个原生模块，使用相同团队标识打包 Sculta WASM，并核对归档内三个目标的模块清单、下载地址及附件摘要。所有模式均保留 Actions 产物 14 天。独立的 Ubuntu 作业仅在创建 Release 时获得 `contents: write`，不接触签名环境。它核对同次运行的 `COMMIT` 与触发提交、附件白名单及文件大小、远端标签和已有 Release（含草稿），使用触发提交作为标签目标。更新 OCCT 时同步核对[发布正文与许可](release-notes.md)中的源码地址、摘要和构建说明。
+签名作业复跑解析检查，签名主程序及三个原生模块，使用相同团队标识打包 Sculta WASM，并核对归档内三个目标的模块清单、下载地址及附件摘要。所有模式均保留 Actions 产物 14 天。独立的 Ubuntu 作业仅在创建 Release 时获得 `contents: write`，不接触签名环境。它核对同次运行的 `COMMIT` 与触发提交、附件白名单及文件大小、远端标签和已有 Release（含草稿），使用触发提交作为标签目标。更新 OCCT 时同步核对[发布正文与许可](release-notes.md)中的源码地址、摘要和构建说明。
 
 若创建失败，先查看 Release 草稿、标签及作业日志。权限错误时检查仓库 Actions 写权限和标签规则。上传中断可能留下不完整草稿，核对同次产物后补齐缺失附件。不要覆盖已发布文件或移动旧标签。
 

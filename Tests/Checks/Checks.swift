@@ -4,7 +4,7 @@ import SceneKit
 @main struct Checks {
     static func cadSample(_ name: String) -> URL {
         let manual = ["Box.igs", "Box.brep", "ColoredAssembly.step"]
-        let folder = manual.contains(name) ? "Manual" : "Fixtures/CAD"
+        let folder = manual.contains(name) ? "Manual/CAD" : "Fixtures/CAD"
         return URL(fileURLWithPath: "Tests/\(folder)/\(name)")
     }
 
@@ -20,9 +20,13 @@ import SceneKit
             try ColorPipelineChecks.run(in: directory)
             return try ThreeMFChecks.run(in: directory)
         }
+        if CommandLine.arguments.dropFirst().elementsEqual(["--gltf"]) {
+            try checkPackage(in: directory)
+            return try GLTFChecks.run(in: directory)
+        }
         try checkPackage(in: directory)
         for (name, count) in [("Ring.stl", 768), ("Pyramid.obj", 6), ("Diamond.ply", 8), ("Prism.off", 8)] {
-            let url = URL(fileURLWithPath: "Tests/Manual/" + name)
+            let url = URL(fileURLWithPath: "Tests/Manual/Mesh/" + name)
             for purpose in [SpatialScene.Purpose.preview, .thumbnail] {
                 let scene = try SpatialScene(url: url, purpose: purpose)
                 let nodes = scene.scene.rootNode.childNodes[0].childNodes
@@ -95,6 +99,7 @@ import SceneKit
         try ColorPipelineChecks.run(in: directory)
         try CADColorChecks.run(in: directory)
         try ThreeMFChecks.run(in: directory)
+        try GLTFChecks.run(in: directory)
         print("OK invalid inputs and catalog")
     }
 }

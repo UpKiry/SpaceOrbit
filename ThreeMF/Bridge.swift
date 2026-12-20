@@ -50,6 +50,7 @@ public func orbitThreeMF(_ data: UnsafeRawPointer?, _ size: Int, _ context: Unsa
         case .malformed: return 1
         case .oversized: return 3
         case .unsupported: return 4
+        case .unsupportedExtension: return 4
         }
     } catch is CancellationError {
         return 2

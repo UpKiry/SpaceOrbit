@@ -8,7 +8,7 @@
 
 ## 预览交互验收
 
-在 Finder 选中 [Prism.off](../Tests/Manual/Prism.off) 按空格。左下角应显示 X 2 × Y 1.5 × Z 4（原始单位）、8 个三角面和文件大小，下方为 SpaceOrbit。鼠标左拖旋转、右拖平移、滚轮缩放，检查触控板双指滚动和捏合仍按原方式工作。单击右下角立方体的可见面，双击恢复方向。切换左上角三种模式，回到实体时应恢复原材质，切换文件应回到实体模式。
+在 Finder 选中 [Prism.off](../Tests/Manual/Mesh/Prism.off) 按空格。左下角应显示 X 2 × Y 1.5 × Z 4（原始单位）、8 个三角面和文件大小，下方为 SpaceOrbit。鼠标左拖旋转、右拖平移、滚轮缩放，检查触控板双指滚动和捏合仍按原方式工作。单击右下角立方体的可见面，双击恢复方向。切换左上角三种模式，回到实体时应恢复原材质，切换文件应回到实体模式。
 
 <a id="new-format"></a>
 ## 新增格式与 Extensions 检查清单
@@ -22,20 +22,20 @@
 ## 用户手动验收
 
 1. 使用本次指定的开发版或[当前预发布版](../README.md)，只保留一个开发副本。遇到安全警告停止启动，反馈提示原文。
-2. 在「扩展」搜索目标格式，下载并确认模块移到「已安装」。内置 Mesh 跳过此步。退出主程序后打开 [Tests/Manual](../Tests/Manual)。
+2. 在「扩展」搜索目标格式，下载并确认模块移到「已安装」。内置 Mesh 跳过此步。退出主程序后打开 [Tests/Manual](../Tests/Manual)，进入对应模块的子目录。
 3. 选中对应样本，按空格检查预览，在 Finder 图标视图单独检查缩略图。Sculta 使用 `Parts.sculta`。仅在验证卸载时移除模块，确认预览提示并检查缩略图，再按需恢复。
 
 ### 本地服务下的 3MF 与 CAD 颜色验收
 
 3MF 和 CAD 都是按需模块。先按[独立模块验证](#cad)生成清单并构建（同时设置 `CAD_CATALOG` 与 `THREEMF_CATALOG`），再启动两个本地下载服务。主程序「扩展」页应同时列出 CAD 与 3MF，可分别下载和卸载。
 
-1. 3MF 下载与卸载：在「扩展」点 3MF 的「下载」，等它显示「已安装」并出现「卸载」；按 ⌘Q 退出主程序。在 Finder 选中 [ThreeMFMultiPlate.3mf](../Tests/Manual/ThreeMFMultiPlate.3mf) 按空格：四个方块分两盘，第一盘在左（红、蓝），第二盘在右（绿、红），两盘相隔较远。拖动旋转核对位置；按 ⌘1 用新命名副本检查缩略图。再回主程序点 3MF 的「卸载」，确认按钮变回「下载」；用新命名 3MF 样本按空格应显示「请在 SpaceOrbit 中安装 3MF 模块。」，缩略图不应出图。重新「下载」后恢复。
-2. 颜色与布局：选中 [ThreeMFColors.3mf](../Tests/Fixtures/3MF/ThreeMFColors.3mf)：方形的对角两半分别为绿色和黄色。选中 [ThreeMFPaint.3mf](../Tests/Fixtures/3MF/ThreeMFPaint.3mf)：一排四个三角依次为绿、红、绿、蓝。已安装 CAD 后，选中 [ColoredAssembly.step](../Tests/Manual/ColoredAssembly.step)：四个箱体中红色与蓝色是同一原型的两个实例，位置沿 X 相隔 20；另有绿色零件和默认米白零件。[FaceColor.step](../Tests/Fixtures/CAD/FaceColor.step) 的顶面红色、−X 面蓝色、其余绿色。
+1. 3MF 下载与卸载：在「扩展」点 3MF 的「下载」，等它显示「已安装」并出现「卸载」；按 ⌘Q 退出主程序。在 Finder 选中 [ThreeMFMultiPlate.3mf](../Tests/Manual/3MF/ThreeMFMultiPlate.3mf) 按空格：四个方块分两盘，第一盘在左（红、蓝），第二盘在右（绿、红），两盘相隔较远。拖动旋转核对位置；按 ⌘1 用新命名副本检查缩略图。再回主程序点 3MF 的「卸载」，确认按钮变回「下载」；用新命名 3MF 样本按空格应显示「请在 SpaceOrbit 中安装 3MF 模块。」，缩略图不应出图。重新「下载」后恢复。
+2. 颜色与布局：选中 [ThreeMFColors.3mf](../Tests/Fixtures/3MF/ThreeMFColors.3mf)：方形的对角两半分别为绿色和黄色。选中 [ThreeMFPaint.3mf](../Tests/Fixtures/3MF/ThreeMFPaint.3mf)：一排四个三角依次为绿、红、绿、蓝。已安装 CAD 后，选中 [ColoredAssembly.step](../Tests/Manual/CAD/ColoredAssembly.step)：四个箱体中红色与蓝色是同一原型的两个实例，位置沿 X 相隔 20；另有绿色零件和默认米白零件。[FaceColor.step](../Tests/Fixtures/CAD/FaceColor.step) 的顶面红色、−X 面蓝色、其余绿色。
 3. 正常时回复「通过」；异常时说明步骤、文件、实际现象。验收完成后，在服务终端按 Control-C 停止两个下载服务。
 
 ## 1. 不启动应用的检查
 
-先按 [README](../README.md) 准备依赖。[build-occt.sh](../Scripts/build-occt.sh) 用固定校验和的 OCCT 7.9.3 源码按 macOS 14.0 自建精简库，关闭 OpenGL 可视化与 Draw 模块，不启用 TBB 和 FreeType，默认安装到 `.build/occt/install`；已有兼容产物可用 `OCCT_PREFIX` 指定。[build-cad.py](../Scripts/build-cad.py) 编译原生桥接库，将依赖复制到输出目录，改为相对路径并重新签名，并拒绝最低系统版本高于 14.0 的动态库。[build-threemf.py](../Scripts/build-threemf.py) 把 3MF 解析器和 C 桥接编译为 `libOrbitThreeMF.dylib`，同样限制 macOS 14.0 并用同一签名身份。检查用临时签名，开发包用同一开发身份。默认 plist 和默认脚本构建只含 Mesh；只有设置 `CAD_CATALOG` / `THREEMF_CATALOG` / `SCULTA_CATALOG` 才声明并启用相应可选模块。发布前需另行核对各依赖的许可、架构与最低系统版本。
+先按 [README](../README.md) 准备依赖。[build-occt.sh](../Scripts/build-occt.sh) 用固定校验和的 OCCT 7.9.3 源码按 macOS 14.0 自建精简库，关闭 OpenGL 可视化与 Draw 模块，不启用 TBB 和 FreeType，默认安装到 `.build/occt/install`；已有兼容产物可用 `OCCT_PREFIX` 指定。[build-cad.py](../Scripts/build-cad.py) 编译原生桥接库，将依赖复制到输出目录，改为相对路径并重新签名，并拒绝最低系统版本高于 14.0 的动态库。[build-threemf.py](../Scripts/build-threemf.py) 把 3MF 解析器和 C 桥接编译为 `libOrbitThreeMF.dylib`，同样限制 macOS 14.0 并用同一签名身份。检查用临时签名，开发包用同一开发身份。原始 plist 和未传入模块清单的脚本构建只含 Mesh；只有设置 `CAD_CATALOG` / `THREEMF_CATALOG` / `SCULTA_CATALOG` / `GLTF_CATALOG` 才声明并启用相应可选模块。发布前需另行核对各依赖的许可、架构与最低系统版本。
 
 ```sh
 xcodebuild -version
@@ -43,6 +43,7 @@ swiftc --version
 bash -n Scripts/build-local.sh
 bash -n Scripts/build-occt.sh
 bash -n Scripts/package-threemf.sh
+bash -n Scripts/package-gltf.sh
 sh -n Tests/check.sh
 plutil -lint Config/*.plist Config/*.entitlements SpaceOrbit.xcodeproj/project.pbxproj
 sh Tests/check.sh
@@ -53,15 +54,40 @@ git diff --check
 
 仅修改 3MF 模块时，可先运行 `sh Tests/check.sh --3mf`，无需构建 OCCT。测试通过系统自带的 `/usr/bin/zip` 在临时目录生成混合单位、同编号色板、耗材空位和大网格样本。性能回归检查比较 8 千和 6.4 万个三角面的解码 CPU 时间，输入扩大 8 倍时耗时应低于原来的 24 倍。计时包含模块调用与网格回传，排除生成样本和 Finder 渲染。完整检查仍运行 `sh Tests/check.sh`。
 
+`sh Tests/check.sh --gltf` 无需构建 OCCT 与 3MF 库，只编译 glTF 模块库后运行模块完整性检查与 glTF 专项检查：路由、层级、材质、动画、蒙皮、形变、外部资源与无效输入，并直接读取 [Showcase.glb](../Tests/Manual/glTF/Showcase.glb) 与 [Palette.gltf](../Tests/Manual/glTF/Palette.gltf)。完整检查 `sh Tests/check.sh` 同样包含 glTF 专项检查。
+
 ## 2. 更新唯一的开发构建
 
 需要完整 Xcode、有效的 Apple Development 身份和在线证书检查。先关闭模型预览并退出旧版 SpaceOrbit，确认当前工作树没有并发构建。
 
+本地开发默认带上全部可用官方模块。先准备配套的清单和下载包，即使只改一个模块也要传入其他可用清单。下例使用各打包脚本的标准输出路径，使用其他目录时按实际路径调整。缺项时说明原因。仅在用户明确要求时使用后文的单模块构建示例。模块安装及应用和 Finder 的手动验收由用户负责。
+
 ```sh
-bash Scripts/build-local.sh
+CAD_CATALOG=.build/modules-cad/CAD.plist \
+THREEMF_CATALOG=.build/modules-3mf/3MF.plist \
+SCULTA_CATALOG=.build/modules-sculta/Sculta.plist \
+GLTF_CATALOG=.build/modules-gltf/glTF.plist bash Scripts/build-local.sh
 ```
 
-[脚本](../Scripts/build-local.sh)按当前 Mac 架构构建，先签两个扩展，再签宿主。每次签名后校验证书吊销状态，完整校验通过才替换 `.build/Development/SpaceOrbit.app`。临时目录随脚本退出清理。替换后脚本通过 `open -g` 打开宿主，在约 10 秒内轮询两个扩展路径。默认构建只含 Mesh；要启用可选模块，先按下一节打包，再用 `CAD_CATALOG=…` / `THREEMF_CATALOG=…` 运行本脚本，清单会由配置脚本写入 `OrbitModules`。
+构建后核对主程序与两个扩展的可选模块清单。以下检查假设当前四个模块均可用，Mesh 内置。
+
+```sh
+python3 - <<'PY'
+from pathlib import Path
+import plistlib
+
+app = Path(".build/Development/SpaceOrbit.app")
+expected = {"CAD", "3MF", "Sculta", "glTF"}
+plugins = app / "Contents/PlugIns"
+for bundle in (app, plugins / "SpatialPreview.appex", plugins / "SpatialThumbnail.appex"):
+    modules = plistlib.loads((bundle / "Contents/Info.plist").read_bytes())["OrbitModules"]
+    if set(modules) != expected:
+        raise SystemExit(f"{bundle.name} 模块清单不符 {sorted(modules)}")
+    print(bundle.name, sorted(modules))
+PY
+```
+
+[脚本](../Scripts/build-local.sh)按当前 Mac 架构构建，先签两个扩展，再签宿主。每次签名后校验证书吊销状态，完整校验通过才替换 `.build/Development/SpaceOrbit.app`。临时目录随脚本退出清理。替换后脚本通过 `open -g` 打开宿主，在约 10 秒内轮询两个扩展路径。配置脚本将传入的清单写入 `OrbitModules`。
 
 - 只有一个未标记错误的开发身份时，脚本自动选择。存在多个候选时，用 `security find-identity -v -p codesigning` 核对身份，设置环境变量 `SIGN_IDENTITY` 为有效身份的完整 40 位 SHA-1 指纹。不要提交本机身份信息。
 - Xcode Debug 和 Release 与脚本共用输出路径。Xcode Build 只构建 Mesh，不注入模块清单，也不执行这段脚本的证书和登记检查。日常 Finder 验收使用上述脚本。
@@ -94,13 +120,14 @@ lsof -n -c SpatialPreview -c SpatialThumbnail | grep -E 'libOrbitCAD|libOrbitThr
 本地模拟发布打包时，使用同一标签生成各模块清单。以下命令不会替换或启动开发副本。公开发布按[发布流程](distribution.md)执行。
 
 ```sh
-tag=v0.1.0-alpha.3
+tag=v0.1.0-alpha.4
+bash Scripts/package-gltf.sh "https://github.com/UpKiry/SpaceOrbit/releases/download/$tag/glTF.orbit"
 bash Scripts/package-cad.sh "https://github.com/UpKiry/SpaceOrbit/releases/download/$tag/CAD.orbit"
 bash Scripts/package-threemf.sh "https://github.com/UpKiry/SpaceOrbit/releases/download/$tag/3MF.orbit"
 bash Scripts/prepare-sculta.sh --source
 team=$(/usr/libexec/PlistBuddy -c 'Print :team' .build/modules-cad/CAD.plist)
 python3 Scripts/package-sculta.py .build/sculta-ci/sculta.wasm "$team" "https://github.com/UpKiry/SpaceOrbit/releases/download/$tag/Sculta.orbit"
-SCULTA_CATALOG=.build/modules-sculta/Sculta.plist CAD_CATALOG=.build/modules-cad/CAD.plist THREEMF_CATALOG=.build/modules-3mf/3MF.plist ORBIT_ARCHIVE=".build/SpaceOrbit-$tag-arm64.zip" bash Scripts/build-local.sh
+SCULTA_CATALOG=.build/modules-sculta/Sculta.plist CAD_CATALOG=.build/modules-cad/CAD.plist THREEMF_CATALOG=.build/modules-3mf/3MF.plist GLTF_CATALOG=.build/modules-gltf/glTF.plist ORBIT_ARCHIVE=".build/SpaceOrbit-$tag-arm64.zip" bash Scripts/build-local.sh
 ```
 
 
@@ -160,5 +187,25 @@ SCULTA_CATALOG="$PWD/.build/modules-sculta/Sculta.plist" bash Scripts/build-loca
 
 最后一条命令会替换并打开开发版。下载时用另一终端运行 `python3 -m http.server 18765 --bind 127.0.0.1 --directory .build/modules-sculta/download`。在「扩展」下载 Sculta 后关闭服务。该包仅供本地测试。
 
-1. 打开[手动样本目录](../Tests/Manual)，找到 `Parts.sculta`。
+1. 打开[手动样本目录](../Tests/Manual/Sculta)，找到 `Parts.sculta`。
 2. 在 Finder 选中文件按空格，检查两个分离的暖白长方体，可旋转缩放。关闭后在图标视图单独检查缩略图。失败时记录是哪条路径、是否有模块提示及系统报错。
+
+<a id="gltf"></a>
+## glTF 本地开发
+
+glTF 模块只需当前 Xcode 的 Swift 编译器，不需要 OCCT。[build-gltf.py](../Scripts/build-gltf.py) 把 [GLTF/](../GLTF) 下的源码与 [Mesh.swift](../Spatial/Mesh.swift) 编译为 `libOrbitGLTF.dylib`，检查用临时签名，打包用与本轮开发签名一致的身份。以下命令在同一工作树运行，使用同一个签名身份，退出旧应用并关闭预览。
+
+```sh
+sh Tests/check.sh --gltf
+bash Scripts/package-gltf.sh
+GLTF_CATALOG="$PWD/.build/modules-gltf/glTF.plist" bash Scripts/build-local.sh
+python3 -m http.server 18766 --bind 127.0.0.1 --directory .build/modules-gltf/download
+```
+
+第三条命令会替换并打开开发版，下载服务需在另一终端运行。打包产物为 `.build/modules-gltf/glTF.plist` 与 `.build/modules-gltf/download/glTF.orbit`，默认下载地址是 `http://127.0.0.1:18766/glTF.orbit`；`package-gltf.py` 只接受该地址或以 `/glTF.orbit` 结尾的 Release 下载地址，例如 `bash Scripts/package-gltf.sh "https://github.com/UpKiry/SpaceOrbit/releases/download/$tag/glTF.orbit"`。
+
+glTF ABI 2 需要重新安装匹配的模块。单独选择 .bin 不会预览模型。若外部资源被拒绝，点击「授权模型所在文件夹…」，选择 `Manual/glTF`，确认方片贴图显示。关闭后重开模型，检查是否复用授权。用 PaletteEmbedded.gltf 对照检查同一模型的内嵌版。本轮需使用带 ResourceListing 的新版 glTF 模块。选择器应默认打开模型目录，切换位置后可点「定位到模型目录」返回。左下角点「外部资源」应列出 Palette.bin 和 Palette.png。点击「撤销此文件夹的授权」后应重新加载，若系统仍允许直接读取，则菜单应显示未保存授权，否则应重新提示授权。内嵌版不应列出外部文件。
+
+1. 未安装时，选取未缓存的 glTF 样本按空格，预览应提示「请在 SpaceOrbit 中安装 glTF 模块。」
+2. 在「扩展」下载 glTF，确认模块移到「已安装」，按 Control-C 停止下载服务。
+3. 选中 [Showcase.glb](../Tests/Manual/glTF/Showcase.glb) 按空格，检查层级、材质、透明与遮罩、蒙皮、静态形变、首个 Spin 片段（仅 Spinner 运动）、线、点和灯光；再选中 [Palette.gltf](../Tests/Manual/glTF/Palette.gltf)（需与同目录的 `Palette.bin`、`Palette.png` 一起使用）检查外部缓冲区与贴图变换。关闭后在图标视图单独检查缩略图。失败时记录是哪条路径、是否有模块提示及系统报错。

@@ -236,7 +236,7 @@ enum ThreeMFChecks {
         print("OK 3MF slicer colours")
 
         // Multi-plate Bambu project: four objects on two plates with three filaments.
-        let multi = try decode("ThreeMFMultiPlate.3mf", folder: "Manual")
+        let multi = try decode("ThreeMFMultiPlate.3mf", folder: "Manual/3MF")
         expect(multi.positions.count == 48 * 3, "multi-plate triangle count")
         expect(multi.colors.count == 48 * 3, "multi-plate colours")
         let multiBox = box(multi)

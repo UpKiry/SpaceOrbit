@@ -11,6 +11,7 @@ types = {
     "CAD": {"org.iso.step", "org.iso.iges", "dev.spaceorbit.brep"},
     "3MF": {"org.3mf.3mf"},
     "Sculta": {"dev.spaceorbit.sculta"},
+    "glTF": {"org.khronos.gltf", "org.khronos.glb"},
 }
 targets = ["SpaceOrbit", "SpatialPreview", "SpatialThumbnail"]
 
@@ -24,6 +25,8 @@ def check(target, info, modules):
         declared = set(info["NSExtension"]["NSExtensionAttributes"]["QLSupportedContentTypes"])
     for name in modules:
         missing = types[name] - declared
+        if target != "SpaceOrbit" and name == "3MF":
+            missing.update({"com.bambulab.3mf"} - declared)
         if missing:
             sys.exit(f"{target}: missing {missing}")
     print("OK", target, sorted(modules))

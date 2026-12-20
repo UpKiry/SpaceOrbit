@@ -25,6 +25,15 @@ MODULES = {
         "abi": 1,
         "library": "libOrbitThreeMF.dylib",
         "types": [("org.3mf.3mf", "3MF Model", ["3mf"], ["model/3mf"])],
+        "appExtras": ["com.bambulab.3mf"],
+    },
+    "glTF": {
+        "abi": 2,
+        "library": "libOrbitGLTF.dylib",
+        "types": [
+            ("org.khronos.gltf", "glTF", ["gltf"], ["model/gltf+json"]),
+            ("org.khronos.glb", "glTF Binary", ["glb"], ["model/gltf-binary"]),
+        ],
         "appExtras": [],
     },
 }
@@ -57,6 +66,8 @@ teams = {config["team"] for config in modules.values()}
 if len(teams) != 1:
     raise ValueError("Module catalogs must use one team")
 if bundle.suffix == ".appex":
+    if bundle.name == "SpatialPreview.appex" and "glTF" in modules:
+        permissions["com.apple.security.files.bookmarks.app-scope"] = True
     types = plist["NSExtension"]["NSExtensionAttributes"]["QLSupportedContentTypes"]
     for name in sorted(modules):
         spec = MODULES[name]

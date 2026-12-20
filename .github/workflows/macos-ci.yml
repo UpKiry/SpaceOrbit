@@ -60,7 +60,7 @@ jobs:
           retention-days: 14
 
   parser-tests:
-    name: Mesh, CAD, 3MF and Sculta parser checks
+    name: Mesh, CAD, 3MF, glTF and Sculta parser checks
     runs-on: macos-26
     timeout-minutes: 85
     env:

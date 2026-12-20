@@ -28,11 +28,12 @@ build() {
         -module-cache-path "$PWD/.build/modules" -module-name "$name" \
         Core/*.swift "$@" -o "$bundle/Contents/MacOS/$name"
     local permissions="Config/Sandbox.entitlements"
-    if [[ -n "${CAD_CATALOG:-}" || -n "${THREEMF_CATALOG:-}" || -n "${SCULTA_CATALOG:-}" ]]; then
+    if [[ -n "${CAD_CATALOG:-}" || -n "${THREEMF_CATALOG:-}" || -n "${SCULTA_CATALOG:-}" || -n "${GLTF_CATALOG:-}" ]]; then
         local catalogs=()
         [[ -n "${CAD_CATALOG:-}" ]] && catalogs+=("$CAD_CATALOG")
         [[ -n "${THREEMF_CATALOG:-}" ]] && catalogs+=("$THREEMF_CATALOG")
         [[ -n "${SCULTA_CATALOG:-}" ]] && catalogs+=("$SCULTA_CATALOG")
+        [[ -n "${GLTF_CATALOG:-}" ]] && catalogs+=("$GLTF_CATALOG")
         permissions="$stage/$name.entitlements"
         python3 Scripts/configure-modules.py "$bundle" Config/Sandbox.entitlements "$permissions" "${catalogs[@]}"
     fi

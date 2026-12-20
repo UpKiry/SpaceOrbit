@@ -1,13 +1,19 @@
 import Foundation
 import simd
 
+// Optional metadata shared across the host and module's Objective-C boundary.
+@objc(OrbitResourceListing) protocol ResourceListing {
+    var loadedResources: [String] { get }
+}
+
 enum MeshError: LocalizedError {
-    case malformed, oversized, unsupported
+    case malformed, oversized, unsupported, unsupportedExtension
     var errorDescription: String? {
         switch self {
         case .malformed: "模型没有有效的三角面，或文件已损坏。"
         case .oversized: "模型超出本地预览的资源限制。"
         case .unsupported: "当前未安装此格式的解析器。"
+        case .unsupportedExtension: "此模型使用了当前不支持的扩展。"
         }
     }
 }

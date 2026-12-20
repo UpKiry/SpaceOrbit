@@ -11,6 +11,10 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
     private let canvas = OrbitCanvas(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
     private let status = NSTextField(wrappingLabelWithString: "")
     private let bar = NSProgressIndicator()
+    private lazy var chooseResources = NSButton(title: "授权模型所在文件夹…", target: self, action: #selector(selectResources))
+    private let resources = NSPopUpButton(frame: .zero, pullsDown: true)
+    private var resourceModel: URL?
+    private var resourcePanel: NSOpenPanel?
     private var request = UUID()
     private var worker: Task<Void, Never>?
 
@@ -38,8 +42,12 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         info.maximumNumberOfLines = 2
         info.lineBreakMode = .byTruncatingTail
         info.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        resources.controlSize = .small
+        resources.lineBreakMode = .byTruncatingMiddle
+        resources.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         clearControls()
 
+        chooseResources.isHidden = true
         status.alignment = .center
         status.isHidden = true
         bar.style = .bar
@@ -50,13 +58,15 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         let brand = NSTextField(labelWithString: "SpaceOrbit")
         brand.font = .systemFont(ofSize: 12, weight: .medium)
         brand.textColor = .secondaryLabelColor
-        for item in [status, bar, brand, mode, info, cube] as [NSView] {
+        for item in [resources, chooseResources, status, bar, brand, mode, info, cube] as [NSView] {
             item.translatesAutoresizingMaskIntoConstraints = false
             container.addSubview(item)
         }
         let width = bar.widthAnchor.constraint(equalToConstant: 240)
         width.priority = .defaultHigh
         NSLayoutConstraint.activate([
+            chooseResources.topAnchor.constraint(equalTo: status.bottomAnchor, constant: 12),
+            chooseResources.centerXAnchor.constraint(equalTo: container.centerXAnchor),
             status.centerXAnchor.constraint(equalTo: container.centerXAnchor),
             status.bottomAnchor.constraint(equalTo: container.centerYAnchor, constant: -6),
             status.widthAnchor.constraint(equalTo: container.widthAnchor, multiplier: 0.9),
@@ -69,6 +79,9 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
             cube.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -10),
             cube.widthAnchor.constraint(equalToConstant: 78),
             cube.heightAnchor.constraint(equalToConstant: 78),
+            resources.leadingAnchor.constraint(equalTo: brand.leadingAnchor),
+            resources.trailingAnchor.constraint(lessThanOrEqualTo: cube.leadingAnchor, constant: -6),
+            resources.bottomAnchor.constraint(equalTo: info.topAnchor, constant: -5),
             info.leadingAnchor.constraint(equalTo: brand.leadingAnchor),
             info.trailingAnchor.constraint(lessThanOrEqualTo: cube.leadingAnchor, constant: -6),
             info.bottomAnchor.constraint(equalTo: brand.topAnchor, constant: -4),
@@ -83,6 +96,9 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         mode.selectItem(at: 0)
         mode.isHidden = true
         cube.isHidden = true
+        resources.isHidden = true
+        resources.removeAllItems()
+        info.stringValue = ""
         info.isHidden = true
         surfaces.removeAll()
         overlays.removeAll()
@@ -125,12 +141,88 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
 
     override func viewDidDisappear() {
         super.viewDidDisappear()
+        request = UUID()
+        resourcePanel?.cancel(nil)
         worker?.cancel()
         worker = nil
     }
 
     func preparePreviewOfFile(at url: URL) async throws {
+        loadModel(url)
+    }
+
+    private func showResources(for url: URL, files: [String]) {
+        guard Module.resolve(url.pathExtension) == .gltf else { return }
+        let saved = GLTFFolder.hasGrant(for: url)
+        guard saved || !files.isEmpty else { return }
+        resourceModel = url
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        let summary = files.isEmpty ? "管理文件夹授权" : "外部资源（\(files.count)） " + files.prefix(2).joined(separator: "、") + (files.count > 2 ? "…" : "")
+        menu.addItem(withTitle: summary, action: nil, keyEquivalent: "")
+        let folder = url.deletingLastPathComponent()
+        let label = saved ? "已记住授权" : "未保存授权"
+        let header = menu.addItem(withTitle: "\(folder.lastPathComponent) · \(label)", action: nil, keyEquivalent: "")
+        header.isEnabled = false
+        header.toolTip = folder.path
+        if saved {
+            let revoke = menu.addItem(withTitle: "撤销此文件夹的授权", action: #selector(revokeResources), keyEquivalent: "")
+            revoke.target = self
+            revoke.toolTip = "同目录的所有模型将不再复用此授权"
+        }
+        if !files.isEmpty {
+            menu.addItem(.separator())
+            for file in files {
+                let item = menu.addItem(withTitle: file, action: nil, keyEquivalent: "")
+                item.isEnabled = false
+                item.toolTip = file
+            }
+        }
+        resources.menu = menu
+        resources.isHidden = false
+    }
+
+    @objc private func revokeResources() {
+        guard let model = resourceModel else { return }
+        GLTFFolder.revoke(for: model)
+        loadModel(model)
+    }
+
+    @objc private func locateModelFolder() {
+        resourcePanel?.directoryURL = resourceModel?.deletingLastPathComponent()
+    }
+
+    @objc private func selectResources() {
+        guard let model = resourceModel, resourcePanel == nil else { return }
+        let id = request
+        let panel = NSOpenPanel()
+        resourcePanel = panel
+        panel.accessoryView = NSButton(title: "定位到模型目录", target: self, action: #selector(locateModelFolder))
+        panel.isAccessoryViewDisclosed = true
+        locateModelFolder()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.prompt = "授权只读访问"
+        panel.message = "请选择「\(model.deletingLastPathComponent().lastPathComponent)」。SpaceOrbit 将尝试记住授权，读取模型引用的文件及子目录中的资源。"
+        panel.begin { [weak self, weak panel] response in
+            guard let self, let panel, self.resourcePanel === panel else { return }
+            self.resourcePanel = nil
+            guard response == .OK, self.request == id else { return }
+            guard let folder = panel.url, GLTFFolder.matches(folder, model: model) else {
+                self.status.stringValue = "请选择模型所在的文件夹「\(model.deletingLastPathComponent().lastPathComponent)」。"
+                return
+            }
+            self.loadModel(model, folder: folder)
+        }
+    }
+
+    private func loadModel(_ url: URL, folder: URL? = nil) {
         _ = view
+        resourcePanel?.cancel(nil)
+        resourceModel = nil
+        chooseResources.isHidden = true
         worker?.cancel()
         worker = nil
         clearControls()
@@ -156,26 +248,33 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
             }
         }
         worker = Task.detached(priority: .userInitiated) { [weak self] in
-            let result = Result { try SpatialScene(url: url, report: report) }
+            let result = Result {
+                try GLTFFolder.withAccess(to: url, selected: folder) {
+                    try SpatialScene(url: url, report: report)
+                }
+            }
             guard !Task.isCancelled else { return }
-            await self?.finish(result, id: id)
+            await self?.finish(result, id: id, url: url)
         }
     }
 
-    private func finish(_ result: Result<SpatialScene, Error>, id: UUID) {
+    private func finish(_ result: Result<SpatialScene, Error>, id: UUID, url: URL) {
         guard request == id, worker != nil else { return }
         worker = nil
         bar.isHidden = true
         switch result {
         case .success(let model):
             status.isHidden = true
+            showResources(for: url, files: (model.content as? ResourceListing)?.loadedResources ?? [])
             canvas.scene = model.scene
             canvas.pointOfView = model.camera
             canvas.defaultCameraController.automaticTarget = false
             canvas.defaultCameraController.target = SCNVector3Zero
-            surfaces = model.content.childNodes.compactMap { node in
-                node.geometry.map { (node, $0) }
+            var found: [(node: SCNNode, solid: SCNGeometry)] = []
+            model.content.enumerateChildNodes { node, _ in
+                if let geometry = node.geometry { found.append((node, geometry)) }
             }
+            surfaces = found
             if let data = model.info {
                 let format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...3))
                 var parts: [String] = []
@@ -192,6 +291,11 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
             cube.isHidden = false
             mode.isHidden = false
         case .failure(let error):
+            showResources(for: url, files: [])
+            if error is GLTFResourceAccessDenied {
+                resourceModel = url
+                chooseResources.isHidden = false
+            }
             status.stringValue = error.localizedDescription
         }
     }

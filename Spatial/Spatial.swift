@@ -104,6 +104,21 @@ enum LoadingStage: Int, Sendable {
 
 typealias LoadingReport = @Sendable (LoadingStage) -> Void
 
+/// A soft studio gradient for image based lighting, so metallic surfaces have something to reflect.
+private let studioEnvironment: CGImage = {
+    let width = 64, height = 32
+    var bytes = [UInt8](repeating: 0, count: width * height * 4)
+    let space = CGColorSpace(name: CGColorSpace.sRGB)!
+    let context = CGContext(data: &bytes, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                            space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue)!
+    let colors = [CGColor(red: 0.30, green: 0.29, blue: 0.28, alpha: 1),
+                  CGColor(red: 0.78, green: 0.78, blue: 0.80, alpha: 1),
+                  CGColor(red: 1, green: 1, blue: 1, alpha: 1)] as CFArray
+    let gradient = CGGradient(colorsSpace: space, colors: colors, locations: [0, 0.5, 1])!
+    context.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: height), options: [])
+    return context.makeImage()!
+}()
+
 struct ModelInfo {
     let dimensions: [CGFloat]
     let triangles: Int
@@ -144,6 +159,7 @@ struct SpatialScene {
         case .sculta: decoder = ScultaDecoder(report: report)
         case .cad: decoder = CADDecoder()
         case .manufacturing: decoder = ThreeMFDecoder()
+        case .gltf: decoder = GLTFDecoder(animate: purpose == .preview)
         default: throw MeshError.unsupported
         }
         try Task.checkCancellation()
@@ -181,8 +197,21 @@ struct SpatialScene {
             node.look(at: SCNVector3Zero)
             scene.rootNode.addChildNode(node)
         }
-        light(.ambient, 340, SCNVector3(0,1,0))
-        light(.directional, 760, SCNVector3(-2,4,3))
-        light(.directional, 420, SCNVector3(3,2,-3))
+        if module == .gltf {
+            // Physically based materials need reflections; lights authored in the file replace the default pair.
+            var fileLights = false
+            model.enumerateChildNodes { node, _ in if node.light != nil { fileLights = true } }
+            scene.lightingEnvironment.contents = studioEnvironment
+            scene.lightingEnvironment.intensity = 0.9
+            light(.ambient, fileLights ? 40 : 120, SCNVector3(0,1,0))
+            if !fileLights {
+                light(.directional, 620, SCNVector3(-2,4,3))
+                light(.directional, 300, SCNVector3(3,2,-3))
+            }
+        } else {
+            light(.ambient, 340, SCNVector3(0,1,0))
+            light(.directional, 760, SCNVector3(-2,4,3))
+            light(.directional, 420, SCNVector3(3,2,-3))
+        }
     }
 }
