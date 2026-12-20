@@ -209,3 +209,26 @@ glTF ABI 2 需要重新安装匹配的模块。单独选择 .bin 不会预览模
 1. 未安装时，选取未缓存的 glTF 样本按空格，预览应提示「请在 SpaceOrbit 中安装 glTF 模块。」
 2. 在「扩展」下载 glTF，确认模块移到「已安装」，按 Control-C 停止下载服务。
 3. 选中 [Showcase.glb](../Tests/Manual/glTF/Showcase.glb) 按空格，检查层级、材质、透明与遮罩、蒙皮、静态形变、首个 Spin 片段（仅 Spinner 运动）、线、点和灯光；再选中 [Palette.gltf](../Tests/Manual/glTF/Palette.gltf)（需与同目录的 `Palette.bin`、`Palette.png` 一起使用）检查外部缓冲区与贴图变换。关闭后在图标视图单独检查缩略图。失败时记录是哪条路径、是否有模块提示及系统报错。
+
+
+## Scene、Point Cloud 和 G-code 本地下载
+
+先使用同一 Apple Development 身份执行 `bash Scripts/package-scene.sh`、`bash Scripts/package-pointcloud.sh` 和 `bash Scripts/package-gcode.sh`。准备上文四个已有模块的清单，构建时同时传入全部七份清单。
+
+```sh
+CAD_CATALOG=.build/modules-cad/CAD.plist \
+THREEMF_CATALOG=.build/modules-3mf/3MF.plist \
+SCULTA_CATALOG=.build/modules-sculta/Sculta.plist \
+GLTF_CATALOG=.build/modules-gltf/glTF.plist \
+SCENE_CATALOG=.build/modules-scene/Scene.plist \
+POINTCLOUD_CATALOG=.build/modules-pointcloud/PointCloud.plist \
+GCODE_CATALOG=.build/modules-gcode/GCode.plist bash Scripts/build-local.sh
+```
+
+启动下载服务只需一条命令。
+
+```sh
+python3 Scripts/serve-spatial-modules.py
+```
+
+服务仅监听 127.0.0.1 的 18767（Scene）、18768（Point Cloud）、18769（G-code），仅提供对应的三个 .orbit 文件。启动前核对清单大小、摘要和地址。在主程序「扩展」页下载模块，完成后在终端按 Control-C 停止服务。模块安装和 Finder 验收由用户执行。
