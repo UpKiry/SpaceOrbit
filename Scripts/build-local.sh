@@ -27,6 +27,27 @@ build() {
     swiftc -O -swift-version 5 -target "$(uname -m)-apple-macosx14.0" \
         -module-cache-path "$PWD/.build/modules" -module-name "$name" \
         Sources/Shared/Core/*.swift "$@" -o "$bundle/Contents/MacOS/$name"
+    if [[ "$name" == SpaceOrbit ]]; then
+        local icon_info="$stage/AppIcon-info.plist"
+        mkdir -p "$bundle/Contents/Resources"
+        xcrun actool --output-format human-readable-text --errors --warnings --notices \
+            --output-partial-info-plist "$icon_info" --app-icon AppIcon \
+            --minimum-deployment-target 14.0 --platform macosx --target-device mac \
+            --compile "$bundle/Contents/Resources" Sources/App/AppIcon.icon
+        python3 - "$bundle/Contents/Info.plist" "$icon_info" <<'PYICON'
+import plistlib
+import sys
+from pathlib import Path
+
+info, icon = map(Path, sys.argv[1:])
+with info.open("rb") as source:
+    values = plistlib.load(source)
+with icon.open("rb") as source:
+    values.update(plistlib.load(source))
+with info.open("wb") as output:
+    plistlib.dump(values, output)
+PYICON
+    fi
     local permissions="Config/Sandbox.entitlements"
     if [[ -n "${CAD_CATALOG:-}" || -n "${THREEMF_CATALOG:-}" || -n "${SCULTA_CATALOG:-}" || -n "${GLTF_CATALOG:-}" || -n "${SCENE_CATALOG:-}" || -n "${POINTCLOUD_CATALOG:-}" || -n "${GCODE_CATALOG:-}" ]]; then
         local catalogs=()

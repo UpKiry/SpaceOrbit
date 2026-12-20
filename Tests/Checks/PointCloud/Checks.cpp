@@ -1,4 +1,4 @@
-#include "../Modules/PointCloud/vendor/lazperf/writers.hpp"
+#include "lazperf/writers.hpp"
 #include <cassert>
 #include <cstdint>
 #include <cstdlib>

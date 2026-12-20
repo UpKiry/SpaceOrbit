@@ -6,7 +6,7 @@ SpaceOrbit 将系统入口与模型处理分开。一个应用包携带两个原
 
 ## 从哪里改
 
-`Sources/App/` 是设置应用，`Sources/QuickLook/` 下分别放预览和缩略图入口。`Sources/Shared/` 放共享的格式目录和场景代码。`Modules/` 放独立构建的 CAD、3MF 与 glTF 源码，Sculta 引擎由脚本准备和打包。
+`Sources/App/` 是设置应用，`Sources/QuickLook/` 下分别放预览和缩略图入口。`Sources/Shared/` 放共享的格式目录和场景代码。`Modules/` 放独立构建的 CAD、3MF、glTF、Scene、Point Cloud 与 G-code 源码，Sculta 引擎由脚本准备和打包。`Tests/` 的结构和检查入口见[测试与验收](../Tests/README.md)。
 
 | 组件 | 职责 | 主要文件 |
 | --- | --- | --- |
@@ -18,6 +18,9 @@ SpaceOrbit 将系统入口与模型处理分开。一个应用包携带两个原
 | Triangles | STL、OFF 和 OBJ、PLY 的备用几何解析 | [Mesh.swift](../Sources/Shared/Spatial/Mesh.swift) |
 | ThreeMF | 3MF ZIP/OPC 容器、组件与变换、颜色和切片工程 | [ThreeMF.swift](../Sources/Shared/Spatial/ThreeMF.swift) |
 | glTF | 可选 glTF 模块：读取 `.gltf` 与 `.glb`，构建层级、材质、蒙皮、形变、灯光与动画 | [Reader.swift](../Modules/GLTF/Reader.swift)、[Scene.swift](../Modules/GLTF/Scene.swift)、[Bridge.swift](../Modules/GLTF/Bridge.swift) |
+| Scene | 可选 FBX、DAE、3DS 场景导入 | [Scene](scene.md)、[源码](../Modules/Scene) |
+| Point Cloud | 可选 LAS、LAZ、PCD 点云解析和密度切换 | [Point Cloud](pointcloud.md)、[源码](../Modules/PointCloud) |
+| G-code | 可选打印路径解析、分层与估算 | [G-code](gcode.md)、[源码](../Modules/GCode) |
 
 ## 一次 STL 预览
 

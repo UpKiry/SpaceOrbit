@@ -14,9 +14,7 @@ Scene 使用固定的 [Assimp 6.0.2](https://github.com/assimp/assimp/tree/v6.0.
 需要 CMake、Ninja 和完整 Xcode。以下命令只生成模块库和运行命令行检查，不安装模块或打开应用。
 
 ```sh
-python3 Scripts/build-scene.py .build/scene-checks -
-xcrun swiftc Tests/Scene/Checks.swift -o .build/scene-checks/check
-.build/scene-checks/check "$PWD/.build/scene-checks/libOrbitScene.dylib" "$PWD/.build/scene/assimp-6.0.2/test/models"
+sh Tests/Scripts/check-scene.sh
 ```
 
 测试使用固定源码归档中的样本。覆盖 FBX、DAE、3DS、骨骼与动画回传和损坏输入。指定 `ORBIT_SCENE_CACHE` 时，源码与构建缓存路径随之改变，测试样本路径也需调整。签名模块时将 `-` 替换为开发签名身份。

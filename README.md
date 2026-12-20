@@ -18,7 +18,7 @@
 
 3MF 修正了嵌套组件与跨单位部件的位置、继承颜色和耗材编号。无着色网格不再为每个顶点存储默认颜色。
 
-**Sculta（可选模块）** 属于参数化 CAD，使用独立按需模块。安装后，可从自包含的 UTF-8 `.sculta` 文件生成预览和缩略图场景。首版支持 Sculta-Pipe 具名零件，合并显示为暖白模型，不加载外部资源，不保留材质。源码上限 1 MiB。同一扩展进程内再次打开内容相同的文件时，可复用内存中的小型网格。参见[本地验证](docs/development.md#sculta)。
+**Sculta（可选模块）** 属于参数化 CAD，使用独立按需模块。安装后，可从自包含的 UTF-8 `.sculta` 文件生成预览和缩略图场景。首版支持 Sculta-Pipe 具名零件，合并显示为暖白模型，不加载外部资源，不保留材质。源码上限 1 MiB。同一扩展进程内再次打开内容相同的文件时，可复用内存中的小型网格。参见[本地验证](Docs/development.md#sculta)。
 
 ## 可预览的文件
 
@@ -36,7 +36,7 @@
 | PLY | 优先通过 Model I/O 导入，备用解析只覆盖部分 ASCII 网格 |
 | OFF | 文本顶点与面，扇形拆分可能无法正确表示凹多边形 |
 
-除 Sculta 外，单文件上限为 64 MiB。内置文本和二进制解析器最多输出 100 万个三角面。Model I/O 路径在导入后检查 300 万顶点上限。3MF 另外限制单个解压条目 128 MiB、总解压 256 MiB 和 25 万次对象访问。主程序中标注「未发布」的模块暂不可下载。
+除 Sculta（1 MiB）和 Point Cloud（512 MiB）外，单文件上限为 64 MiB。内置文本和二进制解析器最多输出 100 万个三角面。Model I/O 路径在导入后检查 300 万顶点上限。3MF 另外限制单个解压条目 128 MiB、总解压 256 MiB 和 25 万次对象访问。主程序中标注「未发布」的模块暂不可下载。
 
 glTF 同样受单文件 64 MiB 和 100 万个三角面的限制，另外限制每个缓冲区 64 MiB、合计 128 MiB，外部文件只允许模型同目录下的相对路径，单张图片数据 16 MiB、边长不超过 8192、解码后像素合计不超过 64 MiB，顶点与索引各不超过 300 万，节点深度 256，动画关键帧合计不超过 20 万。
 
@@ -48,26 +48,25 @@ glTF 同样受单文件 64 MiB 和 100 万个三角面的限制，另外限制�
 sh Tests/check.sh
 ```
 
-需要在 Finder 里试用时，先退出旧版 SpaceOrbit。准备有效的 Apple Development 签名身份，并确保能够联网检查证书。
+需要在 Finder 里试用时，先按[完整开发构建](Docs/development.md#development-build)准备所有可用模块清单，退出旧版 SpaceOrbit。准备有效的 Apple Development 签名身份，并确保能够联网检查证书。在同一终端运行该节带清单的构建命令。
 
-```sh
-bash Scripts/build-local.sh
-```
-
-脚本会签名、打开 `.build/Development/SpaceOrbit.app` 并核对两个扩展的登记路径。**只使用这个开发副本**，无需拖到「应用程序」。在 Finder 打开[Mesh 手动预览样本](Tests/Manual/Mesh)，选中 `Ring.stl` 按空格。每种格式各有一份样本，参见[预期效果](Tests/README.md)。3MF、STEP、IGES 和 BREP 均需按[独立模块验证](docs/development.md#cad)打包并在主程序按需安装后预览。从源码验证 Sculta 时参阅[模块配置](docs/development.md#sculta)。如果仍显示系统默认预览，参阅[快速查看排障](docs/development.md)。
+脚本 `Scripts/build-local.sh` 会签名、打开 `.build/Development/SpaceOrbit.app` 并核对两个扩展的登记路径。**只使用这个开发副本**，无需拖到「应用程序」。在 Finder 打开[Mesh 手动预览样本](Tests/Manual/Mesh)，选中 `Ring.stl` 按空格。样本范围和预期画面参见[预期效果](Tests/README.md)。3MF、STEP、IGES 和 BREP 均需按[独立模块验证](Docs/development.md#cad)打包并在主程序按需安装后预览。从源码验证 Sculta 时参阅[模块配置](Docs/development.md#sculta)。如果仍显示系统默认预览，参阅[快速查看排障](Docs/development.md)。
 
 glTF 快速查看若无法读取外部资源，可选择模型所在文件夹授权只读访问。预览会尝试记住该文件夹，同目录模型可复用授权。左下角的「外部资源」列出已读取的文件，点击可查看完整列表或撤销该文件夹的授权。撤销后会重新加载模型。
 
-从源码验证 glTF 时参阅[glTF 本地开发](docs/development.md#gltf)。
+从源码验证 glTF 时参阅[glTF 本地开发](Docs/development.md#gltf)。
 
 ## 项目文档
 
 | 需要做什么 | 入口 |
 | --- | --- |
-| 查看三维模块优先级、版本目标与验收条件 | [三维预览路线图](docs/roadmap.md) |
-| 手动验证 CAD / 3MF / Sculta 下载、卸载、空格预览与缩略图 | [手动验收步骤](docs/development.md#manual) |
-| 构建、检查签名、定位注册问题、验收变更 | [开发与验证](docs/development.md) |
-| 了解请求路径、渲染策略或新增格式 | [当前架构](docs/architecture.md) |
-| 准备候选包、核对附件和发布 | [发布流程](docs/distribution.md) |
+| 浏览完整文档索引 | [项目文档](Docs/README.md) |
+| 查看后续方向与验收目标 | [三维预览路线图](Docs/roadmap.md) |
+| 查看图标、标志和已选组合 | [品牌与图标](Docs/Design/SpaceOrbit/README.md) |
+| 手动验证 CAD / 3MF / Sculta 下载、卸载、空格预览与缩略图 | [手动验收步骤](Docs/development.md#manual) |
+| 构建、检查签名、定位注册问题、验收变更 | [开发与验证](Docs/development.md) |
+| 了解请求路径、渲染策略或新增格式 | [当前架构](Docs/architecture.md) |
+| 准备候选包、核对附件和发布 | [发布流程](Docs/distribution.md) |
 | 开始协作、核对用户长期约定 | [AGENTS.md](AGENTS.md) |
+| 查找自动检查命令与 Finder 样本 | [测试与验收](Tests/README.md) |
 | 检查工程目标与文件归属 | [Xcode 工程](SpaceOrbit.xcodeproj) |

@@ -30,6 +30,24 @@
 		000000000000000000000080 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CAD.swift"; sourceTree = "<group>"; };
 		000000000000000000000081 = { isa = PBXBuildFile; fileRef = 000000000000000000000080; };
 		000000000000000000000082 = { isa = PBXBuildFile; fileRef = 000000000000000000000080; };
+		000000000000000000000C00 = {
+			isa = "PBXFileReference";
+			lastKnownFileType = "folder.icon";
+			path = "AppIcon.icon";
+			sourceTree = "<group>";
+		};
+		000000000000000000000C01 = {
+			isa = "PBXBuildFile";
+			fileRef = "000000000000000000000C00";
+		};
+		000000000000000000000C02 = {
+			isa = "PBXResourcesBuildPhase";
+			buildActionMask = 2147483647;
+			files = (
+				"000000000000000000000C01",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		000000000000000000000001 = {
 			isa = "PBXFileReference";
 			lastKnownFileType = "sourcecode.swift";
@@ -97,6 +115,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PRODUCT_BUNDLE_IDENTIFIER = "dev.spaceorbit.app";
 				INFOPLIST_FILE = "Config/SpaceOrbit.plist";
+				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon";
 				CODE_SIGN_ENTITLEMENTS = "Config/Sandbox.entitlements";
 				ENABLE_HARDENED_RUNTIME = "YES";
 				ENABLE_APP_SANDBOX = "YES";
@@ -112,6 +131,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PRODUCT_BUNDLE_IDENTIFIER = "dev.spaceorbit.app";
 				INFOPLIST_FILE = "Config/SpaceOrbit.plist";
+				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon";
 				CODE_SIGN_ENTITLEMENTS = "Config/Sandbox.entitlements";
 				ENABLE_HARDENED_RUNTIME = "YES";
 				ENABLE_APP_SANDBOX = "YES";
@@ -138,6 +158,7 @@
 			buildConfigurationList = "00000000000000000000000D";
 			buildPhases = (
 				"00000000000000000000000A",
+				"000000000000000000000C02",
 				"000000000000000000000025",
 			);
 			buildRules = (
@@ -399,6 +420,7 @@
 			isa = "PBXGroup";
 			children = (
 				"000000000000000000000001",
+				"000000000000000000000C00",
 			);
 			path = "App";
 			sourceTree = "<group>";

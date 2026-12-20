@@ -31,8 +31,8 @@ jobs:
           xcodebuild -version
           test "$(uname -m)" = arm64
           plutil -lint Config/*.plist Config/*.entitlements SpaceOrbit.xcodeproj/project.pbxproj
-          for script in Scripts/*.sh Tests/check.sh; do bash -n "$script"; done
-          python3 -m compileall -q Scripts
+          for script in Scripts/*.sh Tests/check.sh Tests/Scripts/*.sh; do bash -n "$script"; done
+          python3 -m compileall -q Scripts Tests/Scripts
       - name: Build and verify bundled Quick Look extensions
         run: |
           set -euo pipefail
@@ -47,6 +47,9 @@ jobs:
             test "$(lipo -archs "$bundle/Contents/MacOS/$name")" = arm64
             /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$bundle/Contents/Info.plist"
           done
+          test -s "$app/Contents/Resources/AppIcon.icns"
+          test -s "$app/Contents/Resources/Assets.car"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIconName' "$app/Contents/Info.plist")" = AppIcon
           mkdir -p dist
           ditto -c -k --keepParent "$app" "dist/SpaceOrbit-arm64-unsigned.zip"
           (cd dist && shasum -a 256 SpaceOrbit-arm64-unsigned.zip > SHA256SUMS)
@@ -79,4 +82,4 @@ jobs:
         run: |
           bash Scripts/prepare-sculta.sh
           SCULTA_WASM="$PWD/.build/sculta-ci/sculta.wasm" sh Tests/check.sh --sculta
-          python3 Tests/check-extensions.py
+          python3 Tests/Scripts/check-extensions.py

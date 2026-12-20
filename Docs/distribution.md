@@ -8,7 +8,7 @@
 
 - 禁止整目录上传。源码归档、单独的许可文件、摘要、清单、COMMIT 和调试产物均不得作为附件。GitHub 自动显示的两项 Source code 不计入上传清单。
 - 更新正文中的版本、安装说明、第三方许可与固定版本源码链接。Sculta 的源码链接应与 `Scripts/prepare-sculta.sh --source` 校验的 gitHead 和摘要一致。该归档仅用于校验。
-- 新增模块按[格式清单](development.md#new-format)更新打包、上传参数和 `Tests/check-extensions.py` 的模块表。发布作业用 `--assets` 校验即将传给 gh 的完整列表，多传、漏传、重复或空文件都会中止发布。
+- 新增模块按[格式清单](development.md#new-format)更新打包、上传参数和 `Tests/Scripts/check-extensions.py` 的模块表。发布作业用 `--assets` 校验即将传给 gh 的完整列表，多传、漏传、重复或空文件都会中止发布。
 
 ## GitHub Actions：CI 与候选包
 
