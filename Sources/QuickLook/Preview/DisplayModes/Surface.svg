@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="20" height="20" viewBox="0 0 20 20">
+  <g>
+    <path d="M0 10C0 15.52 4.48 20 10 20C15.52 20 20 15.52 20 10C20 4.48 15.52 0 10 0C4.48 0 0 4.48 0 10Z" fill="#6241AA"/>
+    <g transform="translate(0, 0)">
+      <path d="M0 10C0 6.21 2.14 2.75 5.53 1.06C8.92 -0.64 12.97 -0.27 16 2C17.33 8 15.33 12.33 10 15C6.67 16.33 3.67 16 1 14C0.33 12.67 0 11.33 0 10Z" fill="#8966D5"/>
+    </g>
+    <g transform="translate(4, 4)">
+      <path d="M0 4C0.67 1.67 2.33 0.33 5 0" fill="none" stroke="#E3D6FF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
+</svg>

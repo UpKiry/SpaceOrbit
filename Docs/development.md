@@ -8,7 +8,7 @@
 
 ## 应用图标
 
-主程序使用 [Icon Composer 工程](../Sources/App/AppIcon.icon/)。Xcode 与 `Scripts/build-local.sh` 均通过资源编译器生成 `AppIcon.icns` 和 `Assets.car`，并写入图标名称。CI 检查资源及应用信息。图形源文件和字标说明见[品牌与图标](Design/SpaceOrbit/README.md)。
+主程序使用 [Icon Composer 工程](../Sources/App/AppIcon.icon/)。Xcode 与 `Scripts/build-local.sh` 均通过资源编译器生成 `AppIcon.icns` 和 `Assets.car`，并写入图标名称。CI 检查资源及应用信息。图形源文件和字标说明见[品牌与图标](Design/README.md)。
 
 ## 预览交互验收
 
@@ -26,14 +26,14 @@
 ## 用户手动验收
 
 1. 使用本次指定的开发版或[当前预发布版](../README.md)，只保留一个开发副本。遇到安全警告停止启动，反馈提示原文。
-2. 在「扩展」搜索目标格式，下载并确认模块移到「已安装」。内置 Mesh 跳过此步。退出主程序后打开 [Tests/Manual](../Tests/Manual)，进入对应模块的子目录。
+2. 在「扩展管理」搜索目标格式，下载并确认模块移到「已安装」。内置 Mesh 跳过此步。退出主程序后打开 [Tests/Manual](../Tests/Manual)，进入对应模块的子目录。
 3. 选中对应样本，按空格检查预览，在 Finder 图标视图单独检查缩略图。Sculta 使用 `Parts.sculta`。仅在验证卸载时移除模块，确认预览提示并检查缩略图，再按需恢复。
 
 ### 本地服务下的 3MF 与 CAD 颜色验收
 
-3MF 和 CAD 都是按需模块。先按[完整开发构建](#development-build)生成配套清单并构建，再按[独立模块验证](#cad)启动两个本地下载服务。主程序「扩展」页应同时列出 CAD 与 3MF，可分别下载和卸载。
+3MF 和 CAD 都是按需模块。先按[完整开发构建](#development-build)生成配套清单并构建，再按[独立模块验证](#cad)启动两个本地下载服务。主程序「扩展管理」页应同时列出 CAD 与 3MF，可分别下载和卸载。
 
-1. 3MF 下载与卸载：在「扩展」点 3MF 的「下载」，等它显示「已安装」并出现「卸载」；按 ⌘Q 退出主程序。在 Finder 选中 [ThreeMFMultiPlate.3mf](../Tests/Manual/3MF/ThreeMFMultiPlate.3mf) 按空格：四个方块分两盘，第一盘在左（红、蓝），第二盘在右（绿、红），两盘相隔较远。拖动旋转核对位置；按 ⌘1 用新命名副本检查缩略图。再回主程序点 3MF 的「卸载」，确认按钮变回「下载」；用新命名 3MF 样本按空格应显示「请在 SpaceOrbit 中安装 3MF 模块。」，缩略图不应出图。重新「下载」后恢复。
+1. 3MF 下载与卸载：在「扩展管理」点 3MF 的「下载」，等它显示「已安装」并出现「卸载」；按 ⌘Q 退出主程序。在 Finder 选中 [ThreeMFMultiPlate.3mf](../Tests/Manual/3MF/ThreeMFMultiPlate.3mf) 按空格：四个方块分两盘，第一盘在左（红、蓝），第二盘在右（绿、红），两盘相隔较远。拖动旋转核对位置；按 ⌘1 用新命名副本检查缩略图。再回主程序点 3MF 的「卸载」，确认按钮变回「下载」；用新命名 3MF 样本按空格应显示「请在 SpaceOrbit 中安装 3MF 模块。」，缩略图不应出图。重新「下载」后恢复。
 2. 颜色与布局：选中 [ThreeMFColors.3mf](../Tests/Fixtures/3MF/ThreeMFColors.3mf)：方形的对角两半分别为绿色和黄色。选中 [ThreeMFPaint.3mf](../Tests/Fixtures/3MF/ThreeMFPaint.3mf)：一排四个三角依次为绿、红、绿、蓝。已安装 CAD 后，选中 [ColoredAssembly.step](../Tests/Manual/CAD/ColoredAssembly.step)：四个箱体中红色与蓝色是同一原型的两个实例，位置沿 X 相隔 20；另有绿色零件和默认米白零件。[FaceColor.step](../Tests/Fixtures/CAD/FaceColor.step) 的顶面红色、−X 面蓝色、其余绿色。
 3. 正常时回复「通过」；异常时说明步骤、文件、实际现象。验收完成后，在服务终端按 Control-C 停止两个下载服务。
 
@@ -183,7 +183,7 @@ bash Scripts/prepare-sculta.sh
 SCULTA_WASM="$PWD/.build/sculta-ci/sculta.wasm" sh Tests/check.sh --sculta
 ```
 
-按[完整开发构建](#development-build)准备清单后，在另一终端运行以下服务。用户在「扩展」页下载 Sculta，再用 [Parts.sculta](../Tests/Manual/Sculta/Parts.sculta) 检查两个分离的暖白零件和缩略图。完成后停止服务。
+按[完整开发构建](#development-build)准备清单后，在另一终端运行以下服务。用户在「扩展管理」页下载 Sculta，再用 [Parts.sculta](../Tests/Manual/Sculta/Parts.sculta) 检查两个分离的暖白零件和缩略图。完成后停止服务。
 
 ```sh
 python3 -m http.server 18765 --bind 127.0.0.1 --directory .build/modules-sculta/download

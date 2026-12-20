@@ -5,6 +5,15 @@
 	};
 	objectVersion = 56;
 	objects = {
+		000000000000000000000D09 = { isa = PBXFileReference; lastKnownFileType = folder; path = "Sources/QuickLook/Preview/DisplayModes"; sourceTree = SOURCE_ROOT; };
+		000000000000000000000D0A = { isa = PBXBuildFile; fileRef = 000000000000000000000D09; };
+		000000000000000000000D07 = { isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Sources/App/Brand.xcassets"; sourceTree = SOURCE_ROOT; };
+		000000000000000000000D08 = { isa = PBXBuildFile; fileRef = 000000000000000000000D07; };
+		000000000000000000000D00 = { isa = PBXFileReference; lastKnownFileType = image.svg; path = "Docs/Design/Logo.svg"; sourceTree = SOURCE_ROOT; };
+		000000000000000000000D04 = { isa = PBXBuildFile; fileRef = 000000000000000000000D00; };
+		000000000000000000000D01 = { isa = PBXFileReference; lastKnownFileType = image.svg; path = "Docs/Design/Logo-Light.svg"; sourceTree = SOURCE_ROOT; };
+		000000000000000000000D05 = { isa = PBXBuildFile; fileRef = 000000000000000000000D01; };
+		000000000000000000000D06 = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (000000000000000000000D04, 000000000000000000000D05, 000000000000000000000D0A, ); runOnlyForDeploymentPostprocessing = 0; };
 		000000000000000000000B86 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GCode.swift"; sourceTree = "<group>"; };
 		000000000000000000000B87 = { isa = PBXBuildFile; fileRef = 000000000000000000000B86; };
 		000000000000000000000B88 = { isa = PBXBuildFile; fileRef = 000000000000000000000B86; };
@@ -54,6 +63,7 @@
 				"000000000000000000000C04",
 				"000000000000000000000C06",
 				"000000000000000000000C08",
+				"000000000000000000000D08",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -265,6 +275,7 @@
 			productType = "com.apple.product-type.app-extension";
 			buildConfigurationList = "000000000000000000000017";
 			buildPhases = (
+				"000000000000000000000D06",
 				"000000000000000000000014",
 			);
 			buildRules = (
@@ -414,6 +425,10 @@
 				"000000000000000000000C03",
 				"000000000000000000000C05",
 				"000000000000000000000C07",
+				"000000000000000000000D00",
+				"000000000000000000000D01",
+				"000000000000000000000D07",
+				"000000000000000000000D09",
 				"000000000000000000000026",
 			);
 			sourceTree = "<group>";

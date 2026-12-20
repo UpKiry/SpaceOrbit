@@ -4,15 +4,30 @@ import SceneKit
 
 final class PreviewViewController: NSViewController, QLPreviewingController {
     private let cube = ViewCube()
-    private let mode = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let mode = DisplayModeBar()
     private let info = NSTextField(labelWithString: "")
     private let layerSlider = NSSlider(value: 1, minValue: 1, maxValue: 1, target: nil, action: nil)
     private let layerLabel = NSTextField(labelWithString: "")
+    private let pointSlider = NSSlider(value: 2, minValue: 1, maxValue: 8, target: nil, action: nil)
+    private let pointLabel = NSTextField(labelWithString: "点大小")
+    private var pointElements: [SCNGeometryElement] = []
+    private var playbackBottom: NSLayoutConstraint!
+    private let playback = NSVisualEffectView()
+    private let playButton = NSButton()
+    private let restartButton = NSButton()
+    private let loopButton = NSButton()
+    private let timeline = NSSlider(value: 0, minValue: 0, maxValue: 1, target: nil, action: nil)
+    private let timeLabel = NSTextField(labelWithString: "")
+    private var duration: TimeInterval = 0
+    private var playing = false
+    private var looping = true
+    private var timer: Timer?
+    private var lastTick: TimeInterval = 0
     private var toolpath: SCNNode?
-    private var surfaces: [(node: SCNNode, solid: SCNGeometry)] = []
-    private var overlays: [SCNNode] = []
+    private var display: MeshDisplayController?
     private let canvas = OrbitCanvas(frame: NSRect(x: 0, y: 0, width: 800, height: 600))
     private let status = NSTextField(wrappingLabelWithString: "")
+    private let statusIcon = NSImageView()
     private let bar = NSProgressIndicator()
     private lazy var chooseResources = NSButton(title: "授权模型所在文件夹…", target: self, action: #selector(selectResources))
     private let resources = NSPopUpButton(frame: .zero, pullsDown: true)
@@ -28,6 +43,7 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         canvas.autoresizingMask = [.width, .height]
         canvas.preferredFramesPerSecond = 0
         canvas.rendersContinuously = false
+        canvas.isPlaying = false
         canvas.antialiasingMode = .multisampling2X
         canvas.allowsCameraControl = true
         canvas.defaultCameraController.interactionMode = .orbitTurntable
@@ -35,12 +51,8 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         canvas.delegate = cube
         cube.canvas = canvas
         cube.toolTip = "单击切换视角，双击恢复默认方向"
-        mode.addItems(withTitles: ["实体", "线框", "叠加边线"])
-        for (item, icon) in zip(mode.itemArray, ["cube.fill", "cube", "square.3.layers.3d"]) {
-            item.image = NSImage(systemSymbolName: icon, accessibilityDescription: nil)
-        }
         mode.target = self
-        mode.action = #selector(selectDisplayMode)
+        mode.action = #selector(selectDisplayMode(_:))
         info.font = .monospacedDigitSystemFont(ofSize: 12, weight: .regular)
         info.maximumNumberOfLines = 2
         info.lineBreakMode = .byTruncatingTail
@@ -58,10 +70,13 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         bar.maxValue = Double(LoadingStage.framing.rawValue + 1)
         bar.isHidden = true
 
-        let brand = NSTextField(labelWithString: "SpaceOrbit")
-        brand.font = .systemFont(ofSize: 12, weight: .medium)
-        brand.textColor = .secondaryLabelColor
-        for item in [resources, chooseResources, status, bar, brand, mode, info, cube, layerSlider, layerLabel] as [NSView] {
+        let brand = PreviewBrand()
+        brand.imageScaling = .scaleProportionallyUpOrDown
+        brand.setAccessibilityLabel("SpaceOrbit")
+        statusIcon.imageScaling = .scaleProportionallyUpOrDown
+        statusIcon.contentTintColor = .secondaryLabelColor
+        statusIcon.isHidden = true
+        for item in [resources, chooseResources, status, statusIcon, bar, brand, mode, info, cube, layerSlider, layerLabel, pointSlider, pointLabel] as [NSView] {
             item.translatesAutoresizingMaskIntoConstraints = false
             container.addSubview(item)
         }
@@ -69,11 +84,72 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         layerSlider.action = #selector(selectLayer)
         layerSlider.isHidden = true
         layerLabel.isHidden = true
+        pointSlider.setAccessibilityLabel("点大小")
+        layerSlider.setAccessibilityLabel("显示层数")
+        timeline.setAccessibilityLabel("动画进度")
+        pointSlider.target = self
+        pointSlider.action = #selector(selectPointSize)
+        pointSlider.isHidden = true
+        pointLabel.isHidden = true
+        playback.material = .hudWindow
+        playback.blendingMode = .withinWindow
+        playback.wantsLayer = true
+        playback.layer?.cornerRadius = 12
+        playback.isHidden = true
+        container.addSubview(playback)
+        playback.translatesAutoresizingMaskIntoConstraints = false
+        for button in [playButton, restartButton, loopButton] {
+            button.bezelStyle = .texturedRounded
+            button.imagePosition = .imageOnly
+        }
+        restartButton.image = NSImage(systemSymbolName: "backward.end.fill", accessibilityDescription: "回到开头")
+        restartButton.toolTip = "回到开头"
+        restartButton.target = self
+        restartButton.action = #selector(restartAnimation)
+        loopButton.image = NSImage(systemSymbolName: "repeat", accessibilityDescription: "循环")
+        loopButton.toolTip = "循环播放"
+        loopButton.target = self
+        loopButton.action = #selector(toggleLoop)
+        playButton.target = self
+        playButton.action = #selector(togglePlayback)
+        timeline.target = self
+        timeline.action = #selector(seekAnimation)
+        timeLabel.alignment = .center
+        timeLabel.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
+        for item in [playButton, restartButton, loopButton, timeline, timeLabel] as [NSView] {
+            item.translatesAutoresizingMaskIntoConstraints = false
+            playback.addSubview(item)
+        }
         let width = bar.widthAnchor.constraint(equalToConstant: 240)
         width.priority = .defaultHigh
+        playbackBottom = playback.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -12)
         NSLayoutConstraint.activate([
+            playback.centerXAnchor.constraint(equalTo: container.centerXAnchor),
+            playbackBottom,
+            playback.widthAnchor.constraint(equalToConstant: 260),
+            playback.heightAnchor.constraint(equalToConstant: 74),
+            playButton.centerYAnchor.constraint(equalTo: playback.topAnchor, constant: 23),
+            playButton.trailingAnchor.constraint(equalTo: timeLabel.leadingAnchor, constant: -8),
+            restartButton.centerYAnchor.constraint(equalTo: playButton.centerYAnchor),
+            restartButton.leadingAnchor.constraint(equalTo: playback.leadingAnchor, constant: 12),
+            timeLabel.centerXAnchor.constraint(equalTo: playback.centerXAnchor),
+            timeLabel.centerYAnchor.constraint(equalTo: playButton.centerYAnchor),
+            loopButton.centerYAnchor.constraint(equalTo: playButton.centerYAnchor),
+            loopButton.trailingAnchor.constraint(equalTo: playback.trailingAnchor, constant: -12),
+            timeline.leadingAnchor.constraint(equalTo: playback.leadingAnchor, constant: 12),
+            timeline.trailingAnchor.constraint(equalTo: playback.trailingAnchor, constant: -12),
+            timeline.bottomAnchor.constraint(equalTo: playback.bottomAnchor, constant: -8),
+            statusIcon.centerXAnchor.constraint(equalTo: container.centerXAnchor),
+            statusIcon.bottomAnchor.constraint(equalTo: status.topAnchor, constant: -12),
+            statusIcon.widthAnchor.constraint(equalToConstant: 36),
+            statusIcon.heightAnchor.constraint(equalToConstant: 36),
+            pointLabel.leadingAnchor.constraint(equalTo: mode.leadingAnchor),
+            pointLabel.topAnchor.constraint(equalTo: mode.topAnchor),
+            pointSlider.leadingAnchor.constraint(equalTo: pointLabel.leadingAnchor),
+            pointSlider.topAnchor.constraint(equalTo: pointLabel.bottomAnchor, constant: 4),
+            pointSlider.widthAnchor.constraint(equalToConstant: 140),
             layerLabel.leadingAnchor.constraint(equalTo: mode.leadingAnchor),
-            layerLabel.topAnchor.constraint(equalTo: mode.bottomAnchor, constant: 8),
+            layerLabel.topAnchor.constraint(equalTo: mode.topAnchor),
             layerSlider.leadingAnchor.constraint(equalTo: mode.leadingAnchor),
             layerSlider.topAnchor.constraint(equalTo: layerLabel.bottomAnchor, constant: 3),
             layerSlider.widthAnchor.constraint(equalToConstant: 160),
@@ -85,6 +161,7 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
             bar.centerXAnchor.constraint(equalTo: container.centerXAnchor),
             bar.topAnchor.constraint(equalTo: container.centerYAnchor, constant: 6),
             bar.widthAnchor.constraint(lessThanOrEqualTo: container.widthAnchor, multiplier: 0.7), width,
+            mode.widthAnchor.constraint(equalToConstant: 176),
             mode.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 16),
             mode.topAnchor.constraint(equalTo: container.topAnchor, constant: 14),
             cube.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -12),
@@ -98,10 +175,19 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
             info.trailingAnchor.constraint(lessThanOrEqualTo: cube.leadingAnchor, constant: -6),
             info.bottomAnchor.constraint(equalTo: brand.topAnchor, constant: -4),
             brand.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 18),
+            brand.widthAnchor.constraint(equalToConstant: 118),
+            brand.heightAnchor.constraint(equalToConstant: 30),
             brand.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -14)
         ])
         view = container
         preferredContentSize = container.frame.size
+    }
+
+    override func viewDidLayout() {
+        super.viewDidLayout()
+        guard !playback.isHidden else { return }
+        let offset: CGFloat = max(info.frame.maxX, resources.isHidden ? 0 : resources.frame.maxX) + 12 > playback.frame.minX ? -112 : -12
+        if playbackBottom.constant != offset { playbackBottom.constant = offset }
     }
 
     @objc private func selectLayer() {
@@ -112,50 +198,113 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         canvas.setNeedsDisplay(canvas.bounds)
     }
 
+    @objc private func selectPointSize() {
+        for element in pointElements {
+            element.pointSize = CGFloat(pointSlider.doubleValue)
+            element.maximumPointScreenSpaceRadius = CGFloat(pointSlider.doubleValue)
+        }
+        canvas.needsDisplay = true
+    }
+
+    private func updatePlayback() {
+        playButton.image = NSImage(systemSymbolName: playing ? "pause.fill" : "play.fill", accessibilityDescription: playing ? "暂停" : "播放")
+        playButton.toolTip = playing ? "暂停" : "播放"
+        loopButton.contentTintColor = looping ? .controlAccentColor : .secondaryLabelColor
+        timeline.doubleValue = canvas.sceneTime
+        timeLabel.stringValue = String(format: "%.1f / %.1f s", canvas.sceneTime, duration)
+    }
+
+    private func setPlaying(_ value: Bool) {
+        playing = value
+        timer?.invalidate()
+        timer = nil
+        if value {
+            if canvas.sceneTime >= duration { canvas.sceneTime = 0 }
+            lastTick = ProcessInfo.processInfo.systemUptime
+            timer = Timer.scheduledTimer(withTimeInterval: 1 / 30, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated { self?.tickAnimation() }
+            }
+        }
+        updatePlayback()
+    }
+
+    private func tickAnimation() {
+        let now = ProcessInfo.processInfo.systemUptime
+        let next = canvas.sceneTime + now - lastTick
+        lastTick = now
+        if next >= duration {
+            canvas.sceneTime = looping ? next.truncatingRemainder(dividingBy: duration) : duration
+            if !looping { setPlaying(false) }
+        } else { canvas.sceneTime = next }
+        canvas.needsDisplay = true
+        updatePlayback()
+    }
+
+    @objc private func togglePlayback() { setPlaying(!playing) }
+    @objc private func restartAnimation() {
+        canvas.sceneTime = 0
+        lastTick = ProcessInfo.processInfo.systemUptime
+        canvas.needsDisplay = true
+        updatePlayback()
+    }
+    @objc private func toggleLoop() { looping.toggle(); updatePlayback() }
+    @objc private func seekAnimation() {
+        canvas.sceneTime = timeline.doubleValue
+        lastTick = ProcessInfo.processInfo.systemUptime
+        canvas.needsDisplay = true
+        updatePlayback()
+    }
+
+    private func configureAnimation(_ content: SCNNode, module: Module?) {
+        duration = 0
+        func configure(_ node: SCNNode) {
+            for key in node.animationKeys {
+                guard let player = node.animationPlayer(forKey: key) else { continue }
+                player.animation.usesSceneTimeBase = true
+                player.animation.isRemovedOnCompletion = false
+                player.animation.fillsForward = true
+                duration = max(duration, player.animation.duration)
+            }
+        }
+        configure(content)
+        content.enumerateChildNodes { node, _ in configure(node) }
+        guard duration.isFinite, duration > 0 else { duration = 0; return }
+        canvas.sceneTime = 0
+        timeline.maxValue = duration
+        playback.isHidden = false
+        setPlaying(module == .gltf ? OrbitPreferences.autoplay : true)
+    }
+
     private func clearControls() {
+        if playing { setPlaying(false) }
+        timer?.invalidate()
+        timer = nil
+        playback.isHidden = true
         toolpath = nil
         layerSlider.isHidden = true
         layerLabel.isHidden = true
-        mode.selectItem(at: 0)
+        pointSlider.isHidden = true
+        pointLabel.isHidden = true
+        pointElements.removeAll()
+        mode.selectedSegment = 0
         mode.isHidden = true
         cube.isHidden = true
         resources.isHidden = true
         resources.removeAllItems()
         info.stringValue = ""
         info.isHidden = true
-        surfaces.removeAll()
-        overlays.removeAll()
+        display = nil
     }
 
-    @objc private func selectDisplayMode() {
-        overlays.forEach { $0.removeFromParentNode() }
-        overlays.removeAll()
-        let index = mode.indexOfSelectedItem
-        for (node, solid) in surfaces {
-            node.geometry = solid
-            guard index != 0 else { continue }
-            // Reuse the original buffers, excluding vertex colors from the line pass.
-            let lines = SCNGeometry(sources: solid.sources(for: .vertex), elements: solid.elements)
-            let ink = SCNMaterial()
-            ink.lightingModel = .constant
-            ink.diffuse.contents = index == 1 ? NSColor.labelColor : NSColor(white: 0.13, alpha: 1)
-            ink.fillMode = .lines
-            ink.isDoubleSided = true
-            lines.materials = [ink]
-            if index == 1 {
-                node.geometry = lines
-            } else {
-                ink.writesToDepthBuffer = false
-                let overlay = SCNNode(geometry: lines)
-                overlay.renderingOrder = 10
-                node.addChildNode(overlay)
-                overlays.append(overlay)
-            }
-        }
+    @objc private func selectDisplayMode(_ sender: NSSegmentedControl) {
+        guard sender.selectedSegment >= 0 else { return }
+        display?.apply(sender.selectedSegment)
         canvas.needsDisplay = true
     }
 
     private func show(_ stage: LoadingStage) {
+        statusIcon.image = NSImage(systemSymbolName: "cube.transparent", accessibilityDescription: nil)
+        statusIcon.isHidden = false
         status.stringValue = stage.title
         status.isHidden = false
         bar.doubleValue = Double(stage.rawValue)
@@ -164,6 +313,7 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
 
     override func viewDidDisappear() {
         super.viewDidDisappear()
+        if playing { setPlaying(false) }
         request = UUID()
         resourcePanel?.cancel(nil)
         worker?.cancel()
@@ -257,6 +407,7 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         show(.reading)
         if let module = Module.resolve(url.pathExtension), let package = ModulePackage.current(module),
            let directory = package.directory(for: module), !FileManager.default.fileExists(atPath: directory.path) {
+            statusIcon.image = NSImage(systemSymbolName: "arrow.down.circle", accessibilityDescription: nil)
             status.stringValue = "\(url.lastPathComponent)\n请在 SpaceOrbit 中安装 \(module.rawValue) 模块。"
             bar.isHidden = true
             return
@@ -288,16 +439,13 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         switch result {
         case .success(let model):
             status.isHidden = true
+            statusIcon.isHidden = true
             showResources(for: url, files: (model.content as? ResourceListing)?.loadedResources ?? [])
             canvas.scene = model.scene
             canvas.pointOfView = model.camera
             canvas.defaultCameraController.automaticTarget = false
             canvas.defaultCameraController.target = SCNVector3Zero
-            var found: [(node: SCNNode, solid: SCNGeometry)] = []
-            model.content.enumerateChildNodes { node, _ in
-                if let geometry = node.geometry { found.append((node, geometry)) }
-            }
-            surfaces = found
+            display = MeshDisplayController(content: model.content)
             if Module.resolve(url.pathExtension) == .toolpath,
                let metadata = GCodeStatistics(node: model.content),
                metadata.layers > 0 {
@@ -312,7 +460,10 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
                 selectLayer()
                 let time = "\(Int(metadata.seconds / 60)) 分钟"
                 let length = "\((metadata.filamentMM / 1000).formatted()) m"
-                info.stringValue = "估计时间 \(time)  ·  耗材 \(length)"
+                let legend = NSMutableAttributedString(string: "● 挤出    ● 空移\n估计时间 \(time)  ·  耗材 \(length)")
+                legend.addAttribute(.foregroundColor, value: NSColor.systemOrange, range: NSRange(location: 0, length: 1))
+                legend.addAttribute(.foregroundColor, value: NSColor.systemGray, range: NSRange(location: 8, length: 1))
+                info.attributedStringValue = legend
                 info.isHidden = false
             } else if let data = model.info {
                 let format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...3))
@@ -328,14 +479,94 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
                 info.isHidden = false
             }
             cube.isHidden = false
-            mode.isHidden = false
+            let module = Module.resolve(url.pathExtension)
+            if module == .gltf || module == .scene { configureAnimation(model.content, module: module) }
+            mode.isHidden = module == .cloud || module == .toolpath
+            if module == .cloud {
+                var count = 0
+                func collect(_ node: SCNNode) {
+                    guard let geometry = node.geometry else { return }
+                    let points = geometry.elements.filter { $0.primitiveType == .point }
+                    count += points.reduce(0) { $0 + $1.primitiveCount }
+                    pointElements += points
+                    for level in geometry.levelsOfDetail ?? [] {
+                        pointElements += level.geometry?.elements.filter { $0.primitiveType == .point } ?? []
+                    }
+                }
+                collect(model.content)
+                model.content.enumerateChildNodes { node, _ in collect(node) }
+                if let data = model.info {
+                    let extent = data.dimensions.map { Double($0).formatted(.number.precision(.fractionLength(0...3))) }
+                    let file = data.bytes.map { "  ·  " + ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file) } ?? ""
+                    info.stringValue = "采样范围 " + extent.joined(separator: " × ") + "\n采样点数 " + count.formatted() + file
+                }
+                pointSlider.isHidden = pointElements.isEmpty
+                pointLabel.isHidden = pointElements.isEmpty
+                if let first = pointElements.first { pointSlider.doubleValue = Double(first.pointSize) }
+            }
         case .failure(let error):
+            statusIcon.image = NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: nil)
+            statusIcon.isHidden = false
             showResources(for: url, files: [])
             if error is GLTFResourceAccessDenied {
+                statusIcon.image = NSImage(systemSymbolName: "folder.badge.questionmark", accessibilityDescription: nil)
                 resourceModel = url
                 chooseResources.isHidden = false
             }
             status.stringValue = error.localizedDescription
+        }
+    }
+}
+
+/// Segments use the same order as MeshDisplayController.apply.
+private final class DisplayModeBar: NSSegmentedControl {
+    private static let modes = [
+        ("Surface", "模型本体", "circle.fill"),
+        ("Edges", "本体 + 锐利边缘", "cube"),
+        ("Overlay", "本体 + 线框", "hexagon.fill"),
+        ("Wireframe", "仅线框", "hexagon")
+    ]
+
+    init() {
+        super.init(frame: .zero)
+        segmentCount = Self.modes.count
+        trackingMode = .selectOne
+        segmentStyle = .capsule
+        segmentDistribution = .fillEqually
+        controlSize = .large
+        setAccessibilityLabel("显示模式")
+        selectedSegment = 0
+        updateIcons()
+    }
+
+    required init?(coder: NSCoder) { fatalError("Programmatic control") }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        if segmentCount == Self.modes.count { updateIcons() }
+    }
+
+    private func updateIcons() {
+        let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        let bundle = Bundle(for: PreviewViewController.self)
+        for (index, (name, title, fallback)) in Self.modes.enumerated() {
+            var icon: NSImage?
+            if let url = bundle.url(forResource: name, withExtension: "svg", subdirectory: "DisplayModes"),
+               var svg = try? String(contentsOf: url, encoding: .utf8) {
+                if dark {
+                    svg = svg.replacingOccurrences(of: "#47277E", with: "#E4D8FF")
+                        .replacingOccurrences(of: "#6241AA", with: name == "Wireframe" ? "#C8ADFF" : "#7954C9")
+                        .replacingOccurrences(of: "#8966D5", with: "#BB9AFF")
+                }
+                icon = NSImage(data: Data(svg.utf8))
+            }
+            if let icon {
+                icon.size = NSSize(width: 20 * icon.size.width / icon.size.height, height: 20)
+                icon.isTemplate = false
+                icon.accessibilityDescription = title
+            }
+            setImage(icon ?? NSImage(systemSymbolName: fallback, accessibilityDescription: title), forSegment: index)
+            setToolTip(title, forSegment: index)
         }
     }
 }
@@ -444,5 +675,24 @@ private final class ViewCube: NSView, SCNSceneRendererDelegate {
         } else if let face = targets.first(where: { $0.0.contains(point) }) {
             canvas?.face(face.1)
         }
+    }
+}
+
+private final class PreviewBrand: NSImageView {
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        updateLogo()
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        updateLogo()
+    }
+
+    private func updateLogo() {
+        let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        let bundle = Bundle(for: PreviewViewController.self)
+        let url = bundle.url(forResource: dark ? "Logo-Light" : "Logo", withExtension: "svg")
+        image = url.flatMap { NSImage(contentsOf: $0) }
     }
 }

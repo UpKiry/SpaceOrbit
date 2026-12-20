@@ -116,3 +116,39 @@ struct ModulePackage: Decodable {
         try fm.moveItem(at: staging, to: target)
     }
 }
+
+/// Read on each request, including when Quick Look reuses an extension process.
+/// Keep settings outside verified, version-specific package directories.
+enum OrbitPreferences {
+    private static func location(_ module: Module, _ key: String) -> URL? {
+        ModulePackage.current(module)?.directory(for: module)?
+            .deletingLastPathComponent().appendingPathComponent("\(module.rawValue).\(key)")
+    }
+
+    static func isEnabled(_ id: String) -> Bool {
+        guard let module = Module(rawValue: id), !module.bundled,
+              let url = location(module, "disabled") else { return true }
+        return !FileManager.default.fileExists(atPath: url.path)
+    }
+
+    static func setEnabled(_ enabled: Bool, for id: String) {
+        guard let module = Module(rawValue: id), !module.bundled,
+              let url = location(module, "disabled") else { return }
+        setMarker(!enabled, at: url)
+    }
+
+    static var autoplay: Bool {
+        get {
+            guard let url = location(.gltf, "paused") else { return true }
+            return !FileManager.default.fileExists(atPath: url.path)
+        }
+        set {
+            if let url = location(.gltf, "paused") { setMarker(!newValue, at: url) }
+        }
+    }
+
+    private static func setMarker(_ present: Bool, at url: URL) {
+        if present { try? Data().write(to: url, options: .atomic) }
+        else { try? FileManager.default.removeItem(at: url) }
+    }
+}

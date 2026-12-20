@@ -27,6 +27,11 @@ build() {
     swiftc -O -swift-version 5 -target "$(uname -m)-apple-macosx14.0" \
         -module-cache-path "$PWD/.build/modules" -module-name "$name" \
         Sources/Shared/Core/*.swift "$@" -o "$bundle/Contents/MacOS/$name"
+    if [[ "$name" == SpatialPreview ]]; then
+        mkdir -p "$bundle/Contents/Resources"
+        cp Docs/Design/Logo{,-Light}.svg "$bundle/Contents/Resources/"
+        cp -R Sources/QuickLook/Preview/DisplayModes "$bundle/Contents/Resources/"
+    fi
     if [[ "$name" == SpaceOrbit ]]; then
         local icon_info="$stage/AppIcon-info.plist"
         mkdir -p "$bundle/Contents/Resources"
@@ -34,7 +39,7 @@ build() {
         xcrun actool --output-format human-readable-text --errors --warnings --notices \
             --output-partial-info-plist "$icon_info" --app-icon AppIcon \
             --minimum-deployment-target 14.0 --platform macosx --target-device mac \
-            --compile "$bundle/Contents/Resources" Sources/App/AppIcon.icon
+            --compile "$bundle/Contents/Resources" Sources/App/AppIcon.icon Sources/App/Brand.xcassets
         python3 - "$bundle/Contents/Info.plist" "$icon_info" <<'PYICON'
 import plistlib
 import sys

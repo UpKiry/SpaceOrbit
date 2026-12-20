@@ -29,7 +29,7 @@
 
 ## 手动预览样本
 
-在 Finder 打开 [Manual](Manual)，进入模块子目录，选中模型按空格，用方向键切换。可选模块需先在 SpaceOrbit 的「扩展」页安装。缩略图在 Finder 图标视图单独检查。安装、卸载和排障步骤见[用户手动验收](../Docs/development.md#manual)。
+在 Finder 打开 [Manual](Manual)，进入模块子目录，选中模型按空格，用方向键切换。可选模块需先在 SpaceOrbit 的「扩展管理」页安装。缩略图在 Finder 图标视图单独检查。安装、卸载和排障步骤见[用户手动验收](../Docs/development.md#manual)。
 
 | 模块 | 样本 | 预期画面 |
 | --- | --- | --- |

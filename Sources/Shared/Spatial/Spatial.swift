@@ -153,6 +153,11 @@ struct SpatialScene {
 
     init(url: URL, purpose: Purpose = .preview, report: @escaping LoadingReport = { _ in }) throws {
         guard let module = Module.resolve(url.pathExtension) else { throw MeshError.unsupported }
+        guard OrbitPreferences.isEnabled(module.rawValue) else {
+            throw NSError(domain: "dev.spaceorbit.modules", code: 1, userInfo: [
+                NSLocalizedDescriptionKey: "\(module.rawValue) 模块已停用。请在 SpaceOrbit 的扩展管理中启用。"
+            ])
+        }
         let decoder: any SpatialDecoder
         switch module {
         case .mesh: decoder = MeshDecoder()
@@ -216,5 +221,196 @@ struct SpatialScene {
             light(.directional, 760, SCNVector3(-2,4,3))
             light(.directional, 420, SCNVector3(3,2,-3))
         }
+    }
+}
+
+import simd
+
+/// Keeps the authored geometry intact while displaying derived edge geometry.
+@MainActor final class MeshDisplayController {
+    private struct Point: Hashable, Comparable {
+        let x, y, z: Float
+        static func < (a: Self, b: Self) -> Bool {
+            if a.x != b.x { return a.x < b.x }
+            if a.y != b.y { return a.y < b.y }
+            return a.z < b.z
+        }
+    }
+    private struct Edge: Hashable {
+        let a, b: Point
+        init(_ a: Point, _ b: Point) {
+            if a < b { self.a = a; self.b = b } else { self.a = b; self.b = a }
+        }
+    }
+    private struct Adjacent {
+        let a, b: UInt32
+        let normal: SIMD3<Float>
+        var sharp = false
+        var count = 1
+    }
+    private struct Entry {
+        let node: SCNNode
+        let original: SCNGeometry
+        var wire: SCNGeometry?
+        var sharp: SCNGeometry?
+        var prepared = false
+        var overlay: SCNNode?
+    }
+    private var entries: [Entry] = []
+    private var work: Task<Void, Never>?
+    private var generation = 0
+    init(content: SCNNode) {
+        if let geometry = content.geometry {
+            entries.append(Entry(node: content, original: geometry))
+        }
+        content.enumerateChildNodes { node, _ in
+            if let geometry = node.geometry {
+                entries.append(Entry(node: node, original: geometry))
+            }
+        }
+    }
+
+    deinit { work?.cancel() }
+
+    func apply(_ mode: Int) {
+        generation += 1
+        let current = generation
+        work?.cancel()
+        work = nil
+        for i in entries.indices {
+            entries[i].overlay?.removeFromParentNode()
+            entries[i].overlay = nil
+            entries[i].node.geometry = entries[i].original
+            if mode == 2 || mode == 3 {
+                if entries[i].wire == nil {
+                    let wire = entries[i].original.copy() as! SCNGeometry
+                    let line = SCNMaterial()
+                    line.fillMode = .lines
+                    line.lightingModel = .constant
+                    line.isDoubleSided = true
+                    line.diffuse.contents = NSColor.secondaryLabelColor
+                    wire.materials = [line]
+                    entries[i].wire = wire
+                }
+                if let wire = entries[i].wire {
+                    if mode == 3 {
+                        entries[i].node.geometry = wire
+                    } else {
+                        let overlay = SCNNode(geometry: wire)
+                        overlay.castsShadow = false
+                        overlay.renderingOrder = 1
+                        entries[i].node.addChildNode(overlay)
+                        entries[i].overlay = overlay
+                    }
+                }
+            } else if mode == 1, entries[i].prepared {
+                showSharp(at: i)
+            }
+        }
+        guard mode == 1 else { return }
+        let pending = entries.indices.filter { !entries[$0].prepared }.map { ($0, entries[$0].original) }
+        guard !pending.isEmpty else { return }
+        work = Task.detached(priority: .userInitiated) { [weak self] in
+            for (index, geometry) in pending {
+                if Task.isCancelled { return }
+                let sharp = Self.makeSharpEdges(geometry)
+                if Task.isCancelled { return }
+                await MainActor.run { [weak self] in
+                    guard let self, self.generation == current else { return }
+                    self.entries[index].sharp = sharp
+                    self.entries[index].prepared = true
+                    self.showSharp(at: index)
+                }
+            }
+        }
+    }
+
+    private func showSharp(at index: Int) {
+        guard let geometry = entries[index].sharp else { return }
+        let overlay = SCNNode(geometry: geometry)
+        overlay.castsShadow = false
+        entries[index].node.addChildNode(overlay)
+        entries[index].overlay = overlay
+    }
+
+    nonisolated static func makeSharpEdges(_ geometry: SCNGeometry) -> SCNGeometry? {
+        guard let source = geometry.sources(for: .vertex).first,
+              source.componentsPerVector >= 3, source.usesFloatComponents,
+              [4, 8].contains(source.bytesPerComponent),
+              source.vectorCount > 0 else { return nil }
+        let data = source.data as NSData
+        func point(_ index: UInt32) -> Point? {
+            guard Int(index) < source.vectorCount else { return nil }
+            let offset = source.dataOffset + Int(index) * source.dataStride
+            guard offset >= 0, offset + 3 * source.bytesPerComponent <= data.length else { return nil }
+            func component(_ n: Int) -> Float {
+                let p = data.bytes.advanced(by: offset + n * source.bytesPerComponent)
+                if source.bytesPerComponent == 4 {
+                    var value: Float = 0
+                    memcpy(&value, p, 4)
+                    return value
+                }
+                var value: Double = 0
+                memcpy(&value, p, 8)
+                return Float(value)
+            }
+            let p = Point(x: component(0), y: component(1), z: component(2))
+            return p.x.isFinite && p.y.isFinite && p.z.isFinite ? p : nil
+        }
+        func vector(_ p: Point) -> SIMD3<Float> { SIMD3(p.x, p.y, p.z) }
+        var edges: [Edge: Adjacent] = [:]
+        for element in geometry.elements where element.primitiveType == .triangles {
+            let bytes = (element.data ?? Data()) as NSData
+            let width = element.bytesPerIndex
+            // STL and generated meshes use sequential vertices without an index buffer.
+            let implicit = width == 0 || bytes.length == 0
+            guard implicit ? element.primitiveCount * 3 <= source.vectorCount :
+                ([1, 2, 4].contains(width) && element.primitiveCount * 3 * width <= bytes.length) else { continue }
+            func index(_ n: Int) -> UInt32 {
+                if implicit { return UInt32(n) }
+                var value: UInt32 = 0
+                memcpy(&value, bytes.bytes.advanced(by: n * width), width)
+                return value
+            }
+            for triangle in 0..<element.primitiveCount {
+                if triangle % 4096 == 0 && Task.isCancelled { return nil }
+                let ids = (0..<3).map { index(triangle * 3 + $0) }
+                guard let a = point(ids[0]), let b = point(ids[1]), let c = point(ids[2]) else { continue }
+                let normal = simd_cross(vector(b) - vector(a), vector(c) - vector(a))
+                let length = simd_length(normal)
+                guard length > 0, length.isFinite else { continue }
+                let unit = normal / length
+                let points = [a, b, c]
+                for j in 0..<3 {
+                    let k = (j + 1) % 3
+                    let key = Edge(points[j], points[k])
+                    if var existing = edges[key] {
+                        existing.count += 1
+                        if simd_dot(existing.normal, unit) < 0.8660254 { existing.sharp = true }
+                        edges[key] = existing
+                    } else {
+                        edges[key] = Adjacent(a: ids[j], b: ids[k], normal: unit)
+                    }
+                }
+            }
+        }
+        func lines(_ selected: [UInt32]) -> SCNGeometry? {
+            guard !selected.isEmpty else { return nil }
+            let bytes = selected.withUnsafeBytes { Data($0) }
+            let element = SCNGeometryElement(data: bytes, primitiveType: .line,
+                                             primitiveCount: selected.count / 2, bytesPerIndex: 4)
+            let result = SCNGeometry(sources: [source], elements: [element])
+            let material = SCNMaterial()
+            material.lightingModel = .constant
+            material.diffuse.contents = NSColor.secondaryLabelColor
+            material.isDoubleSided = true
+            result.materials = [material]
+            return result
+        }
+        var sharp: [UInt32] = []
+        for edge in edges.values {
+            if edge.sharp || edge.count != 2 { sharp.append(contentsOf: [edge.a, edge.b]) }
+        }
+        return lines(sharp)
     }
 }

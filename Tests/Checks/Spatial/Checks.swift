@@ -25,6 +25,19 @@ import SceneKit
             return try GLTFChecks.run(in: directory)
         }
         try checkPackage(in: directory)
+        // Two coplanar triangles with duplicated vertices share a hidden diagonal.
+        let a = SCNVector3(0, 0, 0), b = SCNVector3(1, 0, 0)
+        let c = SCNVector3(1, 1, 0), d = SCNVector3(0, 1, 0)
+        for indexed in [false, true] {
+            let source = SCNGeometrySource(vertices: indexed ? [a,b,c,d] : [a,b,c,a,c,d])
+            let faces = indexed ? SCNGeometryElement(indices: [UInt16(0),1,2,0,2,3], primitiveType: .triangles)
+                : SCNGeometryElement(data: nil, primitiveType: .triangles, primitiveCount: 2, bytesPerIndex: 0)
+            let quad = SCNGeometry(sources: [source], elements: [faces])
+            precondition(MeshDisplayController.makeSharpEdges(quad)?.firstMaterial != nil)
+            precondition(MeshDisplayController.makeSharpEdges(quad)?.elements.first?.primitiveCount == 4)
+        }
+        precondition(OrbitPreferences.isEnabled(Module.mesh.rawValue))
+        print("OK indexed and implicit sharp edges")
         for (name, count) in [("Ring.stl", 768), ("Pyramid.obj", 6), ("Diamond.ply", 8), ("Prism.off", 8)] {
             let url = URL(fileURLWithPath: "Tests/Manual/Mesh/" + name)
             for purpose in [SpatialScene.Purpose.preview, .thumbnail] {

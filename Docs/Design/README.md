@@ -1,5 +1,7 @@
 # SpaceOrbit 品牌与图标
 
+[主界面与 Quick Look 设计稿](SpaceOrbit-界面设计.fig) · [界面与交互说明](Interface.md)
+
 SpaceOrbit 使用点云球体和轨道作为图形标志，字标采用 Avenir Next Demi Bold。浅色与深色背景分别使用对应的 SVG。
 
 ![Icon Composer 的 macOS 图标预览](Icon-Preview.png)
@@ -9,7 +11,7 @@ SpaceOrbit 使用点云球体和轨道作为图形标志，字标采用 Avenir N
 - [Logo.svg](Logo.svg) 和 [Logo-Light.svg](Logo-Light.svg) 为横向标志，文字可编辑，依赖系统字体。
 - [Mark.svg](Mark.svg) 为独立图形标志。
 - [IconSources](IconSources/) 保存点云与连续星环的矢量源文件。
-- 原生 Icon Composer 工程位于 [AppIcon.icon](../../../Sources/App/AppIcon.icon/)。工程包含星环和点云两层图形、紫色渐变背景和液态玻璃设置。Xcode 和本地打包脚本均编译该工程。
+- 原生 Icon Composer 工程位于 [AppIcon.icon](../../Sources/App/AppIcon.icon/)。工程包含星环和点云两层图形、紫色渐变背景和液态玻璃设置。Xcode 和本地打包脚本均编译该工程。
 
 ## 更新图标
 

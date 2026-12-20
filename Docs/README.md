@@ -11,7 +11,7 @@
 | 第三方许可与源码获取 | [第三方许可](third-party-notices.md) |
 | 版本号、预发布与构建号 | [版本规范](versioning.md) |
 | 模块限制 | [Scene](scene.md)、[Point Cloud](pointcloud.md)、[G-code](gcode.md) |
-| 图标与矢量源文件 | [品牌与图标](Design/SpaceOrbit/README.md) |
+| 图标与矢量源文件 | [品牌与图标](Design/README.md) |
 | 后续工作与验证目标 | [路线图](roadmap.md) |
 | 协作边界 | [AGENTS.md](../AGENTS.md) |
 
