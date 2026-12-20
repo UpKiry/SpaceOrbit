@@ -33,7 +33,14 @@ import SceneKit
             let faces = indexed ? SCNGeometryElement(indices: [UInt16(0),1,2,0,2,3], primitiveType: .triangles)
                 : SCNGeometryElement(data: nil, primitiveType: .triangles, primitiveCount: 2, bytesPerIndex: 0)
             let quad = SCNGeometry(sources: [source], elements: [faces])
-            precondition(MeshDisplayController.makeSharpEdges(quad)?.firstMaterial != nil)
+            for (base, expected) in [(NSColor.white, NSColor.black), (.lightGray, .black), (.black, .white)] {
+                let material = SCNMaterial()
+                material.diffuse.contents = base
+                quad.materials = [material]
+                let sharp = MeshDisplayController.makeSharpEdges(quad)
+                precondition(sharp?.firstMaterial?.diffuse.contents as? NSColor == expected)
+                precondition(material.diffuse.contents as? NSColor == base)
+            }
             precondition(MeshDisplayController.makeSharpEdges(quad)?.elements.first?.primitiveCount == 4)
         }
         precondition(OrbitPreferences.isEnabled(Module.mesh.rawValue))

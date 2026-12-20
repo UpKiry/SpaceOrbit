@@ -245,6 +245,7 @@ import simd
     private struct Adjacent {
         let a, b: UInt32
         let normal: SIMD3<Float>
+        let slot: Int
         var sharp = false
         var count = 1
     }
@@ -284,18 +285,21 @@ import simd
             if mode == 2 || mode == 3 {
                 if entries[i].wire == nil {
                     let wire = entries[i].original.copy() as! SCNGeometry
-                    let line = SCNMaterial()
-                    line.fillMode = .lines
-                    line.lightingModel = .constant
-                    line.isDoubleSided = true
-                    line.diffuse.contents = NSColor.secondaryLabelColor
-                    wire.materials = [line]
                     entries[i].wire = wire
                 }
                 if let wire = entries[i].wire {
+                    let original = entries[i].original
                     if mode == 3 {
+                        let line = SCNMaterial()
+                        line.fillMode = .lines
+                        line.isDoubleSided = true
+                        line.lightingModel = .constant
+                        line.diffuse.contents = NSColor.black
+                        line.emission.contents = NSColor.labelColor
+                        wire.materials = [line]
                         entries[i].node.geometry = wire
                     } else {
+                        wire.materials = Self.contrastLines(original)
                         let overlay = SCNNode(geometry: wire)
                         overlay.castsShadow = false
                         overlay.renderingOrder = 1
@@ -333,6 +337,38 @@ import simd
         entries[index].overlay = overlay
     }
 
+    // Constant lighting keeps the sampled base color independent of scene lights.
+    nonisolated static func contrastLines(_ geometry: SCNGeometry) -> [SCNMaterial] {
+        let colored = !geometry.sources(for: .color).isEmpty
+        return (geometry.materials.isEmpty ? [SCNMaterial()] : geometry.materials).map { source in
+            let line = SCNMaterial()
+            line.fillMode = .lines
+            line.lightingModel = .constant
+            line.isDoubleSided = true
+            let base = source.diffuse.contents ?? NSColor.white
+            if !colored, let color = (base as? NSColor)?.usingColorSpace(.sRGB) {
+                let rgb = linearized(SIMD3<Float>(Float(color.redComponent), Float(color.greenComponent), Float(color.blueComponent)))
+                let y = rgb.x * 0.2126 + rgb.y * 0.7152 + rgb.z * 0.0722
+                line.diffuse.contents = y < 0.18 ? NSColor.white : NSColor.black
+            } else {
+                line.diffuse.contents = base
+                line.diffuse.mappingChannel = source.diffuse.mappingChannel
+                line.diffuse.contentsTransform = source.diffuse.contentsTransform
+                line.diffuse.wrapS = source.diffuse.wrapS
+                line.diffuse.wrapT = source.diffuse.wrapT
+                // Sample textures and vertex colors locally, including multicolor meshes.
+                line.shaderModifiers = [.fragment: """
+                    #pragma opaque
+                    #pragma body
+                    float luminanceValue = dot(float3(_output.color.rgb), float3(0.2126, 0.7152, 0.0722));
+                    _output.color.rgb = luminanceValue < 0.18 ? float3(1.0) : float3(0.0);
+                    _output.color.a = 1.0;
+                    """]
+            }
+            return line
+        }
+    }
+
     nonisolated static func makeSharpEdges(_ geometry: SCNGeometry) -> SCNGeometry? {
         guard let source = geometry.sources(for: .vertex).first,
               source.componentsPerVector >= 3, source.usesFloatComponents,
@@ -359,7 +395,7 @@ import simd
         }
         func vector(_ p: Point) -> SIMD3<Float> { SIMD3(p.x, p.y, p.z) }
         var edges: [Edge: Adjacent] = [:]
-        for element in geometry.elements where element.primitiveType == .triangles {
+        for (slot, element) in geometry.elements.enumerated() where element.primitiveType == .triangles {
             let bytes = (element.data ?? Data()) as NSData
             let width = element.bytesPerIndex
             // STL and generated meshes use sequential vertices without an index buffer.
@@ -389,28 +425,27 @@ import simd
                         if simd_dot(existing.normal, unit) < 0.8660254 { existing.sharp = true }
                         edges[key] = existing
                     } else {
-                        edges[key] = Adjacent(a: ids[j], b: ids[k], normal: unit)
+                        edges[key] = Adjacent(a: ids[j], b: ids[k], normal: unit, slot: slot)
                     }
                 }
             }
         }
-        func lines(_ selected: [UInt32]) -> SCNGeometry? {
-            guard !selected.isEmpty else { return nil }
-            let bytes = selected.withUnsafeBytes { Data($0) }
-            let element = SCNGeometryElement(data: bytes, primitiveType: .line,
-                                             primitiveCount: selected.count / 2, bytesPerIndex: 4)
-            let result = SCNGeometry(sources: [source], elements: [element])
-            let material = SCNMaterial()
-            material.lightingModel = .constant
-            material.diffuse.contents = NSColor.secondaryLabelColor
-            material.isDoubleSided = true
-            result.materials = [material]
-            return result
+        let materials = contrastLines(geometry)
+        var groups = Array(repeating: [UInt32](), count: materials.count)
+        for edge in edges.values where edge.sharp || edge.count != 2 {
+            groups[edge.slot % materials.count].append(contentsOf: [edge.a, edge.b])
         }
-        var sharp: [UInt32] = []
-        for edge in edges.values {
-            if edge.sharp || edge.count != 2 { sharp.append(contentsOf: [edge.a, edge.b]) }
+        var elements: [SCNGeometryElement] = []
+        var used: [SCNMaterial] = []
+        for (slot, indices) in groups.enumerated() where !indices.isEmpty {
+            elements.append(SCNGeometryElement(data: indices.withUnsafeBytes { Data($0) }, primitiveType: .line,
+                                               primitiveCount: indices.count / 2, bytesPerIndex: 4))
+            used.append(materials[slot])
         }
-        return lines(sharp)
+        guard !elements.isEmpty else { return nil }
+        let sources = [source] + geometry.sources(for: .color) + geometry.sources(for: .texcoord)
+        let result = SCNGeometry(sources: sources, elements: elements)
+        result.materials = used
+        return result
     }
 }

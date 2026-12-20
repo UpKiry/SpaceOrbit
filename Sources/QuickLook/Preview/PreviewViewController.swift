@@ -1,10 +1,12 @@
+import SwiftUI
 import Quartz
 import simd
 import SceneKit
 
 final class PreviewViewController: NSViewController, QLPreviewingController {
     private let cube = ViewCube()
-    private let mode = DisplayModeBar()
+    private let selection = DisplaySelection()
+    private lazy var mode = NSHostingView(rootView: DisplayModeBar(selection: selection))
     private let info = NSTextField(labelWithString: "")
     private let layerSlider = NSSlider(value: 1, minValue: 1, maxValue: 1, target: nil, action: nil)
     private let layerLabel = NSTextField(labelWithString: "")
@@ -51,8 +53,10 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         canvas.delegate = cube
         cube.canvas = canvas
         cube.toolTip = "单击切换视角，双击恢复默认方向"
-        mode.target = self
-        mode.action = #selector(selectDisplayMode(_:))
+        selection.onSelect = { [weak self] index in
+            self?.display?.apply(index)
+            self?.canvas.needsDisplay = true
+        }
         info.font = .monospacedDigitSystemFont(ofSize: 12, weight: .regular)
         info.maximumNumberOfLines = 2
         info.lineBreakMode = .byTruncatingTail
@@ -161,7 +165,8 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
             bar.centerXAnchor.constraint(equalTo: container.centerXAnchor),
             bar.topAnchor.constraint(equalTo: container.centerYAnchor, constant: 6),
             bar.widthAnchor.constraint(lessThanOrEqualTo: container.widthAnchor, multiplier: 0.7), width,
-            mode.widthAnchor.constraint(equalToConstant: 176),
+            mode.widthAnchor.constraint(equalToConstant: 184),
+            mode.heightAnchor.constraint(equalToConstant: 44),
             mode.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 16),
             mode.topAnchor.constraint(equalTo: container.topAnchor, constant: 14),
             cube.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -12),
@@ -286,7 +291,7 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         pointSlider.isHidden = true
         pointLabel.isHidden = true
         pointElements.removeAll()
-        mode.selectedSegment = 0
+        selection.index = 0
         mode.isHidden = true
         cube.isHidden = true
         resources.isHidden = true
@@ -294,12 +299,6 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         info.stringValue = ""
         info.isHidden = true
         display = nil
-    }
-
-    @objc private func selectDisplayMode(_ sender: NSSegmentedControl) {
-        guard sender.selectedSegment >= 0 else { return }
-        display?.apply(sender.selectedSegment)
-        canvas.needsDisplay = true
     }
 
     private func show(_ stage: LoadingStage) {
@@ -519,7 +518,16 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
 }
 
 /// Segments use the same order as MeshDisplayController.apply.
-private final class DisplayModeBar: NSSegmentedControl {
+private final class DisplaySelection: ObservableObject {
+    @Published var index = 0
+    var onSelect: ((Int) -> Void)?
+}
+
+private struct DisplayModeBar: View {
+    @ObservedObject var selection: DisplaySelection
+    @Environment(\.colorScheme) private var scheme
+    @Namespace private var highlight
+
     private static let modes = [
         ("Surface", "模型本体", "circle.fill"),
         ("Edges", "本体 + 锐利边缘", "cube"),
@@ -527,47 +535,64 @@ private final class DisplayModeBar: NSSegmentedControl {
         ("Wireframe", "仅线框", "hexagon")
     ]
 
-    init() {
-        super.init(frame: .zero)
-        segmentCount = Self.modes.count
-        trackingMode = .selectOne
-        segmentStyle = .capsule
-        segmentDistribution = .fillEqually
-        controlSize = .large
-        setAccessibilityLabel("显示模式")
-        selectedSegment = 0
-        updateIcons()
-    }
-
-    required init?(coder: NSCoder) { fatalError("Programmatic control") }
-
-    override func viewDidChangeEffectiveAppearance() {
-        super.viewDidChangeEffectiveAppearance()
-        if segmentCount == Self.modes.count { updateIcons() }
-    }
-
-    private func updateIcons() {
-        let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        let bundle = Bundle(for: PreviewViewController.self)
-        for (index, (name, title, fallback)) in Self.modes.enumerated() {
-            var icon: NSImage?
-            if let url = bundle.url(forResource: name, withExtension: "svg", subdirectory: "DisplayModes"),
-               var svg = try? String(contentsOf: url, encoding: .utf8) {
-                if dark {
-                    svg = svg.replacingOccurrences(of: "#47277E", with: "#E4D8FF")
-                        .replacingOccurrences(of: "#6241AA", with: name == "Wireframe" ? "#C8ADFF" : "#7954C9")
-                        .replacingOccurrences(of: "#8966D5", with: "#BB9AFF")
-                }
-                icon = NSImage(data: Data(svg.utf8))
-            }
-            if let icon {
-                icon.size = NSSize(width: 20 * icon.size.width / icon.size.height, height: 20)
-                icon.isTemplate = false
-                icon.accessibilityDescription = title
-            }
-            setImage(icon ?? NSImage(systemSymbolName: fallback, accessibilityDescription: title), forSegment: index)
-            setToolTip(title, forSegment: index)
+    var body: some View {
+        if #available(macOS 26, *) {
+            buttons.glassEffect(.regular, in: Capsule())
+        } else {
+            buttons.background(.regularMaterial, in: Capsule())
         }
+    }
+
+    private var buttons: some View {
+        HStack(spacing: 0) {
+            ForEach(Self.modes.indices, id: \.self) { index in
+                let selected = selection.index == index
+                Button {
+                    guard !selected else { return }
+                    withAnimation(.snappy(duration: 0.24)) { selection.index = index }
+                    selection.onSelect?(index)
+                } label: {
+                    Image(nsImage: image(index))
+                        .frame(width: 44, height: 36)
+                        .background {
+                            if selected {
+                                Capsule().fill(.primary.opacity(0.14))
+                                    .matchedGeometryEffect(id: "selection", in: highlight)
+                            }
+                        }
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .help(Self.modes[index].1)
+                .accessibilityLabel(Self.modes[index].1)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(4)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("显示模式")
+    }
+
+    private func image(_ index: Int) -> NSImage {
+        let (name, title, fallback) = Self.modes[index]
+        let dark = scheme == .dark
+        let bundle = Bundle(for: PreviewViewController.self)
+        var icon: NSImage?
+        if let url = bundle.url(forResource: name, withExtension: "svg", subdirectory: "DisplayModes"),
+           var svg = try? String(contentsOf: url, encoding: .utf8) {
+            if dark {
+                svg = svg.replacingOccurrences(of: "#47277E", with: "#E4D8FF")
+                    .replacingOccurrences(of: "#6241AA", with: name == "Wireframe" ? "#C8ADFF" : "#7954C9")
+                    .replacingOccurrences(of: "#8966D5", with: "#BB9AFF")
+            }
+            icon = NSImage(data: Data(svg.utf8))
+        }
+        if let icon {
+            icon.size = NSSize(width: 20 * icon.size.width / icon.size.height, height: 20)
+            icon.isTemplate = false
+            icon.accessibilityDescription = title
+        }
+        return icon ?? NSImage(systemSymbolName: fallback, accessibilityDescription: title) ?? NSImage()
     }
 }
 
