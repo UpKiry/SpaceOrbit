@@ -4,14 +4,29 @@
 
 以下命令从仓库根目录执行。仅检查代码时无需系统注册。需要真实 Finder 验收时，在同一台 Mac 上选定一个集成工作树，避免多个应用副本竞争相同的标识。
 
-<a id="manual"></a>
 ## GitHub Actions：CI 与候选包
 
 - **macOS CI**：PR 和主分支提交运行两个独立检查：Apple Silicon Release 编译（校验 App 内含两个 arm64 Quick Look 扩展），以及自建固定版本 OCCT 后运行 Mesh、CAD、3MF 解析检查。可在 Actions 页面手动重跑。构建作业上传 `SpaceOrbit-arm64-unsigned`，包含 ZIP、摘要和源码提交；它是编译验证用的未签名产物，不用于 Finder 验收或公开分发。
 - **OCCT 缓存**：两个工作流共用 `.build/occt/install` 的精确匹配缓存。键包含 runner 架构、Xcode/SDK 和构建工具版本、固定源码校验和所在的构建脚本，以及缓存步骤本身；未命中才编译。PR 和 `main` 各受 GitHub 缓存分支隔离，PR 的结果不会被主分支的签名打包采用。
 - **Package signed release candidate**：只在主分支手动运行。先在仓库设置建立 `release-signing` 环境，限制到 `main`，按仓库支持情况加审批；将有效 Apple Development 身份的 PKCS#12（包含私钥及所需证书链）以 Base64 保存到环境 Secret `SPACEORBIT_SIGNING_P12_BASE64`，密码放在 `SPACEORBIT_SIGNING_P12_PASSWORD`。不要把它们提交到 Git 或发到聊天。没有签名身份时只使用普通 CI。
-- 输入尚未使用的发布标签。作业重跑解析检查，用同一身份打包 `CAD.orbit`、`3MF.orbit` 与嵌入配套清单的主 App ZIP。只上传 Actions 产物，不创建标签、不写 Release。记录产物内 `COMMIT`；完成干净 Mac 的 Finder、模块下载和缩略图验收后，才将标签指向该提交，并把三个文件一并发布到对应标签。旧标签和附件不得覆盖。当前流程是 Apple Development 签名、未公证；正式分发仍需 Developer ID、公证及验收。
 
+### 自动创建 GitHub Release
+
+在 Actions → [Package signed release candidate](../.github/workflows/signed-candidate.yml) → Run workflow 选择 `main`。输入未使用的 `release_tag`（如 `v0.1.0-alpha.3`），并选择 `release_mode`。普通推送和 PR 不触发签名或发版。
+
+| 模式 | 签名成功后的行为 |
+| --- | --- |
+| `draft`（默认） | 自动创建预发布草稿并上传三个附件。核对版本说明、提交和附件后，在 Releases 编辑草稿并发布。草稿期间公开模块下载地址尚不可用 |
+| `prerelease` | 直接公开预发布版，不设为 Latest。仅在确认可以公开时选择，不等待额外人工确认 |
+| `artifact` | 仅保留 Actions 候选包，适合测试签名。不会创建标签或 Release |
+
+签名作业复跑解析检查，用同一身份打包主程序和两个模块。所有模式均保留 Actions 产物 14 天。独立的 Ubuntu 作业仅在创建 Release 时获得 `contents: write`，不接触签名环境。它核对同次运行的 `COMMIT` 与触发提交、三个非空附件、远端标签和已有 Release（含草稿），使用触发提交作为标签目标。更新 OCCT 时同步核对[发布正文与许可](release-notes.md)中的源码地址、摘要和构建说明。
+
+若创建失败，先查看 Release 草稿、标签及作业日志。权限错误时检查仓库 Actions 写权限和标签规则。上传中断可能留下不完整草稿，核对同次产物后补齐缺失附件。不要覆盖已发布文件或移动旧标签。公开后按下文验证实际下载、Finder 预览与缩略图。
+
+本地与 CI 使用相同的签名脚本，证书来源分别为本机钥匙串和 CI 临时钥匙串。签名检查成功不能证明两者证书相同，也不能替代 Developer ID、公证或 Finder 验收。遇到恶意软件、将损坏电脑、证书异常等提示时停止启动，记录脱敏原文，参阅 [Apple 安全提示说明](https://support.apple.com/zh-cn/102445)。
+
+<a id="manual"></a>
 ## 用户手动验收
 
 日常验证只做与改动相关的步骤。已有可用版本时直接从第 3 步开始。下列完整流程适用于验证 GitHub Releases 下载和 CAD / 3MF 重装。
