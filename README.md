@@ -4,7 +4,7 @@
 
 **0.1.0 Alpha 4 · Apple Silicon · macOS 14+ · 预发布版**
 
-[下载 Alpha 4](https://github.com/UpKiry/SpaceOrbit/releases/tag/v0.1.0-alpha.4) 并解压 arm64 ZIP。主程序内置 Mesh，在「扩展」页可按需安装 CAD、3MF、Sculta、glTF 和 G-code。开发版使用 Apple Development 签名，未经公证。遇到恶意软件、文件损坏或证书异常警告时，请停止启动并反馈提示原文。
+[下载 Alpha 4](https://github.com/UpKiry/SpaceOrbit/releases/tag/v0.1.0-alpha.4) 并解压 arm64 ZIP。主程序内置 Mesh，在「扩展」页可按需安装 CAD、3MF、Sculta、glTF、Scene 和 G-code。开发版使用 Apple Development 签名，未经公证。遇到恶意软件、文件损坏或证书异常警告时，请停止启动并反馈提示原文。
 
 ## Alpha 4 更新
 
@@ -28,6 +28,7 @@
 | Sculta | 自包含的 `.sculta` 源码，最大 1 MiB。需安装 Sculta 模块 |
 | 3MF（可选） | 标准 3MF，以及 Bambu Studio、OrcaSlicer、PrusaSlicer 的切片工程（多零件、颜色、多盘）。读取颜色、耗材映射、组件和构建变换。不支持纹理、梁结构等扩展；分割绘制的三角面不细分；修改器与负体积按普通几何显示 |
 | glTF、GLB（可选） | `.gltf`（JSON，可引用同目录及子目录的 `.bin` 与图片，不跟随资源路径中的符号链接）与 `.glb`（单文件）。支持场景与节点层级、网格与全部图元模式、访问器（稀疏、归一化整数、byteStride、量化）、PBR 金属粗糙度材质与基础色、金属粗糙度、法线、遮蔽、自发光贴图、alphaMode 与双面、动画（仅循环首个片段，LINEAR、STEP、CUBICSPLINE）、蒙皮、最多 16 个形变目标、相机节点和 KHR_lights_punctual 灯光。需安装 glTF 模块。不支持 Draco、meshopt、BasisU 等需要第三方解码器的扩展；只用一个 UV 集和一个关节权重集，忽略切线，材质变体不可切换 |
+| Scene（可选） | FBX、DAE、3DS 场景预览 |
 | G-code（可选） | GCODE、GCO 打印路径 |
 | STL | 二进制与文本，按 Z 轴向上摆放 |
 | OBJ | 优先通过 Model I/O 导入，外部材质和纹理受文件访问权限限制 |

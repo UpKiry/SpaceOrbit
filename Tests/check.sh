@@ -8,7 +8,6 @@ if [ "$#" -eq 1 ] && [ "$1" = "--sculta" ]; then
     python3 Scripts/package-sculta.py "$SCULTA_WASM" TESTTEAM01
     swiftc -D ORBIT_CHECKS -module-cache-path "$PWD/.build/modules" Sources/Shared/Core/*.swift Sources/Shared/Spatial/*.swift Tests/Checks/*.swift -o .build/checks
     .build/checks "$@"
-if [ "$#" -eq 0 ]; then sh Tests/check-gcode.sh; fi
     exit
 fi
 if [ "$#" -eq 0 ]; then
@@ -23,4 +22,7 @@ fi
 python3 Scripts/build-gltf.py .build/Frameworks -
 swiftc -D ORBIT_CHECKS -module-cache-path "$PWD/.build/modules" Sources/Shared/Core/*.swift Sources/Shared/Spatial/*.swift Tests/Checks/*.swift -o .build/checks
 .build/checks "$@"
-if [ "$#" -eq 0 ]; then sh Tests/check-gcode.sh; fi
+if [ "$#" -eq 0 ]; then
+    sh Tests/check-gcode.sh
+    sh Tests/check-scene.sh
+fi

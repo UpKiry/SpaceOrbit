@@ -27,6 +27,14 @@ MODULES = {
         "types": [("org.3mf.3mf", "3MF Model", ["3mf"], ["model/3mf"])],
         "appExtras": ["com.bambulab.3mf"],
     },
+    "Scene": {
+        "abi": 1, "library": "libOrbitScene.dylib",
+        "types": [
+            ("com.autodesk.fbx", "FBX", ["fbx"], None),
+            ("org.khronos.collada", "COLLADA", ["dae"], None),
+            ("com.autodesk.3ds", "3DS", ["3ds"], None),
+        ], "appExtras": [],
+    },
     "G-code": {
         "abi": 1, "library": "libOrbitGCode.dylib",
         "types": [("dev.spaceorbit.gcode", "G-code", ["gcode", "gco"], None)],
