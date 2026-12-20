@@ -2,7 +2,7 @@ name: macOS CI
 
 on:
   push:
-    branches: [main, 'dot/spaceorbit-ci']
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
