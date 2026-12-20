@@ -30,7 +30,7 @@ build() {
     if [[ "$name" == SpaceOrbit ]]; then
         local icon_info="$stage/AppIcon-info.plist"
         mkdir -p "$bundle/Contents/Resources"
-        cp LICENSE NOTICE "$bundle/Contents/Resources/"
+        cp LICENSE NOTICE Docs/third-party-notices.md "$bundle/Contents/Resources/"
         xcrun actool --output-format human-readable-text --errors --warnings --notices \
             --output-partial-info-plist "$icon_info" --app-icon AppIcon \
             --minimum-deployment-target 14.0 --platform macosx --target-device mac \

@@ -70,6 +70,10 @@ else:
             sys.exit(f"{name}: release asset does not match catalog")
         modules[name] = module
     with zipfile.ZipFile(archive) as package:
+        for source in (Path("LICENSE"), Path("NOTICE"), Path("Docs/third-party-notices.md")):
+            resource = f"SpaceOrbit.app/Contents/Resources/{source.name}"
+            if package.read(resource) != source.read_bytes():
+                sys.exit(f"App resource differs from source: {source.name}")
         for target in targets:
             prefix = "" if target == "SpaceOrbit" else f"PlugIns/{target}.appex/Contents/"
             info = package.read(f"SpaceOrbit.app/Contents/{prefix}Info.plist")

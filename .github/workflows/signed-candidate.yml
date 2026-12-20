@@ -10,7 +10,7 @@ on:
         default: draft
         options: [draft, prerelease, artifact]
       release_tag:
-        description: 'New release tag for module download URLs (example: v0.1.0-alpha.4)'
+        description: 'New release tag for module download URLs (example: v0.2.0-beta.1)'
         required: true
         type: string
 
@@ -40,7 +40,7 @@ jobs:
       - name: Validate tag
         run: |
           set -euo pipefail
-          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$ ]]
+          python3 Tests/Scripts/check-release-metadata.py "$RELEASE_TAG"
           test "$(uname -m)" = arm64
           remote_tag="$(git ls-remote --tags origin "refs/tags/$RELEASE_TAG")"
           if [[ -n "$remote_tag" ]]; then

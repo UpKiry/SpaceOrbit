@@ -21,4 +21,4 @@ sh Tests/Scripts/check-scene.sh
 
 ## 许可
 
-Assimp 使用 BSD 3-Clause。随模块分发时应将 [Assimp 许可](../Modules/Scene/LICENSE-Assimp.txt)及同目录的依赖许可包含在模块包的许可材料中。发布正文应提供固定版本源码链接与许可说明。
+Assimp 使用 BSD 3-Clause。随模块分发时应将 [Assimp 许可](../Modules/Scene/LICENSE-Assimp.txt)及同目录的依赖许可包含在模块包的许可材料中。[随包第三方许可](third-party-notices.md)提供固定版本源码链接与许可说明。

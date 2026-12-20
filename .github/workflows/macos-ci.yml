@@ -33,6 +33,8 @@ jobs:
           plutil -lint Config/*.plist Config/*.entitlements SpaceOrbit.xcodeproj/project.pbxproj
           for script in Scripts/*.sh Tests/check.sh Tests/Scripts/*.sh; do bash -n "$script"; done
           python3 -m compileall -q Scripts Tests/Scripts
+          python3 Tests/Scripts/check-release-metadata.py
+          python3 Tests/Scripts/test-release-metadata.py
       - name: Build and verify bundled Quick Look extensions
         run: |
           set -euo pipefail
@@ -49,6 +51,7 @@ jobs:
           done
           test -s "$app/Contents/Resources/LICENSE"
           test -s "$app/Contents/Resources/NOTICE"
+          test -s "$app/Contents/Resources/third-party-notices.md"
           test -s "$app/Contents/Resources/AppIcon.icns"
           test -s "$app/Contents/Resources/Assets.car"
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIconName' "$app/Contents/Info.plist")" = AppIcon

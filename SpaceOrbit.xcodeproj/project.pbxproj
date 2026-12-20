@@ -34,6 +34,8 @@
 		000000000000000000000C04 = { isa = PBXBuildFile; fileRef = 000000000000000000000C03; };
 		000000000000000000000C05 = { isa = PBXFileReference; lastKnownFileType = text; path = NOTICE; sourceTree = SOURCE_ROOT; };
 		000000000000000000000C06 = { isa = PBXBuildFile; fileRef = 000000000000000000000C05; };
+		000000000000000000000C07 = { isa = PBXFileReference; lastKnownFileType = text; path = "Docs/third-party-notices.md"; sourceTree = SOURCE_ROOT; };
+		000000000000000000000C08 = { isa = PBXBuildFile; fileRef = 000000000000000000000C07; };
 		000000000000000000000C00 = {
 			isa = "PBXFileReference";
 			lastKnownFileType = "folder.icon";
@@ -51,6 +53,7 @@
 				"000000000000000000000C01",
 				"000000000000000000000C04",
 				"000000000000000000000C06",
+				"000000000000000000000C08",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -410,6 +413,7 @@
 				"0000000000000000000000B0",
 				"000000000000000000000C03",
 				"000000000000000000000C05",
+				"000000000000000000000C07",
 				"000000000000000000000026",
 			);
 			sourceTree = "<group>";

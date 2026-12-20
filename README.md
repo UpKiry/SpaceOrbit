@@ -2,9 +2,13 @@
 
 在 Finder 里选中三维模型，按空格查看，拖动旋转、捏合缩放，再按空格关闭。SpaceOrbit 使用 macOS 原生快速查看窗口，文件在本机解析，不修改原文件。主程序提供模块搜索与启用说明，预览无需主程序常驻。
 
-**0.1.0 Beta 1 · Apple Silicon · macOS 14+**
+**0.1.0 Beta 2 · Apple Silicon · macOS 14+**
 
-[下载 Beta 1](https://github.com/UpKiry/SpaceOrbit/releases/tag/v0.1.0-beta.1) 并解压 arm64 ZIP。主程序内置 Mesh，在「扩展」页可按需安装 CAD、3MF、Sculta、glTF、Scene、G-code 和 Point Cloud。此版本使用 Apple Development 签名，未经公证。遇到恶意软件、文件损坏或证书异常警告时，请停止启动并反馈提示原文。
+[下载 Beta 2](https://github.com/UpKiry/SpaceOrbit/releases/tag/v0.1.0-beta.2) 并解压 arm64 ZIP。主程序内置 Mesh，在「扩展」页可按需安装 CAD、3MF、Sculta、glTF、Scene、G-code 和 Point Cloud。此版本使用 Apple Development 签名，未经公证。遇到恶意软件、文件损坏或证书异常警告时，请停止启动并反馈提示原文。
+
+## Beta 2 更新
+
+更新应用图标，采用 Apache-2.0 许可并随主程序提供许可材料。
 
 ## Beta 1 更新
 
@@ -73,4 +77,4 @@ glTF 快速查看若无法读取外部资源，可选择模型所在文件夹授
 
 ## 许可证
 
-SpaceOrbit 自有代码采用 [Apache-2.0](LICENSE)，归属信息见 [NOTICE](NOTICE)。第三方组件保留各自许可，详见[发布正文与第三方许可](Docs/release-notes.md)。
+SpaceOrbit 自有代码采用 [Apache-2.0](LICENSE)，归属信息见 [NOTICE](NOTICE)。第三方组件保留各自许可，详见[第三方许可](Docs/third-party-notices.md)。
