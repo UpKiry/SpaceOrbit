@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - name: Validate tag and prepare tools
+      - name: Validate tag
         run: |
           set -euo pipefail
           [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$ ]]
@@ -39,14 +39,10 @@ jobs:
             echo "::error::The tag already exists. Choose a new tag; published artifacts are immutable."
             exit 1
           fi
-          for tool in cmake ninja; do
-            command -v "$tool" >/dev/null || brew install "$tool"
-          done
-      - name: Build Open CASCADE and run parser checks
-        run: |
-          set -euo pipefail
-          bash Scripts/build-occt.sh
-          sh Tests/check.sh
+      - name: Prepare Open CASCADE
+        uses: ./.github/actions/prepare-occt
+      - name: Run parser checks
+        run: sh Tests/check.sh
       - name: Sign and package the matching app and modules
         env:
           P12_BASE64: ${{ secrets.SPACEORBIT_SIGNING_P12_BASE64 }}

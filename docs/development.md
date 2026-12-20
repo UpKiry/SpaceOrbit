@@ -8,6 +8,7 @@
 ## GitHub Actions：CI 与候选包
 
 - **macOS CI**：PR 和主分支提交运行两个独立检查：Apple Silicon Release 编译（校验 App 内含两个 arm64 Quick Look 扩展），以及自建固定版本 OCCT 后运行 Mesh、CAD、3MF 解析检查。可在 Actions 页面手动重跑。构建作业上传 `SpaceOrbit-arm64-unsigned`，包含 ZIP、摘要和源码提交；它是编译验证用的未签名产物，不用于 Finder 验收或公开分发。
+- **OCCT 缓存**：两个工作流共用 `.build/occt/install` 的精确匹配缓存。键包含 runner 架构、Xcode/SDK 和构建工具版本、固定源码校验和所在的构建脚本，以及缓存步骤本身；未命中才编译。PR 和 `main` 各受 GitHub 缓存分支隔离，PR 的结果不会被主分支的签名打包采用。
 - **Package signed release candidate**：只在主分支手动运行。先在仓库设置建立 `release-signing` 环境，限制到 `main`，按仓库支持情况加审批；将有效 Apple Development 身份的 PKCS#12（包含私钥及所需证书链）以 Base64 保存到环境 Secret `SPACEORBIT_SIGNING_P12_BASE64`，密码放在 `SPACEORBIT_SIGNING_P12_PASSWORD`。不要把它们提交到 Git 或发到聊天。没有签名身份时只使用普通 CI。
 - 输入尚未使用的发布标签。作业重跑解析检查，用同一身份打包 `CAD.orbit`、`3MF.orbit` 与嵌入配套清单的主 App ZIP。只上传 Actions 产物，不创建标签、不写 Release。记录产物内 `COMMIT`；完成干净 Mac 的 Finder、模块下载和缩略图验收后，才将标签指向该提交，并把三个文件一并发布到对应标签。旧标签和附件不得覆盖。当前流程是 Apple Development 签名、未公证；正式分发仍需 Developer ID、公证及验收。
 
