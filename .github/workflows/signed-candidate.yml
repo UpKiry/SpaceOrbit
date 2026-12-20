@@ -1,0 +1,88 @@
+name: Package signed release candidate
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'New release tag for module download URLs (example: v0.1.0-alpha.3)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: signed-candidate
+  cancel-in-progress: false
+
+jobs:
+  package:
+    name: Apple Development candidate (not notarized)
+    if: github.ref == 'refs/heads/main'
+    environment: release-signing
+    runs-on: macos-26
+    timeout-minutes: 100
+    env:
+      JOBS: '3'
+      RELEASE_TAG: ${{ inputs.release_tag }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Validate tag
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?$ ]]
+          test "$(uname -m)" = arm64
+          remote_tag="$(git ls-remote --tags origin "refs/tags/$RELEASE_TAG")"
+          if [[ -n "$remote_tag" ]]; then
+            echo "::error::The tag already exists. Choose a new tag; published artifacts are immutable."
+            exit 1
+          fi
+      - name: Prepare Open CASCADE
+        uses: ./.github/actions/prepare-occt
+      - name: Run parser checks
+        run: sh Tests/check.sh
+      - name: Sign and package the matching app and modules
+        env:
+          P12_BASE64: ${{ secrets.SPACEORBIT_SIGNING_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.SPACEORBIT_SIGNING_P12_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${P12_BASE64:?Configure SPACEORBIT_SIGNING_P12_BASE64 in release-signing}"
+          : "${P12_PASSWORD:?Configure SPACEORBIT_SIGNING_P12_PASSWORD in release-signing}"
+          keychain="$RUNNER_TEMP/spaceorbit-signing.keychain-db"
+          certificate="$(mktemp "$RUNNER_TEMP/spaceorbit-signing.XXXXXXXX")"
+          trap 'rm -f "$certificate"; security delete-keychain "$keychain" >/dev/null 2>&1 || true' EXIT
+          chmod 600 "$certificate"
+          keychain_password="$(openssl rand -hex 24)"
+          echo "::add-mask::$keychain_password"
+          printf '%s' "$P12_BASE64" | base64 -D > "$certificate"
+          unset P12_BASE64
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 7200 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$certificate" -k "$keychain" -f pkcs12 -P "$P12_PASSWORD" -T /usr/bin/codesign
+          unset P12_PASSWORD
+          rm -f "$certificate"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain"
+          SIGN_IDENTITY="$(security find-identity -v -p codesigning "$keychain" | awk '/"Apple Development:/ && !/CSSMERR/ {print $2}')"
+          [[ "$SIGN_IDENTITY" =~ ^[0-9A-Fa-f]{40}$ ]] || { echo "::error::Supply exactly one valid Apple Development identity."; exit 1; }
+          export SIGN_IDENTITY
+          base="https://github.com/UpKiry/SpaceOrbit/releases/download/$RELEASE_TAG"
+          bash Scripts/package-cad.sh "$base/CAD.orbit"
+          bash Scripts/package-threemf.sh "$base/3MF.orbit"
+          mkdir -p dist
+          CAD_CATALOG=.build/modules-cad/CAD.plist \
+            THREEMF_CATALOG=.build/modules-3mf/3MF.plist \
+            ORBIT_ARCHIVE="$PWD/dist/SpaceOrbit-$RELEASE_TAG-arm64.zip" bash Scripts/build-local.sh
+          cp .build/modules-cad/download/CAD.orbit .build/modules-3mf/download/3MF.orbit dist/
+          git rev-parse HEAD > dist/COMMIT
+      - name: Upload signed candidate (no GitHub Release is created)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: SpaceOrbit-signed-${{ inputs.release_tag }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
