@@ -13,7 +13,7 @@
 <a id="new-format"></a>
 ## 新增格式与 Extensions 检查清单
 
-1. 核对 `Core/Catalog.swift`、设置页的扩展搜索与状态、文件后缀及别名。按需模块还需检查 ABI、依赖、安装、校验、卸载和缺失提示。
+1. 核对 `Sources/Shared/Core/Catalog.swift`、设置页的扩展搜索与状态、文件后缀及别名。按需模块还需检查 ABI、依赖、安装、校验、卸载和缺失提示。
 2. 同步主程序 UTType 和 SpatialPreview、SpatialThumbnail 的支持类型。按需格式由 `Scripts/configure-modules.py` 注入。检查 Xcode 目标、脚本编译范围及 `Tests/check-extensions.py` 的预期类型。
 3. 补充正常、异常和手动样本，分别验证预览与缩略图。让普通 CI 和签名候选包都执行相关检查。
 4. 核对打包脚本、清单、同标签下载地址、签名归档、Actions 产物和 GitHub Release 附件。更新 README、发布说明和第三方许可说明。
@@ -193,7 +193,7 @@ SCULTA_CATALOG="$PWD/.build/modules-sculta/Sculta.plist" bash Scripts/build-loca
 <a id="gltf"></a>
 ## glTF 本地开发
 
-glTF 模块只需当前 Xcode 的 Swift 编译器，不需要 OCCT。[build-gltf.py](../Scripts/build-gltf.py) 把 [GLTF/](../GLTF) 下的源码与 [Mesh.swift](../Spatial/Mesh.swift) 编译为 `libOrbitGLTF.dylib`，检查用临时签名，打包用与本轮开发签名一致的身份。以下命令在同一工作树运行，使用同一个签名身份，退出旧应用并关闭预览。
+glTF 模块只需当前 Xcode 的 Swift 编译器，不需要 OCCT。[build-gltf.py](../Scripts/build-gltf.py) 把 [Modules/GLTF/](../Modules/GLTF) 下的源码与 [Mesh.swift](../Sources/Shared/Spatial/Mesh.swift) 编译为 `libOrbitGLTF.dylib`，检查用临时签名，打包用与本轮开发签名一致的身份。以下命令在同一工作树运行，使用同一个签名身份，退出旧应用并关闭预览。
 
 ```sh
 sh Tests/check.sh --gltf

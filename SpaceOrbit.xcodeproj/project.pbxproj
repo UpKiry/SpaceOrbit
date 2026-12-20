@@ -5,56 +5,56 @@
 	};
 	objectVersion = 56;
 	objects = {
-		000000000000000000000090 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Core/ModulePackage.swift"; sourceTree = "<group>"; };
+		000000000000000000000090 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ModulePackage.swift"; sourceTree = "<group>"; };
 		000000000000000000000091 = { isa = PBXBuildFile; fileRef = 000000000000000000000090; };
 		000000000000000000000092 = { isa = PBXBuildFile; fileRef = 000000000000000000000090; };
 		000000000000000000000093 = { isa = PBXBuildFile; fileRef = 000000000000000000000090; };
-		000000000000000000000094 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Spatial/ThreeMF.swift"; sourceTree = "<group>"; };
-		000000000000000000000097 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Spatial/Sculta.swift"; sourceTree = "<group>"; };
+		000000000000000000000094 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ThreeMF.swift"; sourceTree = "<group>"; };
+		000000000000000000000097 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sculta.swift"; sourceTree = "<group>"; };
 		000000000000000000000095 = { isa = PBXBuildFile; fileRef = 000000000000000000000094; };
 		000000000000000000000098 = { isa = PBXBuildFile; fileRef = 000000000000000000000097; };
 		000000000000000000000096 = { isa = PBXBuildFile; fileRef = 000000000000000000000094; };
 		000000000000000000000099 = { isa = PBXBuildFile; fileRef = 000000000000000000000097; };
-		0000000000000000000000A0 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Spatial/GLTF.swift"; sourceTree = "<group>"; };
+		0000000000000000000000A0 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GLTF.swift"; sourceTree = "<group>"; };
 		0000000000000000000000A1 = { isa = PBXBuildFile; fileRef = 0000000000000000000000A0; };
 		0000000000000000000000A2 = { isa = PBXBuildFile; fileRef = 0000000000000000000000A0; };
-		000000000000000000000080 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Spatial/CAD.swift"; sourceTree = "<group>"; };
+		000000000000000000000080 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CAD.swift"; sourceTree = "<group>"; };
 		000000000000000000000081 = { isa = PBXBuildFile; fileRef = 000000000000000000000080; };
 		000000000000000000000082 = { isa = PBXBuildFile; fileRef = 000000000000000000000080; };
 		000000000000000000000001 = {
 			isa = "PBXFileReference";
 			lastKnownFileType = "sourcecode.swift";
-			path = "App/SpaceOrbit.swift";
+			path = "SpaceOrbit.swift";
 			sourceTree = "<group>";
 		};
 		000000000000000000000002 = {
 			isa = "PBXFileReference";
 			lastKnownFileType = "sourcecode.swift";
-			path = "Core/Catalog.swift";
+			path = "Catalog.swift";
 			sourceTree = "<group>";
 		};
 		000000000000000000000003 = {
 			isa = "PBXFileReference";
 			lastKnownFileType = "sourcecode.swift";
-			path = "Preview/PreviewViewController.swift";
+			path = "PreviewViewController.swift";
 			sourceTree = "<group>";
 		};
 		000000000000000000000004 = {
 			isa = "PBXFileReference";
 			lastKnownFileType = "sourcecode.swift";
-			path = "Spatial/Mesh.swift";
+			path = "Mesh.swift";
 			sourceTree = "<group>";
 		};
 		000000000000000000000005 = {
 			isa = "PBXFileReference";
 			lastKnownFileType = "sourcecode.swift";
-			path = "Spatial/Spatial.swift";
+			path = "Spatial.swift";
 			sourceTree = "<group>";
 		};
 		000000000000000000000006 = {
 			isa = "PBXFileReference";
 			lastKnownFileType = "sourcecode.swift";
-			path = "Thumbnail/ThumbnailProvider.swift";
+			path = "ThumbnailProvider.swift";
 			sourceTree = "<group>";
 		};
 		000000000000000000000007 = {
@@ -365,19 +365,83 @@
 		000000000000000000000027 = {
 			isa = "PBXGroup";
 			children = (
+				"0000000000000000000000B0",
+				"000000000000000000000026",
+			);
+			sourceTree = "<group>";
+		};
+		0000000000000000000000B0 = {
+			isa = "PBXGroup";
+			children = (
+				"0000000000000000000000B1",
+				"0000000000000000000000B2",
+				"0000000000000000000000B5",
+			);
+			path = "Sources";
+			sourceTree = "<group>";
+		};
+		0000000000000000000000B1 = {
+			isa = "PBXGroup";
+			children = (
 				"000000000000000000000001",
+			);
+			path = "App";
+			sourceTree = "<group>";
+		};
+		0000000000000000000000B2 = {
+			isa = "PBXGroup";
+			children = (
+				"0000000000000000000000B3",
+				"0000000000000000000000B4",
+			);
+			path = "QuickLook";
+			sourceTree = "<group>";
+		};
+		0000000000000000000000B3 = {
+			isa = "PBXGroup";
+			children = (
+				"000000000000000000000003",
+			);
+			path = "Preview";
+			sourceTree = "<group>";
+		};
+		0000000000000000000000B4 = {
+			isa = "PBXGroup";
+			children = (
+				"000000000000000000000006",
+			);
+			path = "Thumbnail";
+			sourceTree = "<group>";
+		};
+		0000000000000000000000B5 = {
+			isa = "PBXGroup";
+			children = (
+				"0000000000000000000000B6",
+				"0000000000000000000000B7",
+			);
+			path = "Shared";
+			sourceTree = "<group>";
+		};
+		0000000000000000000000B6 = {
+			isa = "PBXGroup";
+			children = (
 				"000000000000000000000002",
 				"000000000000000000000090",
-				"000000000000000000000003",
+			);
+			path = "Core";
+			sourceTree = "<group>";
+		};
+		0000000000000000000000B7 = {
+			isa = "PBXGroup";
+			children = (
 				"000000000000000000000004",
 				"000000000000000000000005",
 				"000000000000000000000080",
-				"000000000000000000000006",
 				"000000000000000000000094",
 				"000000000000000000000097",
 				"0000000000000000000000A0",
-				"000000000000000000000026",
 			);
+			path = "Spatial";
 			sourceTree = "<group>";
 		};
 		000000000000000000000028 = {

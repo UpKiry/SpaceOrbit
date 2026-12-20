@@ -20,8 +20,8 @@ with tempfile.TemporaryDirectory() as directory:
          "-emit-library", "-module-name", "OrbitThreeMF",
          "-module-cache-path", str(repo / ".build/modules"),
          "-Xlinker", "-install_name", "-Xlinker", "@loader_path/libOrbitThreeMF.dylib",
-         str(repo / "Spatial/Mesh.swift"), str(repo / "ThreeMF/ThreeMF.swift"),
-         str(repo / "ThreeMF/Bridge.swift"), "-o", str(library)], cwd=repo)
+         str(repo / "Sources/Shared/Spatial/Mesh.swift"), str(repo / "Modules/ThreeMF/ThreeMF.swift"),
+         str(repo / "Modules/ThreeMF/Bridge.swift"), "-o", str(library)], cwd=repo)
     info = subprocess.check_output(["otool", "-l", str(library)], text=True)
     match = re.search(r"^\s*minos (\d+(?:\.\d+)*)\s*$", info, re.M)
     if not match or tuple(int(x) for x in match.group(1).split("."))[:2] > (14, 0):

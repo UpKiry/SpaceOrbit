@@ -6,16 +6,18 @@ SpaceOrbit 将系统入口与模型处理分开。一个应用包携带两个原
 
 ## 从哪里改
 
+`Sources/App/` 是设置应用，`Sources/QuickLook/` 下分别放预览和缩略图入口。`Sources/Shared/` 放共享的格式目录和场景代码。`Modules/` 放独立构建的 CAD、3MF 与 glTF 源码，Sculta 引擎由脚本准备和打包。
+
 | 组件 | 职责 | 主要文件 |
 | --- | --- | --- |
-| SpaceOrbit | SwiftUI 模块目录、后缀搜索、使用说明 | [SpaceOrbit.swift](../App/SpaceOrbit.swift) |
-| Core | 格式与模块映射、内置状态，不依赖渲染器 | [Catalog.swift](../Core/Catalog.swift) |
-| SpatialPreview | 交互预览、请求取消、相机控制 | [PreviewViewController.swift](../Preview/PreviewViewController.swift) |
-| SpatialThumbnail | 按 Finder 请求生成单张缩略图 | [ThumbnailProvider.swift](../Thumbnail/ThumbnailProvider.swift) |
-| Spatial | 路由到 Mesh、CAD 或 3MF、导入几何、构建 SceneKit 场景 | [Spatial.swift](../Spatial/Spatial.swift) |
-| Triangles | STL、OFF 和 OBJ、PLY 的备用几何解析 | [Mesh.swift](../Spatial/Mesh.swift) |
-| ThreeMF | 3MF ZIP/OPC 容器、组件与变换、颜色和切片工程 | [ThreeMF.swift](../Spatial/ThreeMF.swift) |
-| glTF | 可选 glTF 模块：读取 `.gltf` 与 `.glb`，构建层级、材质、蒙皮、形变、灯光与动画 | [Reader.swift](../GLTF/Reader.swift)、[Scene.swift](../GLTF/Scene.swift)、[Bridge.swift](../GLTF/Bridge.swift) |
+| SpaceOrbit | SwiftUI 模块目录、后缀搜索、使用说明 | [SpaceOrbit.swift](../Sources/App/SpaceOrbit.swift) |
+| Core | 格式与模块映射、内置状态，不依赖渲染器 | [Catalog.swift](../Sources/Shared/Core/Catalog.swift) |
+| SpatialPreview | 交互预览、请求取消、相机控制 | [PreviewViewController.swift](../Sources/QuickLook/Preview/PreviewViewController.swift) |
+| SpatialThumbnail | 按 Finder 请求生成单张缩略图 | [ThumbnailProvider.swift](../Sources/QuickLook/Thumbnail/ThumbnailProvider.swift) |
+| Spatial | 路由到 Mesh、CAD 或 3MF、导入几何、构建 SceneKit 场景 | [Spatial.swift](../Sources/Shared/Spatial/Spatial.swift) |
+| Triangles | STL、OFF 和 OBJ、PLY 的备用几何解析 | [Mesh.swift](../Sources/Shared/Spatial/Mesh.swift) |
+| ThreeMF | 3MF ZIP/OPC 容器、组件与变换、颜色和切片工程 | [ThreeMF.swift](../Sources/Shared/Spatial/ThreeMF.swift) |
+| glTF | 可选 glTF 模块：读取 `.gltf` 与 `.glb`，构建层级、材质、蒙皮、形变、灯光与动画 | [Reader.swift](../Modules/GLTF/Reader.swift)、[Scene.swift](../Modules/GLTF/Scene.swift)、[Bridge.swift](../Modules/GLTF/Bridge.swift) |
 
 ## 一次 STL 预览
 
@@ -29,7 +31,7 @@ OBJ 和 PLY 优先走 Model I/O。当系统声明可导入但未得到网格时�
 
 ## 可选模块：3MF
 
-[ThreeMFDecoder](../Spatial/ThreeMF.swift) 是可选的 3MF 加载器；解析器和 [C 桥接](../ThreeMF/Bridge.swift) 位于 [ThreeMF/](../ThreeMF)，由 [build-threemf.py](../Scripts/build-threemf.py) 编译为独立 `libOrbitThreeMF.dylib`，不进入扩展可执行文件。构建时设置 `THREEMF_CATALOG` 才在签名前给预览和缩略图加入 `org.3mf.3mf` 和 `com.bambulab.3mf`，宿主只导入 `org.3mf.3mf`；默认 plist 与 Xcode 构建只声明 Mesh。`orbit_threemf_v1` 按 4096 个三角面一批回传位置和 sRGB RGBA 字节（A=0 表示未着色）；加载器复用 `Triangles` 与 Mesh 的场景构建路径，模块异常状态映射到现有 `MeshError`。加载器先核验共享模块目录的文件集合与摘要，再 `dlopen` 并缓存入口；已映射的代码随进程结束释放。
+[ThreeMFDecoder](../Sources/Shared/Spatial/ThreeMF.swift) 是可选的 3MF 加载器；解析器和 [C 桥接](../Modules/ThreeMF/Bridge.swift) 位于 [Modules/ThreeMF/](../Modules/ThreeMF)，由 [build-threemf.py](../Scripts/build-threemf.py) 编译为独立 `libOrbitThreeMF.dylib`，不进入扩展可执行文件。构建时设置 `THREEMF_CATALOG` 才在签名前给预览和缩略图加入 `org.3mf.3mf` 和 `com.bambulab.3mf`，宿主只导入 `org.3mf.3mf`；默认 plist 与 Xcode 构建只声明 Mesh。`orbit_threemf_v1` 按 4096 个三角面一批回传位置和 sRGB RGBA 字节（A=0 表示未着色）；加载器复用 `Triangles` 与 Mesh 的场景构建路径，模块异常状态映射到现有 `MeshError`。加载器先核验共享模块目录的文件集合与摘要，再 `dlopen` 并缓存入口；已映射的代码随进程结束释放。
 
 解析器自读 ZIP/OPC 容器：限制中央目录、条目数、单条解压（128 MiB）与总解压（256 MiB）预算，拒绝路径穿越和重复名称，用 `_rels/.rels` 定位根模型。
 
@@ -43,9 +45,9 @@ OBJ 和 PLY 优先走 Model I/O。当系统声明可导入但未得到网格时�
 
 默认 plist 只声明 Mesh。设置 `CAD_CATALOG` 或 `THREEMF_CATALOG` 后，[配置脚本](../Scripts/configure-modules.py) 在签名前按清单中的库名识别模块，为两个入口加入对应类型，为三个目标配置同一 Team 前缀的 App Group，仅给主程序添加网络客户端权限，并把清单写入 Info.plist 的 `OrbitModules`（键为 `Module.rawValue`：`CAD`、`3MF`）。用户卸载模块后类型声明仍存在，预览显示安装提示，缩略图返回错误。系统可能保留旧图。
 
-[package-cad.py](../Scripts/package-cad.py) 与 [package-threemf.py](../Scripts/package-threemf.py) 分别生成按文件压缩的二进制包与清单：`CAD.orbit` / `CAD.plist`、`3MF.orbit` / `3MF.plist`。应用签名覆盖下载地址、包摘要、逐文件大小与摘要。仅主程序响应安装按钮，下载并由 [ModulePackage](../Core/ModulePackage.swift) 先核验包，再按清单在共享容器的临时目录解压，保留下载的隔离信息，复核文件后同卷移动至按摘要命名的目录（`CAD-v2-<sha>`、`3MF-v1-<sha>`）。卸载只删除本版本目录。模块更新需要重新构建包含新清单的应用，旧版目录暂不自动清理。
+[package-cad.py](../Scripts/package-cad.py) 与 [package-threemf.py](../Scripts/package-threemf.py) 分别生成按文件压缩的二进制包与清单：`CAD.orbit` / `CAD.plist`、`3MF.orbit` / `3MF.plist`。应用签名覆盖下载地址、包摘要、逐文件大小与摘要。仅主程序响应安装按钮，下载并由 [ModulePackage](../Sources/Shared/Core/ModulePackage.swift) 先核验包，再按清单在共享容器的临时目录解压，保留下载的隔离信息，复核文件后同卷移动至按摘要命名的目录（`CAD-v2-<sha>`、`3MF-v1-<sha>`）。卸载只删除本版本目录。模块更新需要重新构建包含新清单的应用，旧版目录暂不自动清理。
 
-[CADDecoder](../Spatial/CAD.swift) 在每次请求检查模块目录，首次加载前核对库集合和摘要，随后调用同团队签名的 [CAD 桥接库](../CAD/CAD.cpp)。进程内缓存入口，已映射的代码随进程结束释放。STEP 和文本 BREP 按内存流读取。OCCT 7.9 的 IGES 路径使用受限临时副本，请求结束时删除。Open CASCADE 串行转换模型、三角化并应用各面的位置与朝向。同步回调分批交给 `Triangles` 计算面法线，复用 Mesh 的场景构建路径。
+[CADDecoder](../Sources/Shared/Spatial/CAD.swift) 在每次请求检查模块目录，首次加载前核对库集合和摘要，随后调用同团队签名的 [CAD 桥接库](../Modules/CAD/CAD.cpp)。进程内缓存入口，已映射的代码随进程结束释放。STEP 和文本 BREP 按内存流读取。OCCT 7.9 的 IGES 路径使用受限临时副本，请求结束时删除。Open CASCADE 串行转换模型、三角化并应用各面的位置与朝向。同步回调分批交给 `Triangles` 计算面法线，复用 Mesh 的场景构建路径。
 开发时 [build-occt.sh](../Scripts/build-occt.sh) 从固定校验和的 OCCT 7.9.3 源码按 macOS 14.0 自建精简库，关闭 OpenGL 可视化与 Draw 模块，不启用 TBB 和 FreeType；[build-cad.py](../Scripts/build-cad.py) 从 `.build/occt/install` 取库，并在签名前拒绝任何最低系统版本高于 14.0 的动态库。
 
 STEP 颜色经 XCAF（`STEPCAFControl_Reader` 与 `XCAFDoc_ColorTool`）按标签层级读取：面级色覆盖实体/壳体色，实例色覆盖零件原型色。桥接 ABI 为 `orbit_cad_v2`，每次回调回传逐三角的 sRGB RGBA 字节（A=0 表示未着色）；目录的 `abi` 为 2。IGES 与 BREP 仍无颜色。
@@ -56,11 +58,11 @@ STEP 颜色经 XCAF（`STEPCAFControl_Reader` 与 `XCAFDoc_ColorTool`）按标�
 
 ## 可选模块：glTF
 
-`Module.resolve` 把 `gltf` 与 `glb` 后缀映射到 `Module.gltf`，`SpatialScene` 选择 [GLTFDecoder](../Spatial/GLTF.swift)。加载器校验后缀与文件大小（常规文件、不超过 64 MiB），把整个文件读入内存，再把字节与模型完整路径交给模块入口 `orbit_gltf_v2`，由宿主接管返回的 `SCNNode`。状态码 2、3、5 分别映射到取消、`MeshError.oversized` 和 `MeshError.unsupportedExtension`（「此模型使用了当前不支持的扩展。」）。
+`Module.resolve` 把 `gltf` 与 `glb` 后缀映射到 `Module.gltf`，`SpatialScene` 选择 [GLTFDecoder](../Sources/Shared/Spatial/GLTF.swift)。加载器校验后缀与文件大小（常规文件、不超过 64 MiB），把整个文件读入内存，再把字节与模型完整路径交给模块入口 `orbit_gltf_v2`，由宿主接管返回的 `SCNNode`。状态码 2、3、5 分别映射到取消、`MeshError.oversized` 和 `MeshError.unsupportedExtension`（「此模型使用了当前不支持的扩展。」）。
 
-模块 ABI 为 1，库名 `libOrbitGLTF.dylib`，加载方式与 CAD、3MF 相同：先核验共享模块目录的文件集合与摘要，再 `dlopen` 并缓存入口，已映射的代码随进程结束释放。[build-gltf.py](../Scripts/build-gltf.py) 把 [GLTF/](../GLTF) 下的源码与 [Mesh.swift](../Spatial/Mesh.swift) 编译为独立动态库并限制最低系统版本为 macOS 14.0；[package-gltf.py](../Scripts/package-gltf.py) 与 [package-gltf.sh](../Scripts/package-gltf.sh) 生成 `.build/modules-gltf/glTF.plist` 与 `download/glTF.orbit`。设置 `GLTF_CATALOG` 后，[configure-modules.py](../Scripts/configure-modules.py) 为两个扩展加入 `org.khronos.gltf` 与 `org.khronos.glb`，并给主程序添加同名导入声明；默认 plist 与 Xcode 构建只声明 Mesh。未安装模块时预览显示安装提示，缩略图返回错误。
+模块 ABI 为 1，库名 `libOrbitGLTF.dylib`，加载方式与 CAD、3MF 相同：先核验共享模块目录的文件集合与摘要，再 `dlopen` 并缓存入口，已映射的代码随进程结束释放。[build-gltf.py](../Scripts/build-gltf.py) 把 [Modules/GLTF/](../Modules/GLTF) 下的源码与 [Mesh.swift](../Sources/Shared/Spatial/Mesh.swift) 编译为独立动态库并限制最低系统版本为 macOS 14.0；[package-gltf.py](../Scripts/package-gltf.py) 与 [package-gltf.sh](../Scripts/package-gltf.sh) 生成 `.build/modules-gltf/glTF.plist` 与 `download/glTF.orbit`。设置 `GLTF_CATALOG` 后，[configure-modules.py](../Scripts/configure-modules.py) 为两个扩展加入 `org.khronos.gltf` 与 `org.khronos.glb`，并给主程序添加同名导入声明；默认 plist 与 Xcode 构建只声明 Mesh。未安装模块时预览显示安装提示，缩略图返回错误。
 
-[Reader.swift](../GLTF/Reader.swift) 读取 JSON 与 GLB 容器、缓冲区、bufferView 与访问器（含稀疏、归一化整数、byteStride 与量化）。[Scene.swift](../GLTF/Scene.swift) 构建节点层级（TRS 与矩阵）、全部图元模式（点、线、线带、线环、三角、三角带、三角扇）、PBR 金属粗糙度材质与基础色、金属粗糙度、法线、遮蔽、自发光贴图及系数、alphaMode（OPAQUE、MASK、BLEND）与 alphaCutoff、双面、纹理（bufferView、data URI、同目录相对文件，采样器包裹与过滤）、动画（平移、旋转、缩放、形变权重；LINEAR、STEP、CUBICSPLINE）、蒙皮（`JOINTS_0`、`WEIGHTS_0` 与逆绑定矩阵，缺省时按关节当前变换计算）、最多 16 个形变目标、相机节点和 KHR_lights_punctual 灯光（方向光强度乘 400，点光按 4π 流明，聚光按锥角换算）。
+[Reader.swift](../Modules/GLTF/Reader.swift) 读取 JSON 与 GLB 容器、缓冲区、bufferView 与访问器（含稀疏、归一化整数、byteStride 与量化）。[Scene.swift](../Modules/GLTF/Scene.swift) 构建节点层级（TRS 与矩阵）、全部图元模式（点、线、线带、线环、三角、三角带、三角扇）、PBR 金属粗糙度材质与基础色、金属粗糙度、法线、遮蔽、自发光贴图及系数、alphaMode（OPAQUE、MASK、BLEND）与 alphaCutoff、双面、纹理（bufferView、data URI、同目录相对文件，采样器包裹与过滤）、动画（平移、旋转、缩放、形变权重；LINEAR、STEP、CUBICSPLINE）、蒙皮（`JOINTS_0`、`WEIGHTS_0` 与逆绑定矩阵，缺省时按关节当前变换计算）、最多 16 个形变目标、相机节点和 KHR_lights_punctual 灯光（方向光强度乘 400，点光按 4π 流明，聚光按锥角换算）。
 
 支持的扩展：`KHR_texture_transform`、`KHR_materials_emissive_strength`、`KHR_materials_unlit`、`KHR_mesh_quantization`、`KHR_lights_punctual`、`EXT_texture_webp`、`KHR_materials_pbrSpecularGlossiness`（近似换算）、`KHR_materials_ior`、`KHR_materials_clearcoat`。`KHR_materials_specular`、`KHR_materials_transmission`、`KHR_materials_volume`、`KHR_materials_sheen`、`KHR_materials_anisotropy`、`KHR_materials_iridescence`、`KHR_materials_variants` 与 `KHR_xmp_jsonlite` 被接受但不改变画面。文件把其他扩展列为必需扩展，或图元带 Draco、meshopt 扩展时（例如 `KHR_draco_mesh_compression`、`EXT_meshopt_compression`、`KHR_texture_basisu`）返回不支持的扩展。
 
@@ -81,7 +83,7 @@ STEP 颜色经 XCAF（`STEPCAFControl_Reader` 与 `XCAFDoc_ColorTool`）按标�
 
 ## Sculta 参数化模型
 
-[ScultaDecoder](../Spatial/Sculta.swift) 由预览和缩略图共享。独立模块只含固定摘要的 sculta-3d 0.4.6 WebAssembly 引擎。每次请求验证引擎，按源码 SHA-256 在当前进程内查找不可变网格。NSCache 目标上限为 4 项、24 MiB，单个顶点和法线缓冲区合计超过 12 MiB 的模型不缓存。每次独立构造 SceneKit 节点，不缓存文件路径、源码或失败结果。未命中时创建独立 JavaScriptCore 上下文，仅执行固定桥接代码，源码作为字节数组交给严格模式 Sculta-Pipe。引擎无宿主导入，不调用 CLI、读取相邻文件或写出模型。全场景导出为内存中的二进制 STL，复用 Mesh 解码和 Z 轴向上变换。
+[ScultaDecoder](../Sources/Shared/Spatial/Sculta.swift) 由预览和缩略图共享。独立模块只含固定摘要的 sculta-3d 0.4.6 WebAssembly 引擎。每次请求验证引擎，按源码 SHA-256 在当前进程内查找不可变网格。NSCache 目标上限为 4 项、24 MiB，单个顶点和法线缓冲区合计超过 12 MiB 的模型不缓存。每次独立构造 SceneKit 节点，不缓存文件路径、源码或失败结果。未命中时创建独立 JavaScriptCore 上下文，仅执行固定桥接代码，源码作为字节数组交给严格模式 Sculta-Pipe。引擎无宿主导入，不调用 CLI、读取相邻文件或写出模型。全场景导出为内存中的二进制 STL，复用 Mesh 解码和 Z 轴向上变换。
 
 1 MiB 源码上限和 100 万面输出上限不能约束求值期间的内存与耗时。当前只在同步求值、导出前后及网格解析中检查取消。持续评估复杂输入的资源隔离和引擎 GPL-3.0-or-later 分发条件。仅带 SCULTA_CATALOG 的构建声明 dev.spaceorbit.sculta。
 

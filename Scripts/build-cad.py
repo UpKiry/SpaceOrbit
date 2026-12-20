@@ -32,7 +32,7 @@ def package(stage):
     run(["xcrun", "clang++", "-std=c++17", "-O2", "-dynamiclib", "-fapplication-extension",
          "-mmacosx-version-min=%d.%d" % MIN_MACOS[:2],
          "-I" + str(occt / "include/opencascade"), "-L" + str(occt / "lib"),
-         "CAD/CAD.cpp", "-lTKDESTEP", "-lTKDEIGES", "-lTKMesh", "-lTKBRep", "-lTKTopAlgo",
+         "Modules/CAD/CAD.cpp", "-lTKDESTEP", "-lTKDEIGES", "-lTKMesh", "-lTKBRep", "-lTKTopAlgo",
          "-lTKXCAF", "-lTKLCAF", "-lTKCAF", "-lTKCDF",
          "-lTKMath", "-lTKXSBase", "-lTKernel", "-Wl,-headerpad_max_install_names",
          "-o", bridge])

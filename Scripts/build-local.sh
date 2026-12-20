@@ -26,7 +26,7 @@ build() {
     plutil -lint "$bundle/Contents/Info.plist"
     swiftc -O -swift-version 5 -target "$(uname -m)-apple-macosx14.0" \
         -module-cache-path "$PWD/.build/modules" -module-name "$name" \
-        Core/*.swift "$@" -o "$bundle/Contents/MacOS/$name"
+        Sources/Shared/Core/*.swift "$@" -o "$bundle/Contents/MacOS/$name"
     local permissions="Config/Sandbox.entitlements"
     if [[ -n "${CAD_CATALOG:-}" || -n "${THREEMF_CATALOG:-}" || -n "${SCULTA_CATALOG:-}" || -n "${GLTF_CATALOG:-}" ]]; then
         local catalogs=()
@@ -47,9 +47,9 @@ build() {
 for kind in Preview Thumbnail; do
     name="Spatial$kind"
     build "$name" "$app/Contents/PlugIns/$name.appex" "dev.spaceorbit.app.$name" \
-        -application-extension -Xlinker -e -Xlinker _NSExtensionMain Spatial/*.swift "$kind"/*.swift
+        -application-extension -Xlinker -e -Xlinker _NSExtensionMain Sources/Shared/Spatial/*.swift Sources/QuickLook/"$kind"/*.swift
 done
-build SpaceOrbit "$app" dev.spaceorbit.app App/*.swift
+build SpaceOrbit "$app" dev.spaceorbit.app Sources/App/*.swift
 codesign --verify --deep --strict --verbose=2 "$app"
 # Archive without replacing or launching the active development copy.
 if [[ -n "${ORBIT_ARCHIVE:-}" ]]; then
