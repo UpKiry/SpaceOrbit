@@ -1,22 +1,20 @@
-## 源码开发版
+## SpaceOrbit 0.1.0 Beta 1
 
-新增 Scene、G-code 和 Point Cloud 可选模块。Scene 支持 FBX、DAE、3DS 的层级和部分动画。G-code 支持路径分层及时间、耗材估算。Point Cloud 支持 LAS、LAZ、PCD。格式限制和开发检查见项目文档。
-
-## SpaceOrbit 0.1.0 Alpha 4
-
-- 新增 glTF 模块，支持在 Finder 查看 GLB 和 glTF 模型的预览与缩略图。
-- 预览支持 PBR 材质、贴图、蒙皮及形变，循环播放首个动画片段。暂不支持 Draco、meshopt 和 BasisU 压缩。
-- 打开引用外部文件的模型时，可只读授权模型所在目录。在预览左下角查看已加载的文件或撤销该目录授权。缩略图不共享授权。
+- 新增 Scene 模块，支持 FBX、DAE、3DS 的层级、漫反射材质、内嵌贴图及部分骨骼动画。外部资源不读取。
+- 新增 G-code 模块，区分挤出和空移，按层查看路径并估算时间和耗材。
+- 新增 Point Cloud 模块，支持 LAS、LAZ、PCD、RGB 和按视距调整点密度。
+- 支持 glTF、GLB 的 PBR 材质、贴图、蒙皮、形变和首段动画。可只读授权模型目录以读取外部资源。暂不支持 Draco、meshopt 和 BasisU 压缩。
+- 修正 DAE 的系统类型声明，供 Finder 路由预览与缩略图。
 
 ## 安装与模块
 
-Apple Silicon 开发预览版，目标系统为 macOS 14 及以上。使用 Apple Development 签名，未经 Developer ID 签名及 Apple 公证。遇到恶意软件、损坏或证书异常警告，请停止启动并反馈提示原文。
+Apple Silicon Beta 版，目标系统为 macOS 14 及以上。使用 Apple Development 签名，未经 Developer ID 签名及 Apple 公证。遇到恶意软件、损坏或证书异常警告，请停止启动并反馈提示原文。
 
-下载并解压本页的 arm64 ZIP。主程序内置 Mesh，CAD、3MF、Sculta 和 glTF 可在应用内按需安装。请使用同一版本的应用和模块。
+下载并解压本页的 arm64 ZIP。主程序内置 Mesh，CAD、3MF、Sculta、glTF、Scene、G-code 和 Point Cloud 可在应用内按需安装。请使用同一版本的应用和模块。
 
 Sculta 模块使用 wrong-nebula 的 [sculta-3d 0.4.6](https://github.com/wrong-nebula/sculta/tree/c2d1aa94b5be42c4445678d0114efd30eaaed51a) 原版 WASM，许可为 GPL-3.0-or-later。[下载对应源码、构建文件和许可全文](https://codeload.github.com/wrong-nebula/sculta/tar.gz/c2d1aa94b5be42c4445678d0114efd30eaaed51a)。使用预览无需另行安装源码。
 
-CAD 模块使用 Open CASCADE Technology 7.9.3。[下载 OCCT 7.9.3 官方源码](https://github.com/Open-Cascade-SAS/OCCT/archive/refs/tags/V7_9_3.tar.gz)（仅供开发者参考，安装无需下载）。3MF 模块没有单独的第三方代码。
+CAD 模块使用 Open CASCADE Technology 7.9.3。[下载 OCCT 7.9.3 官方源码](https://github.com/Open-Cascade-SAS/OCCT/archive/refs/tags/V7_9_3.tar.gz)（仅供开发者参考，安装无需下载）。3MF 模块没有单独的第三方代码。glTF、G-code 解析代码随 [Beta 1 源码](https://github.com/UpKiry/SpaceOrbit/tree/v0.1.0-beta.1/Modules) 发布。
 
 <details>
 <summary>第三方许可和构建说明</summary>
@@ -570,7 +568,7 @@ of or is based on facilities provided by the Open CASCADE Technology software.
 
 ## Scene 和 Point Cloud 第三方许可
 
-Scene 使用 [Assimp 6.0.2](https://github.com/assimp/assimp/tree/v6.0.2)。Point Cloud 使用 [laz-perf 3.4.0](https://github.com/hobuinc/laz-perf/tree/b7bbe26109dc986f42d4fc80b8de3d2b6ca634ce)。
+Scene 使用 [Assimp 6.0.2](https://github.com/assimp/assimp/tree/v6.0.2)，构建时校验固定源码归档摘要。Point Cloud 使用 [laz-perf 3.4.0](https://github.com/hobuinc/laz-perf/tree/b7bbe26109dc986f42d4fc80b8de3d2b6ca634ce)。
 
 <details><summary>LICENSE-Assimp.txt</summary>
 

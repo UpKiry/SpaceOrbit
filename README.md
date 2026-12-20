@@ -2,13 +2,13 @@
 
 在 Finder 里选中三维模型，按空格查看，拖动旋转、捏合缩放，再按空格关闭。SpaceOrbit 使用 macOS 原生快速查看窗口，文件在本机解析，不修改原文件。主程序提供模块搜索与启用说明，预览无需主程序常驻。
 
-**0.1.0 Alpha 4 · Apple Silicon · macOS 14+ · 预发布版**
+**0.1.0 Beta 1 · Apple Silicon · macOS 14+**
 
-[下载 Alpha 4](https://github.com/UpKiry/SpaceOrbit/releases/tag/v0.1.0-alpha.4) 并解压 arm64 ZIP。主程序内置 Mesh，在「扩展」页可按需安装 CAD、3MF、Sculta、glTF、Scene、G-code 和 Point Cloud。开发版使用 Apple Development 签名，未经公证。遇到恶意软件、文件损坏或证书异常警告时，请停止启动并反馈提示原文。
+[下载 Beta 1](https://github.com/UpKiry/SpaceOrbit/releases/tag/v0.1.0-beta.1) 并解压 arm64 ZIP。主程序内置 Mesh，在「扩展」页可按需安装 CAD、3MF、Sculta、glTF、Scene、G-code 和 Point Cloud。此版本使用 Apple Development 签名，未经公证。遇到恶意软件、文件损坏或证书异常警告时，请停止启动并反馈提示原文。
 
-## Alpha 4 更新
+## Beta 1 更新
 
-新增 glTF 模块。在「扩展」页安装后，可在 Finder 预览 GLB 和 glTF 模型，查看材质、贴图和首段动画。左下角可查看已加载的外部文件，并管理模型目录的只读授权。
+新增 Scene、G-code 和 Point Cloud 模块，支持 FBX、DAE、3DS 场景，打印路径分层，以及 LAS、LAZ、PCD 点云。glTF 支持材质、贴图、蒙皮和首段动画，可授权模型目录读取外部资源。
 
 ## 快速查看与设置
 
