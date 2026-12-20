@@ -70,3 +70,7 @@ glTF 快速查看若无法读取外部资源，可选择模型所在文件夹授
 | 开始协作、核对用户长期约定 | [AGENTS.md](AGENTS.md) |
 | 查找自动检查命令与 Finder 样本 | [测试与验收](Tests/README.md) |
 | 检查工程目标与文件归属 | [Xcode 工程](SpaceOrbit.xcodeproj) |
+
+## 许可证
+
+SpaceOrbit 自有代码采用 [Apache-2.0](LICENSE)，归属信息见 [NOTICE](NOTICE)。第三方组件保留各自许可，详见[发布正文与第三方许可](Docs/release-notes.md)。

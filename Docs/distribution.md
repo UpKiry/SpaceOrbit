@@ -4,7 +4,7 @@
 
 ## 允许上传的文件
 
-草稿、预发布和正式版统一执行。每个标签只上传一个 `SpaceOrbit-<tag>-arm64.zip` 和本版官方扩展。当前扩展为 `CAD.orbit`、`3MF.orbit`、`Sculta.orbit`、`glTF.orbit`、`Scene.orbit`、`PointCloud.orbit`、`GCode.orbit`。Mesh 已内置。
+草稿、预发布和正式版统一执行。每个标签只上传一个 `SpaceOrbit-<tag>-arm64.zip` 和本版官方扩展。当前扩展为 `CAD.orbit`、`3MF.orbit`、`Sculta.orbit`、`glTF.orbit`、`Scene.orbit`、`PointCloud.orbit`、`GCode.orbit`。Mesh 已内置。主程序包内随附自有代码的 LICENSE 和 NOTICE。第三方组件继续遵守各自许可。
 
 - 禁止整目录上传。源码归档、单独的许可文件、摘要、清单、COMMIT 和调试产物均不得作为附件。GitHub 自动显示的两项 Source code 不计入上传清单。
 - 更新正文中的版本、安装说明、第三方许可与固定版本源码链接。Sculta 的源码链接应与 `Scripts/prepare-sculta.sh --source` 校验的 gitHead 和摘要一致。该归档仅用于校验。
