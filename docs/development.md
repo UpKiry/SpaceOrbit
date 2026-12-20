@@ -4,9 +4,7 @@
 
 以下命令从仓库根目录执行。仅检查代码时无需系统注册。需要真实 Finder 验收时，在同一台 Mac 上选定一个集成工作树，避免多个应用副本竞争相同的标识。
 
-## 0.1.0 Alpha 3 验收记录
-
-本机开发版已通过签名检查，用户已确认 Finder 预览交互。Mesh、CAD、3MF 回归和 Sculta 专项检查通过。此次完整回归使用已有的 CAD 动态库，本机未重新编译 OCCT。手动样本按格式保存在 [Tests/Manual](../Tests/Manual)，对应的检查项目见[样本说明](../Tests/README.md)。
+[发布流程与附件限制](distribution.md) · [手动样本与预期结果](../Tests/README.md)
 
 ## 预览交互验收
 
@@ -20,52 +18,14 @@
 3. 补充正常、异常和手动样本，分别验证预览与缩略图。让普通 CI 和签名候选包都执行相关检查。
 4. 核对打包脚本、清单、同标签下载地址、签名归档、Actions 产物和 GitHub Release 附件。更新 README、发布说明和第三方许可说明。
 
-## GitHub Actions：CI 与候选包
-
-项目以 Xcode 26 为兼容基线。两个工作流在 macOS 作业中通过 `Scripts/select-xcode26.sh` 选择运行器上最新的稳定版 Xcode 26，缺少时明确报错。使用更高版本开发时，避免依赖新编译器的类型推断或专有 API。工具链版本与 macOS 14 部署目标分别维护。
-
-- **macOS CI**：PR 和主分支提交运行两个独立检查：Apple Silicon Release 编译（校验 App 内含两个 arm64 Quick Look 扩展），以及自建固定版本 OCCT 后运行 Mesh、CAD、3MF 解析检查，再串行执行 Sculta 专项测试和扩展声明检查。可在 Actions 页面手动重跑。构建作业上传 `SpaceOrbit-arm64-unsigned`，包含 ZIP、摘要和源码提交；它是编译验证用的未签名产物，不用于 Finder 验收或公开分发。
-- **OCCT 缓存**：两个工作流共用 `.build/occt/install` 的精确匹配缓存。键包含 runner 架构、Xcode/SDK 和构建工具版本、固定源码校验和所在的构建脚本，以及缓存步骤本身；未命中才编译。PR 和 `main` 各受 GitHub 缓存分支隔离，PR 的结果不会被主分支的签名打包采用。
-- **Package signed release candidate**：只在主分支手动运行。先在仓库设置建立 `release-signing` 环境，限制到 `main`，按仓库支持情况加审批；将有效 Apple Development 身份的 PKCS#12（包含私钥及所需证书链）以 Base64 保存到环境 Secret `SPACEORBIT_SIGNING_P12_BASE64`，密码放在 `SPACEORBIT_SIGNING_P12_PASSWORD`。不要把它们提交到 Git 或发到聊天。没有签名身份时只使用普通 CI。
-
-### 自动创建 GitHub Release
-
-在 Actions → [Package signed release candidate](../.github/workflows/signed-candidate.yml) → Run workflow 选择 `main`。输入未使用的 `release_tag`（如 `v0.1.0-alpha.3`），并选择 `release_mode`。普通推送和 PR 不触发签名或发版。
-
-| 模式 | 签名成功后的行为 |
-| --- | --- |
-| `draft`（默认） | 自动创建预发布草稿并上传五个附件。核对版本说明、提交和附件后，在 Releases 编辑草稿并发布。草稿期间公开模块下载地址尚不可用 |
-| `prerelease` | 直接公开预发布版，不设为 Latest。仅在确认可以公开时选择，不等待额外人工确认 |
-| `artifact` | 仅保留 Actions 候选包，适合测试签名。不会创建标签或 Release |
-
-签名作业复跑解析检查，签名主程序及两个原生模块，使用相同团队标识打包 Sculta WASM，并核对归档内三个目标的模块清单、下载地址及附件摘要。所有模式均保留 Actions 产物 14 天。独立的 Ubuntu 作业仅在创建 Release 时获得 `contents: write`，不接触签名环境。它核对同次运行的 `COMMIT` 与触发提交、五个非空附件、远端标签和已有 Release（含草稿），使用触发提交作为标签目标。更新 OCCT 时同步核对[发布正文与许可](release-notes.md)中的源码地址、摘要和构建说明。
-
-若创建失败，先查看 Release 草稿、标签及作业日志。权限错误时检查仓库 Actions 写权限和标签规则。上传中断可能留下不完整草稿，核对同次产物后补齐缺失附件。不要覆盖已发布文件或移动旧标签。公开后按下文验证实际下载、Finder 预览与缩略图。
-
-本地与 CI 使用相同的签名脚本，证书来源分别为本机钥匙串和 CI 临时钥匙串。签名检查成功不能证明两者证书相同，也不能替代 Developer ID、公证或 Finder 验收。遇到恶意软件、将损坏电脑、证书异常等提示时停止启动，记录脱敏原文，参阅 [Apple 安全提示说明](https://support.apple.com/zh-cn/102445)。
-
 <a id="manual"></a>
 ## 用户手动验收
 
-Alpha 3 开发版在「扩展」页搜索模块或后缀，下载后模块从「可下载」移到「已安装」，卸载后移回。「通用」页显示 Finder 使用说明。下方 Alpha 2 发布版步骤沿用旧版按钮名称。
+1. 使用本次指定的开发版或[当前预发布版](../README.md)，只保留一个开发副本。遇到安全警告停止启动，反馈提示原文。
+2. 在「扩展」搜索目标格式，下载并确认模块移到「已安装」。内置 Mesh 跳过此步。退出主程序后打开 [Tests/Manual](../Tests/Manual)。
+3. 选中对应样本，按空格检查预览，在 Finder 图标视图单独检查缩略图。Sculta 使用 `Parts.sculta`。仅在验证卸载时移除模块，确认预览提示并检查缩略图，再按需恢复。
 
-日常验证只做与改动相关的步骤。已有可用版本时直接从第 3 步开始。下列完整流程适用于验证 GitHub Releases 下载和 CAD / 3MF 重装。
-
-1. 打开 [Alpha 2 发布页](https://github.com/UpKiry/SpaceOrbit/releases/tag/v0.1.0-alpha.2)，下载应用 ZIP。关闭旧预览并退出 SpaceOrbit。开发机只保留仓库下 `.build/Development/SpaceOrbit.app` 这一份，将解压出的应用替换到此处再打开。已有发布版时跳过替换。未公证的发布包首次打开若被系统拦截，到「系统设置 → 隐私与安全性」点「仍要打开」；若出现其他安全警告，停止并记录提示原文。
-2. 在「按需安装」找到 CAD。仅测试重装时，点「卸载」，确认按钮变为「下载安装」。点「下载安装」，等待出现「已安装」和「卸载」。无需手动下载 CAD.orbit 或启动本地服务。
-3. 按 ⌘Q 退出主程序。在 Finder 打开仓库的 [手动样本](../Tests/Manual) 文件夹，选中 `ColoredAssembly.step`，按空格。应看到四个不同颜色的箱体。拖动旋转、捏合缩放，再按空格关闭。检查其他格式时换成 `Box.igs` 或 `Box.brep`。
-4. 在 Finder 按 ⌘1 切到图标视图，按 ⌘J 确认启用「显示图标预览」。用新命名的样本副本避开旧缓存。应显示居中的模型缩略图。
-5. 正常时回复「通过」即可。异常时说明卡在哪一步、文件后缀和实际现象，例如「第 4 步，IGS 空格正常，图标空白」。无需默认提供截图或完整日志。
-
-**Alpha 1 验收记录**　用户在本机重装后手动确认可用。此结果仅覆盖当前 Mac，其他设备的首次安装与系统信任仍待验证。
-
-**自建 OCCT 14.0 模块验收记录**　用户在本机 macOS 27.3 按第 2–4 步手动确认下载安装、空格预览与缩略图通过；低于 macOS 27 的系统与其他 Mac 仍待验证。
-
-**Alpha 2 开发检查**　`sh Tests/check.sh` 通过：3MF 颜色、单位、组件、production 路径、切片工程、多盘平铺和异常输入；彩色 STEP 装配与面级颜色；无颜色 STEP、IGES、BREP 回归。检查先在 `.build/Frameworks` 构建 CAD 与 3MF 模块，再由 `ORBIT_CHECKS` 加载，3MF 解析代码不在扩展可执行文件中。
-
-**Alpha 2 验收记录**　用户在本机 macOS 27.3 确认：3MF 与 CAD 均可在「按需安装」中独立下载和卸载；3MF 卸载后 Finder 预览提示「请在 SpaceOrbit 中安装 3MF 模块。」且缩略图不出图，重新安装后恢复；3MF 多盘与耗材颜色、彩色 STEP 装配与面级颜色的空格预览和缩略图正常。此结果仅覆盖当前 Mac，其他 macOS 版本仍待验证。
-
-### Alpha 2：3MF 与 CAD 颜色手动验收
+### 本地服务下的 3MF 与 CAD 颜色验收
 
 3MF 和 CAD 都是按需模块。先按[独立模块验证](#cad)生成清单并构建（同时设置 `CAD_CATALOG` 与 `THREEMF_CATALOG`），再启动两个本地下载服务。主程序「扩展」页应同时列出 CAD 与 3MF，可分别下载和卸载。
 
@@ -131,11 +91,7 @@ find .build/Development/SpaceOrbit.app -name '*.dylib'
 lsof -n -c SpatialPreview -c SpatialThumbnail | grep -E 'libOrbitCAD|libOrbitThreeMF'
 ```
 
-发布开发预览时，将同一标签下的 GitHub Releases 下载 URL 传给各打包脚本。应用和模块必须使用同一份清单。将主程序和对应模块（`CAD.orbit`、`3MF.orbit`、`Sculta.orbit`）发布在同一标签下。已发布标签不要覆盖应用和模块。
-
-**发布附件包括主程序 ZIP、三个模块和含 LICENSE 的 Sculta 源码归档。** GitHub 会在附件下显示 SHA-256，无需上传 `SHA256SUMS`。保留应用内的模块完整性校验。OCCT 源码、许可和构建说明不单独上传。在正文中链接与构建版本及摘要一致的 OCCT 上游源码包，用 `<details>` 折叠展示第三方许可和构建说明。
-
-Sculta 使用 npm 的固定版本，校验压缩包和 WASM 摘要。发布时还要核对相同 gitHead 的源码摘要，并将 `.build/sculta-ci/source.tar.gz` 作为 `sculta-3d-0.4.6-source.tar.gz` 附上。以下命令只生成压缩包，不替换或启动已有开发副本。
+本地模拟发布打包时，使用同一标签生成各模块清单。以下命令不会替换或启动开发副本。公开发布按[发布流程](distribution.md)执行。
 
 ```sh
 tag=v0.1.0-alpha.3
@@ -147,7 +103,6 @@ python3 Scripts/package-sculta.py .build/sculta-ci/sculta.wasm "$team" "https://
 SCULTA_CATALOG=.build/modules-sculta/Sculta.plist CAD_CATALOG=.build/modules-cad/CAD.plist THREEMF_CATALOG=.build/modules-3mf/3MF.plist ORBIT_ARCHIVE=".build/SpaceOrbit-$tag-arm64.zip" bash Scripts/build-local.sh
 ```
 
-当前发布使用有效的 Apple Development 证书签名，未经 Developer ID 签名或公证。下载后的首次打开会被系统拦截，README 与发布说明应引导用户到「系统设置 → 隐私与安全性」点「仍要打开」；不要教用户删除隔离属性或关闭系统安全设置。Apple Development 证书一年有效，当前签名也没有安全时间戳：证书到期（本轮有效证书至 2027-12-17）或被吊销后旧包会验签失败，必须在到期前用有效证书重签并重新发布。若将来具备付费会员，正式分发仍应改用 Developer ID 签名和公证，并在干净的 Mac 上验证下载、扩展加载及实际预览。
 
 ## 3. 确认系统实际使用的版本
 
@@ -180,7 +135,7 @@ pgrep -fl 'SpatialPreview.appex/Contents/MacOS/SpatialPreview'
 | 脚本提示注册不完整 | 新包已经替换。核查是否在登录的图形会话、两个包的路径与主类声明。不要把此状态当作编译失败反复重签 |
 | 系统设置出现两行 SpaceOrbit | 比对工作树、旧构建和 /Applications 路径。先识别副本与归属，保留有效开发构建。避免全局重置、清空废纸篓或改动其他提供者 |
 | 签名静态检查通过但启动被拒 | 停止重试，查看 AMFI 与系统安全提示。曾有已吊销身份仍列在有效列表中。遇到 `CSSMERR_TP_CERT_REVOKED` 必须换有效身份。网络无法完成 OCSP 时先恢复网络并复核，不跳过检查 |
-| 下载的发布包首次打开被拦 | 在「系统设置 → 隐私与安全性」点「仍要打开」。若提示证书吊销、签名无效或文件已损坏，停止启动并反馈，不要反复重试或修改系统安全设置 |
+| 下载的发布包首次打开被拦 | 停止启动并反馈脱敏提示，检查证书是否有效，不要反复重试或修改系统安全设置 |
 | 窗口正确但图标陈旧 | 改用新文件名的未缓存样本，单独核对 Thumbnail 注册与输出。不要用预览成功推断缩略图正常 |
 
 ## 5. 回归标准

@@ -29,7 +29,16 @@ def check(target, info, modules):
     print("OK", target, sorted(modules))
 
 
-if len(sys.argv) == 1:
+if sys.argv[1:2] == ["--assets"]:
+    # Check the exact arguments passed to gh, including duplicates and extra paths.
+    tag, *assets = sys.argv[2:]
+    expected = [f"dist/SpaceOrbit-{tag}-arm64.zip", *(f"dist/{name}.orbit" for name in types)]
+    if sorted(assets) != sorted(expected):
+        sys.exit(f"Release assets must match {expected}, got {assets}")
+    for asset in map(Path, assets):
+        if asset.is_symlink() or not asset.is_file() or not asset.stat().st_size:
+            sys.exit(f"Invalid release asset: {asset}")
+elif len(sys.argv) == 1:
     # Exercise the same plist injection as a signed build, without signing or registration.
     catalog = Path(".build/checks-sculta/Sculta.plist")
     with tempfile.TemporaryDirectory() as temp:

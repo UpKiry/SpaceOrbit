@@ -94,7 +94,6 @@ jobs:
             THREEMF_CATALOG=.build/modules-3mf/3MF.plist \
             ORBIT_ARCHIVE="$PWD/dist/SpaceOrbit-$RELEASE_TAG-arm64.zip" bash Scripts/build-local.sh
           cp .build/modules-cad/download/CAD.orbit .build/modules-3mf/download/3MF.orbit .build/modules-sculta/download/Sculta.orbit dist/
-          cp .build/sculta-ci/source.tar.gz dist/sculta-3d-0.4.6-source.tar.gz
           python3 Tests/check-extensions.py "dist/SpaceOrbit-$RELEASE_TAG-arm64.zip" "$base"
           git rev-parse HEAD > dist/COMMIT
       - name: Upload signed candidate
@@ -129,8 +128,8 @@ jobs:
         run: |
           set -euo pipefail
           test "$(cat dist/COMMIT)" = "$GITHUB_SHA"
-          assets=("dist/SpaceOrbit-$RELEASE_TAG-arm64.zip" dist/CAD.orbit dist/3MF.orbit dist/Sculta.orbit dist/sculta-3d-0.4.6-source.tar.gz)
-          for file in "${assets[@]}"; do test -s "$file"; done
+          assets=("dist/SpaceOrbit-$RELEASE_TAG-arm64.zip" dist/CAD.orbit dist/3MF.orbit dist/Sculta.orbit)
+          python3 Tests/check-extensions.py --assets "$RELEASE_TAG" "${assets[@]}"
           # Check again after packaging. Abort on API errors or a newly created tag.
           refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$RELEASE_TAG" --jq '.[].ref')
           if grep -Fxq "refs/tags/$RELEASE_TAG" <<< "$refs"; then

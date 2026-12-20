@@ -1,6 +1,6 @@
 # 当前架构
 
-[项目首页](../README.md) · [构建与验证](development.md) · [分发提案](distribution.md)
+[项目首页](../README.md) · [构建与验证](development.md) · [发布流程](distribution.md)
 
 SpaceOrbit 将系统入口与模型处理分开。一个应用包携带两个原生扩展，二者共享源码，各自在自己的进程中创建场景。主程序退出后，扩展仍可独立处理系统请求。
 
@@ -68,7 +68,7 @@ STEP 颜色经 XCAF（`STEPCAFControl_Reader` 与 `XCAFDoc_ColorTool`）按标�
 
 [ScultaDecoder](../Spatial/Sculta.swift) 由预览和缩略图共享。独立模块只含固定摘要的 sculta-3d 0.4.6 WebAssembly 引擎。每次请求验证引擎，按源码 SHA-256 在当前进程内查找不可变网格。NSCache 目标上限为 4 项、24 MiB，单个顶点和法线缓冲区合计超过 12 MiB 的模型不缓存。每次独立构造 SceneKit 节点，不缓存文件路径、源码或失败结果。未命中时创建独立 JavaScriptCore 上下文，仅执行固定桥接代码，源码作为字节数组交给严格模式 Sculta-Pipe。引擎无宿主导入，不调用 CLI、读取相邻文件或写出模型。全场景导出为内存中的二进制 STL，复用 Mesh 解码和 Z 轴向上变换。
 
-1 MiB 源码上限和 100 万面输出上限不能约束求值期间的内存与耗时。当前只在同步求值、导出前后及网格解析中检查取消。公开分发前需评估复杂输入的资源隔离和引擎 GPL-3.0-or-later 分发条件。仅带 SCULTA_CATALOG 的构建声明 dev.spaceorbit.sculta。
+1 MiB 源码上限和 100 万面输出上限不能约束求值期间的内存与耗时。当前只在同步求值、导出前后及网格解析中检查取消。持续评估复杂输入的资源隔离和引擎 GPL-3.0-or-later 分发条件。仅带 SCULTA_CATALOG 的构建声明 dev.spaceorbit.sculta。
 
 ## 增加格式的检查顺序
 
@@ -76,4 +76,4 @@ STEP 颜色经 XCAF（`STEPCAFControl_Reader` 与 `XCAFDoc_ColorTool`）按标�
 2. 先让解析器处理正常、损坏和超限输入，再更新目录与路由。新增非 Mesh 模块时，同时修改解析器选择逻辑，仅改 `bundled` 会返回不支持。
 3. 逐项核对预览和缩略图 plist。默认清单手工维护，CAD 构建还需核对签名包内的生成结果。只声明已支持的类型，避免抢占已有系统预览。
 4. 同步 [Xcode 目标](../SpaceOrbit.xcodeproj/project.pbxproj)、[本地构建脚本](../Scripts/build-local.sh)和[独立检查](../Tests/check.sh)的源码范围。脚本按目录通配，工程显式列出源文件。
-5. 按[开发指南](development.md)分别验收预览和缩略图，更新 README 支持范围。未来按需下载的模块另见[分发提案](distribution.md)。
+5. 按[开发指南](development.md)分别验收预览和缩略图，更新 README 支持范围。模块发布另见[发布流程](distribution.md)。

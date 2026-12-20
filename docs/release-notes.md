@@ -12,7 +12,7 @@ Apple Silicon 开发预览版，目标系统为 macOS 14 及以上。使用 Appl
 
 下载并解压本页的 arm64 ZIP。主程序内置 Mesh，CAD、3MF 和 Sculta 可在应用内按需安装。请使用同一版本的应用和模块。
 
-Sculta 模块使用 wrong-nebula 的 [sculta-3d 0.4.6](https://github.com/wrong-nebula/sculta/tree/c2d1aa94b5be42c4445678d0114efd30eaaed51a) 原版 WASM，许可为 GPL-3.0-or-later。对应源码、构建文件和许可全文见附件 `sculta-3d-0.4.6-source.tar.gz`。使用预览无需另行安装源码。
+Sculta 模块使用 wrong-nebula 的 [sculta-3d 0.4.6](https://github.com/wrong-nebula/sculta/tree/c2d1aa94b5be42c4445678d0114efd30eaaed51a) 原版 WASM，许可为 GPL-3.0-or-later。[下载对应源码、构建文件和许可全文](https://codeload.github.com/wrong-nebula/sculta/tar.gz/c2d1aa94b5be42c4445678d0114efd30eaaed51a)。使用预览无需另行安装源码。
 
 CAD 模块使用 Open CASCADE Technology 7.9.3。[下载 OCCT 7.9.3 官方源码](https://github.com/Open-Cascade-SAS/OCCT/archive/refs/tags/V7_9_3.tar.gz)（仅供开发者参考，安装无需下载）。3MF 模块没有单独的第三方代码。
 

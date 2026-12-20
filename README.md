@@ -2,9 +2,9 @@
 
 在 Finder 里选中三维模型，按空格查看，拖动旋转、捏合缩放，再按空格关闭。SpaceOrbit 使用 macOS 原生快速查看窗口，文件在本机解析，不修改原文件。主程序提供模块搜索与启用说明，预览无需主程序常驻。
 
-**0.1.0 Alpha 3 · Apple Silicon · macOS 14+ · 源码版本**
+**0.1.0 Alpha 3 · Apple Silicon · macOS 14+ · 预发布版**
 
-当前可下载的开发预览版为 [Alpha 2](https://github.com/UpKiry/SpaceOrbit/releases/tag/v0.1.0-alpha.2)，内置 Mesh，可按需下载 CAD 和 3MF。Alpha 3 的新功能需从源码构建。开发版使用 Apple Development 签名，未经公证。遇到恶意软件、文件损坏或证书异常警告时，请停止启动并反馈提示原文。
+[下载 Alpha 3](https://github.com/UpKiry/SpaceOrbit/releases/tag/v0.1.0-alpha.3) 并解压 arm64 ZIP。主程序内置 Mesh，在「扩展」页可按需安装 CAD、3MF 和 Sculta。开发版使用 Apple Development 签名，未经公证。遇到恶意软件、文件损坏或证书异常警告时，请停止启动并反馈提示原文。
 
 ## Alpha 3 更新
 
@@ -14,7 +14,7 @@
 
 3MF 修正了嵌套组件与跨单位部件的位置、继承颜色和耗材编号。无着色网格不再为每个顶点存储默认颜色。
 
-**Sculta（Alpha 3 可选模块）** 属于参数化 CAD，使用独立按需模块。配置模块清单并安装后，可从自包含的 UTF-8 `.sculta` 文件生成预览和缩略图场景。首版支持 Sculta-Pipe 具名零件，合并显示为暖白模型，不加载外部资源，不保留材质。源码上限 1 MiB。同一扩展进程内再次打开内容相同的文件时，可复用内存中的小型网格。参见[本地验证](docs/development.md#sculta)。
+**Sculta（Alpha 3 可选模块）** 属于参数化 CAD，使用独立按需模块。安装后，可从自包含的 UTF-8 `.sculta` 文件生成预览和缩略图场景。首版支持 Sculta-Pipe 具名零件，合并显示为暖白模型，不加载外部资源，不保留材质。源码上限 1 MiB。同一扩展进程内再次打开内容相同的文件时，可复用内存中的小型网格。参见[本地验证](docs/development.md#sculta)。
 
 ## 可预览的文件
 
@@ -51,9 +51,9 @@ bash Scripts/build-local.sh
 | 需要做什么 | 入口 |
 | --- | --- |
 | 查看三维模块优先级、版本目标与验收条件 | [三维预览路线图](docs/roadmap.md) |
-| 手动验证 CAD / 3MF 下载、卸载、空格预览与缩略图 | [手动验收步骤](docs/development.md#manual) |
+| 手动验证 CAD / 3MF / Sculta 下载、卸载、空格预览与缩略图 | [手动验收步骤](docs/development.md#manual) |
 | 构建、检查签名、定位注册问题、验收变更 | [开发与验证](docs/development.md) |
 | 了解请求路径、渲染策略或新增格式 | [当前架构](docs/architecture.md) |
-| 研究可下载解析器、兼容性和回滚 | [模块分发设计提案](docs/distribution.md) |
-| 在多个 Agent 之间分工或继续未完工作 | [AGENTS.md](AGENTS.md) |
+| 准备候选包、核对附件和发布 | [发布流程](docs/distribution.md) |
+| 开始协作、核对用户长期约定 | [AGENTS.md](AGENTS.md) |
 | 检查工程目标与文件归属 | [Xcode 工程](SpaceOrbit.xcodeproj) |
