@@ -16,11 +16,18 @@ if [[ -z "$identity" ]]; then
         exit 1
     fi
 fi
+# Only the signed release archive uses the public identity. Local builds stay isolated.
+bundle_id=dev.spaceorbit.development
+display_name="SpaceOrbit Dev"
+if [[ -n "${ORBIT_ARCHIVE:-}" ]]; then
+    bundle_id=dev.spaceorbit.app
+    display_name=SpaceOrbit
+fi
 build() {
     local name="$1" bundle="$2" identifier="$3"
     shift 3
     mkdir -p "$bundle/Contents/MacOS"
-    sed -e "s/\$(PRODUCT_NAME)/$name/g" -e "s/\$(PRODUCT_MODULE_NAME)/$name/g" \
+    sed -e "s/\$(ORBIT_DISPLAY_NAME)/$display_name/g" -e "s/\$(PRODUCT_NAME)/$name/g" -e "s/\$(PRODUCT_MODULE_NAME)/$name/g" \
         -e "s/\$(EXECUTABLE_NAME)/$name/g" -e "s/\$(PRODUCT_BUNDLE_IDENTIFIER)/$identifier/g" \
         -e 's/$(MACOSX_DEPLOYMENT_TARGET)/14.0/g' "Config/$name.plist" > "$bundle/Contents/Info.plist"
     plutil -lint "$bundle/Contents/Info.plist"
@@ -76,10 +83,10 @@ PYICON
 
 for kind in Preview Thumbnail; do
     name="Spatial$kind"
-    build "$name" "$app/Contents/PlugIns/$name.appex" "dev.spaceorbit.app.$name" \
+    build "$name" "$app/Contents/PlugIns/$name.appex" "$bundle_id.$name" \
         -application-extension -Xlinker -e -Xlinker _NSExtensionMain Sources/Shared/Spatial/*.swift Sources/QuickLook/"$kind"/*.swift
 done
-build SpaceOrbit "$app" dev.spaceorbit.app Sources/App/*.swift
+build SpaceOrbit "$app" "$bundle_id" Sources/App/*.swift
 codesign --verify --deep --strict --verbose=2 "$app"
 # Archive without replacing or launching the active development copy.
 if [[ -n "${ORBIT_ARCHIVE:-}" ]]; then
@@ -90,7 +97,7 @@ fi
 # Publish only after all validations pass. Keep the old build on failure.
 target="$output/SpaceOrbit.app"
 if [[ -e "$target" ]]; then
-    [[ ! -L "$target" && "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$target/Contents/Info.plist")" == dev.spaceorbit.app ]]
+    [[ ! -L "$target" && "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$target/Contents/Info.plist")" == "$bundle_id" ]]
     mv "$target" "$stage/previous"
 fi
 if ! mv "$app" "$target"; then
@@ -104,8 +111,8 @@ fi
 open -g "$target"
 for attempt in {1..20}; do
     entries=$(pluginkit -m -A -D -v 2>/dev/null || true)
-    if grep -Fq "$target/Contents/PlugIns/SpatialPreview.appex" <<< "$entries" &&
-       grep -Fq "$target/Contents/PlugIns/SpatialThumbnail.appex" <<< "$entries"; then
+    if grep -F "$bundle_id.SpatialPreview(" <<< "$entries" | grep -Fq "$target/Contents/PlugIns/SpatialPreview.appex" &&
+       grep -F "$bundle_id.SpatialThumbnail(" <<< "$entries" | grep -Fq "$target/Contents/PlugIns/SpatialThumbnail.appex"; then
         echo "$target"
         exit 0
     fi

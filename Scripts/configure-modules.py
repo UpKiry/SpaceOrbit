@@ -107,9 +107,17 @@ else:
             declarations.append(dict(UTTypeConformsTo=["public.data"], UTTypeDescription=label,
                                      UTTypeIdentifier=identifier, UTTypeTagSpecification=tags))
             declared.add(identifier)
-groups = set(permissions.get("com.apple.security.application-groups", []))
-groups.update(team + ".dev.spaceorbit.modules" for team in teams)
-permissions["com.apple.security.application-groups"] = sorted(groups)
+suffix = "." + bundle.stem if bundle.suffix == ".appex" else ""
+groups = {
+    "dev.spaceorbit.app" + suffix: ".dev.spaceorbit.modules",
+    "dev.spaceorbit.development" + suffix: ".dev.spaceorbit.development.modules",
+}
+identifier = plist["CFBundleIdentifier"]
+if identifier not in groups:
+    raise ValueError("Unexpected SpaceOrbit bundle identifier: " + identifier)
+group = next(iter(teams)) + groups[identifier]
+permissions["com.apple.security.application-groups"] = [group]
+plist["OrbitModuleGroup"] = group
 plist["OrbitModules"] = modules
 (bundle / "Contents/Info.plist").write_bytes(plistlib.dumps(plist))
 destination.write_bytes(plistlib.dumps(permissions))

@@ -20,7 +20,17 @@ assets = {"Point Cloud": "PointCloud", "G-code": "GCode"}
 targets = ["SpaceOrbit", "SpatialPreview", "SpatialThumbnail"]
 
 
-def check(target, info, modules):
+def check(target, info, modules, development=False):
+    root = "dev.spaceorbit.development" if development else "dev.spaceorbit.app"
+    group = ".dev.spaceorbit.development.modules" if development else ".dev.spaceorbit.modules"
+    label = "SpaceOrbit Dev" if development else "SpaceOrbit"
+    suffix = {"SpaceOrbit": "", "SpatialPreview": " 三维预览", "SpatialThumbnail": " 三维缩略图"}
+    if info["CFBundleIdentifier"] != (root if target == "SpaceOrbit" else f"{root}.{target}"):
+        sys.exit(f"{target}: wrong bundle identity")
+    if info["CFBundleDisplayName"] != label + suffix[target]:
+        sys.exit(f"{target}: wrong display name")
+    if info.get("OrbitModuleGroup") != next(iter(modules.values()))["team"] + group:
+        sys.exit(f"{target}: wrong module group")
     if info.get("OrbitModules") != modules:
         sys.exit(f"{target}: incorrect module catalogs")
     if target == "SpaceOrbit":
@@ -53,10 +63,19 @@ elif len(sys.argv) == 1:
             bundle = Path(temp) / (target + (".app" if target == "SpaceOrbit" else ".appex"))
             info = bundle / "Contents/Info.plist"
             info.parent.mkdir(parents=True)
-            info.write_bytes(Path(f"Config/{target}.plist").read_bytes())
-            subprocess.run([sys.executable, "Scripts/configure-modules.py", bundle,
-                            "Config/Sandbox.entitlements", bundle / "permissions", catalog], check=True)
-            check(target, plistlib.loads(info.read_bytes()), {"Sculta": plistlib.loads(catalog.read_bytes())})
+            template = Path(f"Config/{target}.plist").read_text()
+            for root, label in [("dev.spaceorbit.development", "SpaceOrbit Dev"), ("dev.spaceorbit.app", "SpaceOrbit")]:
+                identifier = root if target == "SpaceOrbit" else f"{root}.{target}"
+                info.write_text(template.replace("$(PRODUCT_BUNDLE_IDENTIFIER)", identifier)
+                                .replace("$(ORBIT_DISPLAY_NAME)", label))
+                permissions = bundle / "permissions"
+                subprocess.run([sys.executable, "Scripts/configure-modules.py", bundle,
+                                "Config/Sandbox.entitlements", permissions, catalog], check=True)
+                actual = plistlib.loads(info.read_bytes())
+                check(target, actual, {"Sculta": plistlib.loads(catalog.read_bytes())}, root.endswith(".development"))
+                groups = plistlib.loads(permissions.read_bytes())["com.apple.security.application-groups"]
+                if groups != [actual["OrbitModuleGroup"]]:
+                    sys.exit(f"{target}: entitlements must allow only this build's module group")
 else:
     archive, base = Path(sys.argv[1]), sys.argv[2]
     modules = {}

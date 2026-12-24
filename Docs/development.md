@@ -6,13 +6,30 @@
 
 [发布流程与附件限制](distribution.md) · [手动样本与预期结果](../Tests/README.md)
 
+## 开发版与发布版
+
+| 构建 | 显示名 | 主程序 Bundle ID | App Group（省略团队前缀） |
+| --- | --- | --- | --- |
+| 本地脚本、Xcode Debug 和 Release | SpaceOrbit Dev | `dev.spaceorbit.development` | `dev.spaceorbit.development.modules` |
+| 签名发布归档 | SpaceOrbit | `dev.spaceorbit.app` | `dev.spaceorbit.modules` |
+
+两个扩展在各自主程序标识后追加 `.SpatialPreview` 和 `.SpatialThumbnail`。开发包仍只放在 `.build/Development/SpaceOrbit.app`。两版独立存储模块、开关、动画偏好和目录授权，首次切换需按需安装模块。两版声明相同的文件类型，同时启用时 Finder 可能选择任一提供者。验收前核对实际版本和扩展路径。
+
+首次切换时，若开发目录内仍有旧标识 `dev.spaceorbit.app` 的副本，先退出应用并关闭预览，核对路径后将该旧副本移到废纸篓。清理脚本只处理新开发标识，保留发布版和模块数据。
+
 ## 应用图标
 
 主程序使用 [Icon Composer 工程](../Sources/App/AppIcon.icon/)。Xcode 与 `Scripts/build-local.sh` 均通过资源编译器生成 `AppIcon.icns` 和 `Assets.car`，并写入图标名称。CI 检查资源及应用信息。图形源文件和字标说明见[品牌与图标](Design/README.md)。
 
+## 主程序交互验收
+
+「概览」只统计已启用模块及其去重后的后缀。仅启用 Mesh 时应显示 1 个模块、4 个后缀。点击「管理扩展」，按 ⌘F 输入 .stl，应仅显示内置 Mesh。输入不存在的后缀时显示空结果，按 Esc 或点击清除按钮恢复列表。已安装模块的开关和「更多操作」分开，glTF 设置和卸载入口在菜单内。检查最小窗口下模块名称、后缀和右侧操作互不遮挡。
+
 ## 预览交互验收
 
-在 Finder 选中 [Prism.off](../Tests/Manual/Mesh/Prism.off) 按空格。左下角应显示 单位未知 · X 2 × Y 1.5 × Z 4、8 个三角面和文件大小，下方为 SpaceOrbit。鼠标左拖旋转、右拖平移、滚轮缩放，检查触控板双指滚动和捏合仍按原方式工作。单击右下角立方体的可见面，双击恢复方向。左上角默认只显示「本体」。点击打开菜单，应显示四种模式及原设计图标，依次为球体、硬边立方体、实心三角网格和空心三角网格，当前项有勾号。选「仅线框」后菜单应收起、按钮应显示「仅线框」，模型应保留视角并只显示线框。点击菜单外或按 Esc 可关闭菜单。回到「本体」应恢复原材质，切换文件应回到「本体」。已安装 glTF 模块时，可打开 [Showcase.glb](../Tests/Manual/glTF/Showcase.glb) 检查每个轴值后显示 m。
+在 Finder 选中 [Prism.off](../Tests/Manual/Mesh/Prism.off) 按空格。左下角应显示 单位未知 · X 2 × Y 1.5 × Z 4、8 个三角面和文件大小，下方为 SpaceOrbit。鼠标左拖旋转、右拖平移、滚轮缩放，检查触控板双指滚动和捏合仍按原方式工作。单击右下角立方体的可见面，双击恢复方向。左上角默认只显示「本体」。点击打开菜单，按 ↑、↓ 移动高亮，回车确认。应显示四种模式及原设计图标，依次为球体、硬边立方体、实心三角网格和空心三角网格，当前项有勾号。选「仅线框」后菜单应收起、按钮应显示「仅线框」，模型应保留视角并只显示线框。点击菜单外或按 Esc 可关闭菜单。回到「本体」应恢复原材质，切换文件应回到「本体」。已安装 glTF 模块时，可打开 [Showcase.glb](../Tests/Manual/glTF/Showcase.glb) 检查每个轴值后显示 m。调整窗口宽度，单行播放条应避开模型信息和视角立方体，播放、暂停、回到开头、拖动进度和循环均可用。
+
+已安装对应模块时，在 [TwoLayers.gcode](../Tests/Manual/GCode/TwoLayers.gcode) 中拖动滑块，从 2 / 2 切换到 1 / 2 时第二层应隐藏。切换到 [ColorCube.pcd](../Tests/Manual/PointCloud/ColorCube.pcd)，滑块应改为点大小，数值随拖动更新。分别在浅色和深色外观下核对信息可读性。
 
 <a id="new-format"></a>
 ## 新增格式与 Extensions 检查清单
@@ -33,7 +50,7 @@
 
 3MF 和 CAD 都是按需模块。先按[完整开发构建](#development-build)生成配套清单并构建，再按[独立模块验证](#cad)启动两个本地下载服务。主程序「扩展管理」页应同时列出 CAD 与 3MF，可分别下载和卸载。
 
-1. 3MF 下载与卸载：在「扩展管理」点 3MF 的「下载」，等它显示「已安装」并出现「卸载」；按 ⌘Q 退出主程序。在 Finder 选中 [ThreeMFMultiPlate.3mf](../Tests/Manual/3MF/ThreeMFMultiPlate.3mf) 按空格：四个方块分两盘，第一盘在左（红、蓝），第二盘在右（绿、红），两盘相隔较远。拖动旋转核对位置；按 ⌘1 用新命名副本检查缩略图。再回主程序点 3MF 的「卸载」，确认按钮变回「下载」；用新命名 3MF 样本按空格应显示「请在 SpaceOrbit 中安装 3MF 模块。」，缩略图不应出图。重新「下载」后恢复。
+1. 3MF 下载与卸载：在「扩展管理」点 3MF 的「下载」，等它移到「已安装」并出现「更多操作」；按 ⌘Q 退出主程序。在 Finder 选中 [ThreeMFMultiPlate.3mf](../Tests/Manual/3MF/ThreeMFMultiPlate.3mf) 按空格：四个方块分两盘，第一盘在左（红、蓝），第二盘在右（绿、红），两盘相隔较远。拖动旋转核对位置；按 ⌘1 用新命名副本检查缩略图。再回主程序从 3MF 的「更多操作」选择「卸载」并确认，检查按钮变回「下载」；用新命名 3MF 样本按空格应显示「请在 SpaceOrbit 中安装 3MF 模块。」，缩略图不应出图。重新「下载」后恢复。
 2. 颜色与布局：选中 [ThreeMFColors.3mf](../Tests/Fixtures/3MF/ThreeMFColors.3mf)：方形的对角两半分别为绿色和黄色。选中 [ThreeMFPaint.3mf](../Tests/Fixtures/3MF/ThreeMFPaint.3mf)：一排四个三角依次为绿、红、绿、蓝。已安装 CAD 后，选中 [ColoredAssembly.step](../Tests/Manual/CAD/ColoredAssembly.step)：四个箱体中红色与蓝色是同一原型的两个实例，位置沿 X 相隔 20；另有绿色零件和默认米白零件。[FaceColor.step](../Tests/Fixtures/CAD/FaceColor.step) 的顶面红色、−X 面蓝色、其余绿色。
 3. 正常时回复「通过」；异常时说明步骤、文件、实际现象。验收完成后，在服务终端按 Control-C 停止两个下载服务。
 
@@ -131,17 +148,17 @@ lsof -n -c SpatialPreview -c SpatialThumbnail | grep -E 'libOrbitCAD|libOrbitThr
 ```sh
 app="$PWD/.build/Development/SpaceOrbit.app"
 codesign --verify --deep --strict --verbose=2 "$app"
-pluginkit -m -A -D -v | grep -F 'dev.spaceorbit.app.'
+pluginkit -m -A -D -v | grep -F 'dev.spaceorbit.development.'
 ```
 
 检查两条路径都位于当前工作树的 `SpaceOrbit.app/Contents/PlugIns/` 下。
 
 | 扩展标识 | 期望包名 | 如何验收 |
 | --- | --- | --- |
-| `dev.spaceorbit.app.SpatialPreview` | `SpatialPreview.appex` | 新建或选取未缓存的 STL 和已安装的 CAD / 3MF 格式，按空格检查几何、旋转、缩放和关闭 |
-| `dev.spaceorbit.app.SpatialThumbnail` | `SpatialThumbnail.appex` | Finder 图标视图开启图标预览，查看未缓存样本的缩略图 |
+| `dev.spaceorbit.development.SpatialPreview` | `SpatialPreview.appex` | 新建或选取未缓存的 STL 和已安装的 CAD / 3MF 格式，按空格检查几何、旋转、缩放和关闭 |
+| `dev.spaceorbit.development.SpatialThumbnail` | `SpatialThumbnail.appex` | Finder 图标视图开启图标预览，查看未缓存样本的缩略图 |
 
-单个 SpaceOrbit 行下出现两个「快速查看」符合设计。系统登记只说明能发现扩展。若要确认 STL 请求的处理者，可在预览打开时对照进程路径。
+单个 SpaceOrbit Dev 行下出现两个「快速查看」符合设计。系统登记只说明能发现扩展。若要确认 STL 请求的处理者，可在预览打开时对照进程路径。
 
 ```sh
 pgrep -fl 'SpatialPreview.appex/Contents/MacOS/SpatialPreview'

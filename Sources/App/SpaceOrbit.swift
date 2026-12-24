@@ -35,10 +35,12 @@ private final class DownloadProgress: NSObject, URLSessionTaskDelegate, @uncheck
     }
 }
 
+private let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "SpaceOrbit"
+
 @main
 struct SpaceOrbit: App {
     var body: some Scene {
-        Window("SpaceOrbit", id: "settings") {
+        Window(appName, id: "settings") {
             MainWindow()
                 .frame(minWidth: 760, minHeight: 540)
         }
@@ -138,14 +140,14 @@ private struct MainWindow: View {
     var body: some View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 4) {
-                    OrbitMark(size: 34)
-                    Text("SpaceOrbit").font(.custom("Avenir Next", size: 18))
+                HStack(spacing: 8) {
+                    OrbitMark(size: 32)
+                    Text(appName).font(.custom("Avenir Next Demi Bold", size: 17)).lineLimit(1).minimumScaleFactor(0.85)
                 }
                 .padding(.leading, 16)
                 .padding(.top, 44)
                 List(WindowPage.allCases, selection: $selection) { page in
-                    Label(page.rawValue, systemImage: page.symbol).tag(page)
+                    Label(page.rawValue, systemImage: page.symbol).padding(.vertical, 4).tag(page)
                 }
                 .listStyle(.sidebar)
                 .scrollContentBackground(.hidden)
@@ -157,13 +159,26 @@ private struct MainWindow: View {
             .background(.regularMaterial)
             Divider()
             VStack(alignment: .leading, spacing: 0) {
-                Text((selection ?? .overview).rawValue)
-                    .font(.largeTitle)
-                    .padding(.horizontal, 20).padding(.top, 24)
+                let page = selection ?? .overview
+                HStack(spacing: 16) {
+                    Text(page.rawValue).font(.title.bold()).accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    switch page {
+                    case .overview:
+                        Button("管理扩展", systemImage: "square.grid.2x2") { selection = .extensions }
+                    case .extensions:
+                        ModuleSearch(query: $query).frame(maxWidth: 260)
+                    case .about:
+                        Link("查看最新版本", destination: URL(string: "https://github.com/UpKiry/SpaceOrbit/releases/latest")!)
+                            .buttonStyle(.bordered)
+                    }
+                }
+                .frame(minHeight: 32)
+                .padding(.horizontal, 20).padding(.top, 28)
                 Group {
-                    switch selection ?? .overview {
-                    case .overview: OverviewPage(active: store.active) { selection = .extensions }
-                    case .extensions: ExtensionsView(store: store, query: $query)
+                    switch page {
+                    case .overview: OverviewPage(active: store.active)
+                    case .extensions: ExtensionsView(store: store, query: query)
                     case .about: AboutPage()
                     }
                 }
@@ -189,38 +204,100 @@ private struct OrbitMark: View {
     }
 }
 
+private struct ModuleLabel: View {
+    let module: Module
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: module.symbol)
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(.purple)
+                .frame(width: 32, height: 32)
+                .background(.purple.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(module.rawValue).font(.headline)
+                Text(module.formats.joined(separator: " · ").uppercased())
+                    .font(.subheadline).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 private struct OverviewPage: View {
     let active: [Module]
-    let manage: () -> Void
 
     var body: some View {
         Form {
-            HStack {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("SpaceOrbit").font(.custom("Avenir Next", size: 25))
-                    Text("在 Finder 中快速查看三维模型。")
-                    Text("拖动旋转，捏合缩放。").foregroundStyle(.secondary)
-                }
-                Spacer()
-                OrbitMark(size: 132)
+            HStack(spacing: 20) {
+                metric("已启用模块", count: active.count)
+                Divider().frame(height: 32)
+                metric("支持的后缀", count: Set(active.flatMap(\.formats)).count)
             }
-            .padding(10)
-            Section("快速开始") {
-                Label("在 Finder 中选中模型，按空格键预览，再按一次关闭。", systemImage: "space")
-                LabeledContent {
-                    Button("管理扩展", action: manage)
-                } label: {
-                    Label("已启用的模块", systemImage: "cube")
-                    Text(active.map(\.rawValue).joined(separator: " · "))
+            .padding(8)
+            Section("已启用") {
+                ForEach(active) { module in
+                    HStack {
+                        ModuleLabel(module: module)
+                        Spacer()
+                        if module.bundled { Text("内置").foregroundStyle(.secondary) }
+                    }
                 }
             }
+        }
+    }
+
+    private func metric(_ title: String, count: Int) -> some View {
+        HStack(spacing: 10) {
+            Text(count.formatted()).font(.title.bold()).monospacedDigit()
+            Text(title).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct ModuleSearch: View {
+    @Binding var query: String
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Button("搜索", systemImage: "magnifyingglass") { focused = true }
+                .keyboardShortcut("f", modifiers: .command)
+                .help("搜索模块或格式")
+            TextField("搜索模块或格式", text: $query)
+                .textFieldStyle(.plain)
+                .focused($focused)
+                .onExitCommand {
+                    if query.isEmpty { focused = false } else { query = "" }
+                }
+            if !query.isEmpty {
+                Button("清除搜索", systemImage: "xmark.circle.fill") {
+                    query = ""
+                    focused = true
+                }
+                .help("清除搜索")
+            }
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.plain)
+        .padding(.horizontal, 10).frame(height: 30)
+        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
+        .overlay {
+            RoundedRectangle(cornerRadius: 8)
+                .strokeBorder(focused ? Color.accentColor : .secondary.opacity(0.3), lineWidth: focused ? 2 : 1)
+                .allowsHitTesting(false)
         }
     }
 }
 
 private struct ExtensionsView: View {
     let store: ModuleStore
-    @Binding var query: String
+    let query: String
     @State private var removal: Module?
     @State private var settingsModule: Module?
 
@@ -231,13 +308,9 @@ private struct ExtensionsView: View {
         }
     }
     var body: some View {
-        VStack(spacing: 0) {
-            TextField("搜索模块名称或文件格式", text: $query)
-                .textFieldStyle(.roundedBorder)
-                .controlSize(.large)
-                .padding(.horizontal, 20).padding(.top, 12)
+        Group {
             if matches.isEmpty {
-                ContentUnavailableView.search(text: query)
+                ContentUnavailableView("未找到匹配的扩展", systemImage: "magnifyingglass")
             } else {
                 Form {
                     let available = matches.filter { !$0.bundled && !store.installed.contains($0) }
@@ -247,9 +320,9 @@ private struct ExtensionsView: View {
                 }
             }
         }
-        .confirmationDialog("卸载扩展？", isPresented: Binding(
+        .confirmationDialog("卸载 \(removal?.rawValue ?? "")？", isPresented: Binding(
             get: { removal != nil }, set: { if !$0 { removal = nil } }
-        ), presenting: removal) { module in
+        ), titleVisibility: .visible, presenting: removal) { module in
             Button("卸载", role: .destructive) {
                 if let package = ModulePackage.current(module) { store.change(package, module, remove: true) }
                 removal = nil
@@ -287,20 +360,22 @@ private struct ModuleRow: View {
     let uninstall: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading) {
-            LabeledContent {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 12) {
+                ModuleLabel(module: module)
+                Spacer(minLength: 4)
                 controls
-            } label: {
-                Label(module.rawValue, systemImage: module.symbol)
-                Text(module.formats.joined(separator: " · ").uppercased())
             }
-            if let error = store.message[module] { Text(error).foregroundStyle(.red) }
+            if let error = store.message[module] {
+                Label(error, systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.red).padding(.leading, 44)
+            }
         }
     }
 
     @ViewBuilder private var controls: some View {
         if module.bundled {
-            Text("内置")
+            Text("内置").foregroundStyle(.secondary)
         } else if store.busy == module {
             if store.installed.contains(module) {
                 Text("正在卸载")
@@ -313,26 +388,36 @@ private struct ModuleRow: View {
             }
         } else if store.installed.contains(module) {
             HStack(spacing: 12) {
-                if module == .gltf {
-                    Button("glTF 设置", systemImage: "gearshape", action: configure)
-                        .labelStyle(.iconOnly).help("glTF 设置")
-                }
                 Toggle("启用 \(module.rawValue)", isOn: Binding(
                     get: { store.enabled.contains(module) },
                     set: { store.setEnabled($0, for: module) }
                 )).labelsHidden().toggleStyle(.switch)
-                Button("卸载 \(module.rawValue)", systemImage: "trash", role: .destructive, action: uninstall)
-                    .labelStyle(.iconOnly).help("卸载 \(module.rawValue)")
-                    .disabled(store.busy != nil)
+                Menu {
+                    if module == .gltf {
+                        Button("glTF 设置…", systemImage: "gearshape", action: configure)
+                        Divider()
+                    }
+                    Button("卸载…", systemImage: "trash", role: .destructive, action: uninstall)
+                        .disabled(store.busy != nil)
+                } label: {
+                    Label("\(module.rawValue) 更多操作", systemImage: "ellipsis.circle")
+                        .labelStyle(.iconOnly)
+                }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .help("\(module.rawValue) 更多操作")
             }
         } else if let package = ModulePackage.current(module) {
             HStack {
                 Text(ByteCountFormatter.string(fromByteCount: Int64(package.size), countStyle: .file))
+                    .foregroundStyle(.secondary).monospacedDigit()
                 Button("下载") { store.change(package, module, remove: false) }
+                    .accessibilityLabel("下载 \(module.rawValue)")
                     .disabled(store.busy != nil)
             }
         } else {
-            Text("未发布")
+            Text("未发布").foregroundStyle(.secondary)
         }
     }
 }
@@ -359,7 +444,6 @@ private struct GLTFSettingsView: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("glTF 设置").font(.title2)
             AutoplaySetting()
-            Text("仅影响快速查看，缩略图保持静态。").foregroundStyle(.secondary)
             HStack {
                 Spacer()
                 Button("完成") { dismiss() }.keyboardShortcut(.defaultAction)
@@ -375,13 +459,10 @@ private struct AboutPage: View {
             HStack(spacing: 14) {
                 OrbitMark(size: 72)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("SpaceOrbit").font(.title)
+                    Text(appName).font(.title)
                     Text(AppVersion.description)
                     Text("macOS 14 及以上 · Apple Silicon").foregroundStyle(.secondary)
                 }
-                Spacer()
-                Link("查看最新版本", destination: URL(string: "https://github.com/UpKiry/SpaceOrbit/releases/latest")!)
-                    .buttonStyle(.bordered)
             }
             Section("信息与许可") {
                 Link("版本记录", destination: URL(string: "https://github.com/UpKiry/SpaceOrbit/releases")!)

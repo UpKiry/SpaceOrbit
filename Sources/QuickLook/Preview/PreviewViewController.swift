@@ -12,14 +12,16 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
     })
     private lazy var modeMenu = NSHostingView(rootView: DisplayModeMenu(selection: selection))
     private var modeMenuMonitor: Any?
-    private let info = NSTextField(labelWithString: "")
-    private let layerSlider = NSSlider(value: 1, minValue: 1, maxValue: 1, target: nil, action: nil)
-    private let layerLabel = NSTextField(labelWithString: "")
-    private let pointSlider = NSSlider(value: 2, minValue: 1, maxValue: 8, target: nil, action: nil)
-    private let pointLabel = NSTextField(labelWithString: "点大小")
+    private let brand = PreviewBrand()
+    private let info = NSTextField(wrappingLabelWithString: "")
+    private let infoPanel = PreviewPanel()
+    private let adjustment = PreviewPanel()
+    private let slider = NSSlider(value: 1, minValue: 1, maxValue: 8, target: nil, action: nil)
+    private let sliderLabel = NSTextField(labelWithString: "")
     private var pointElements: [SCNGeometryElement] = []
     private var playbackBottom: NSLayoutConstraint!
-    private let playback = NSVisualEffectView()
+    private var playbackCenter: NSLayoutConstraint!
+    private let playback = PreviewPanel()
     private let playButton = NSButton()
     private let restartButton = NSButton()
     private let loopButton = NSButton()
@@ -67,8 +69,8 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
             self.canvas.needsDisplay = true
         }
         info.font = .monospacedDigitSystemFont(ofSize: 12, weight: .regular)
-        info.maximumNumberOfLines = 2
-        info.lineBreakMode = .byTruncatingTail
+        info.maximumNumberOfLines = 4
+        info.lineBreakMode = .byWordWrapping
         info.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         resources.controlSize = .small
         resources.lineBreakMode = .byTruncatingMiddle
@@ -83,38 +85,34 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         bar.maxValue = Double(LoadingStage.framing.rawValue + 1)
         bar.isHidden = true
 
-        let brand = PreviewBrand()
         brand.imageScaling = .scaleProportionallyUpOrDown
         brand.setAccessibilityLabel("SpaceOrbit")
         statusIcon.imageScaling = .scaleProportionallyUpOrDown
         statusIcon.contentTintColor = .secondaryLabelColor
         statusIcon.isHidden = true
-        for item in [resources, chooseResources, status, statusIcon, bar, brand, mode, info, cube, layerSlider, layerLabel, pointSlider, pointLabel, modeMenu] as [NSView] {
+        for item in [resources, chooseResources, status, statusIcon, bar, brand, mode, infoPanel, cube, adjustment, playback, modeMenu] as [NSView] {
             item.translatesAutoresizingMaskIntoConstraints = false
             container.addSubview(item)
         }
-        layerSlider.target = self
-        layerSlider.action = #selector(selectLayer)
-        layerSlider.isHidden = true
-        layerLabel.isHidden = true
-        pointSlider.setAccessibilityLabel("点大小")
-        layerSlider.setAccessibilityLabel("显示层数")
+        infoPanel.embed(info)
+        sliderLabel.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+        slider.target = self
+        slider.action = #selector(adjustValue)
+        let controls = NSStackView(views: [sliderLabel, slider])
+        controls.orientation = .vertical
+        controls.alignment = .leading
+        controls.spacing = 4
+        adjustment.embed(controls)
+        slider.widthAnchor.constraint(equalTo: controls.widthAnchor).isActive = true
         timeline.setAccessibilityLabel("动画进度")
-        pointSlider.target = self
-        pointSlider.action = #selector(selectPointSize)
-        pointSlider.isHidden = true
-        pointLabel.isHidden = true
-        playback.material = .hudWindow
-        playback.blendingMode = .withinWindow
-        playback.wantsLayer = true
-        playback.layer?.cornerRadius = 12
-        playback.isHidden = true
-        container.addSubview(playback)
-        playback.translatesAutoresizingMaskIntoConstraints = false
+        timeline.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        timeline.setContentHuggingPriority(.defaultLow, for: .horizontal)
         for button in [playButton, restartButton, loopButton] {
             button.bezelStyle = .texturedRounded
             button.imagePosition = .imageOnly
+            button.widthAnchor.constraint(equalToConstant: 30).isActive = true
         }
+        loopButton.setButtonType(.pushOnPushOff)
         restartButton.image = NSImage(systemSymbolName: "backward.end.fill", accessibilityDescription: "回到开头")
         restartButton.toolTip = "回到开头"
         restartButton.target = self
@@ -129,43 +127,30 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         timeline.action = #selector(seekAnimation)
         timeLabel.alignment = .center
         timeLabel.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
-        for item in [playButton, restartButton, loopButton, timeline, timeLabel] as [NSView] {
-            item.translatesAutoresizingMaskIntoConstraints = false
-            playback.addSubview(item)
-        }
+        let transport = NSStackView(views: [restartButton, playButton, timeline, timeLabel, loopButton])
+        transport.spacing = 6
+        transport.alignment = .centerY
+        transport.detachesHiddenViews = true
+        timeLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        timeLabel.lineBreakMode = .byTruncatingTail
+        timeline.widthAnchor.constraint(greaterThanOrEqualToConstant: 50).isActive = true
+        playback.embed(transport)
         let width = bar.widthAnchor.constraint(equalToConstant: 240)
         width.priority = .defaultHigh
-        playbackBottom = playback.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -12)
+        let preferredWidth = playback.widthAnchor.constraint(equalToConstant: 340)
+        preferredWidth.priority = .defaultHigh
+        playbackCenter = playback.centerXAnchor.constraint(equalTo: container.centerXAnchor)
+        playbackBottom = playback.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -16)
         NSLayoutConstraint.activate([
-            playback.centerXAnchor.constraint(equalTo: container.centerXAnchor),
-            playbackBottom,
-            playback.widthAnchor.constraint(equalToConstant: 260),
-            playback.heightAnchor.constraint(equalToConstant: 74),
-            playButton.centerYAnchor.constraint(equalTo: playback.topAnchor, constant: 23),
-            playButton.trailingAnchor.constraint(equalTo: timeLabel.leadingAnchor, constant: -8),
-            restartButton.centerYAnchor.constraint(equalTo: playButton.centerYAnchor),
-            restartButton.leadingAnchor.constraint(equalTo: playback.leadingAnchor, constant: 12),
-            timeLabel.centerXAnchor.constraint(equalTo: playback.centerXAnchor),
-            timeLabel.centerYAnchor.constraint(equalTo: playButton.centerYAnchor),
-            loopButton.centerYAnchor.constraint(equalTo: playButton.centerYAnchor),
-            loopButton.trailingAnchor.constraint(equalTo: playback.trailingAnchor, constant: -12),
-            timeline.leadingAnchor.constraint(equalTo: playback.leadingAnchor, constant: 12),
-            timeline.trailingAnchor.constraint(equalTo: playback.trailingAnchor, constant: -12),
-            timeline.bottomAnchor.constraint(equalTo: playback.bottomAnchor, constant: -8),
+            playbackCenter, playbackBottom, preferredWidth,
+            playback.widthAnchor.constraint(lessThanOrEqualTo: container.widthAnchor, constant: -32),
             statusIcon.centerXAnchor.constraint(equalTo: container.centerXAnchor),
             statusIcon.bottomAnchor.constraint(equalTo: status.topAnchor, constant: -12),
             statusIcon.widthAnchor.constraint(equalToConstant: 36),
             statusIcon.heightAnchor.constraint(equalToConstant: 36),
-            pointLabel.leadingAnchor.constraint(equalTo: mode.leadingAnchor),
-            pointLabel.topAnchor.constraint(equalTo: mode.topAnchor),
-            pointSlider.leadingAnchor.constraint(equalTo: pointLabel.leadingAnchor),
-            pointSlider.topAnchor.constraint(equalTo: pointLabel.bottomAnchor, constant: 4),
-            pointSlider.widthAnchor.constraint(equalToConstant: 140),
-            layerLabel.leadingAnchor.constraint(equalTo: mode.leadingAnchor),
-            layerLabel.topAnchor.constraint(equalTo: mode.topAnchor),
-            layerSlider.leadingAnchor.constraint(equalTo: mode.leadingAnchor),
-            layerSlider.topAnchor.constraint(equalTo: layerLabel.bottomAnchor, constant: 3),
-            layerSlider.widthAnchor.constraint(equalToConstant: 160),
+            adjustment.leadingAnchor.constraint(equalTo: mode.leadingAnchor),
+            adjustment.topAnchor.constraint(equalTo: mode.topAnchor),
+            adjustment.widthAnchor.constraint(equalToConstant: 184),
             chooseResources.topAnchor.constraint(equalTo: status.bottomAnchor, constant: 12),
             chooseResources.centerXAnchor.constraint(equalTo: container.centerXAnchor),
             status.centerXAnchor.constraint(equalTo: container.centerXAnchor),
@@ -188,11 +173,11 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
             cube.heightAnchor.constraint(equalToConstant: 78),
             resources.leadingAnchor.constraint(equalTo: brand.leadingAnchor),
             resources.trailingAnchor.constraint(lessThanOrEqualTo: cube.leadingAnchor, constant: -6),
-            resources.bottomAnchor.constraint(equalTo: info.topAnchor, constant: -5),
-            info.leadingAnchor.constraint(equalTo: brand.leadingAnchor),
-            info.trailingAnchor.constraint(lessThanOrEqualTo: cube.leadingAnchor, constant: -6),
-            info.bottomAnchor.constraint(equalTo: brand.topAnchor, constant: -4),
-            brand.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 18),
+            resources.bottomAnchor.constraint(equalTo: infoPanel.topAnchor, constant: -6),
+            infoPanel.leadingAnchor.constraint(equalTo: brand.leadingAnchor),
+            infoPanel.trailingAnchor.constraint(lessThanOrEqualTo: cube.leadingAnchor, constant: -12),
+            infoPanel.bottomAnchor.constraint(equalTo: brand.topAnchor, constant: -6),
+            brand.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 16),
             brand.widthAnchor.constraint(equalToConstant: 118),
             brand.heightAnchor.constraint(equalToConstant: 30),
             brand.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -14)
@@ -204,30 +189,65 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
     override func viewDidLayout() {
         super.viewDidLayout()
         guard !playback.isHidden else { return }
-        let offset: CGFloat = max(info.frame.maxX, resources.isHidden ? 0 : resources.frame.maxX) + 12 > playback.frame.minX ? -112 : -12
-        if playbackBottom.constant != offset { playbackBottom.constant = offset }
+        // Keep the bar in the bottom gap if it fits. Otherwise lift it above the tallest overlay.
+        let overlays = [brand, infoPanel, resources, cube].filter { !$0.isHidden }
+        let left = overlays.filter { $0 !== cube }.map(\.frame.maxX).max() ?? brand.frame.maxX
+        let half = playback.frame.width / 2
+        let lower = left + 12 + half
+        let upper = cube.frame.minX - 12 - half
+        let center = view.bounds.midX
+        let fits = lower <= upper
+        let shift = fits ? min(max(center, lower), upper) - center : 0
+        let height = overlays.map { view.isFlipped ? view.bounds.maxY - $0.frame.minY : $0.frame.maxY }.max() ?? 0
+        let bottom = fits ? -16 : -height - 12
+        if playbackCenter.constant != shift { playbackCenter.constant = shift }
+        if playbackBottom.constant != bottom { playbackBottom.constant = bottom }
+        let compact = playback.frame.width < 300
+        if timeLabel.isHidden != compact { timeLabel.isHidden = compact }
     }
 
-    @objc private func selectLayer() {
-        guard let toolpath else { return }
-        let count = Int(layerSlider.doubleValue.rounded())
-        layerLabel.stringValue = "显示到第 \(count) 层"
-        for (index, node) in toolpath.childNodes.enumerated() { node.isHidden = index >= count }
-        canvas.setNeedsDisplay(canvas.bounds)
+    private func configureSlider(title: String, value: Double, maximum: Double) {
+        slider.setAccessibilityLabel(title)
+        slider.maxValue = max(2, maximum)
+        slider.isEnabled = maximum > 1
+        slider.doubleValue = value
+        adjustment.isHidden = false
+        updateSliderLabel()
     }
 
-    @objc private func selectPointSize() {
-        for element in pointElements {
-            element.pointSize = CGFloat(pointSlider.doubleValue)
-            element.maximumPointScreenSpaceRadius = CGFloat(pointSlider.doubleValue)
+    private func updateSliderLabel() {
+        if let toolpath {
+            sliderLabel.stringValue = "层数  \(Int(slider.doubleValue.rounded())) / \(toolpath.childNodes.count)"
+        } else {
+            sliderLabel.stringValue = "点大小  " + slider.doubleValue.formatted(.number.precision(.fractionLength(0...1)))
         }
+        slider.setAccessibilityValueDescription(sliderLabel.stringValue)
+    }
+
+    @objc private func adjustValue() {
+        if let toolpath {
+            let count = Int(slider.doubleValue.rounded())
+            slider.integerValue = count
+            for (index, node) in toolpath.childNodes.enumerated() { node.isHidden = index >= count }
+        } else {
+            for element in pointElements {
+                element.pointSize = CGFloat(slider.doubleValue)
+                element.maximumPointScreenSpaceRadius = CGFloat(slider.doubleValue)
+            }
+        }
+        updateSliderLabel()
         canvas.needsDisplay = true
     }
 
     private func updatePlayback() {
         playButton.image = NSImage(systemSymbolName: playing ? "pause.fill" : "play.fill", accessibilityDescription: playing ? "暂停" : "播放")
         playButton.toolTip = playing ? "暂停" : "播放"
+        loopButton.state = looping ? .on : .off
         loopButton.contentTintColor = looping ? .controlAccentColor : .secondaryLabelColor
+        updateTimeline()
+    }
+
+    private func updateTimeline() {
         timeline.doubleValue = canvas.sceneTime
         timeLabel.stringValue = String(format: "%.1f / %.1f s", canvas.sceneTime, duration)
     }
@@ -255,7 +275,7 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
             if !looping { setPlaying(false) }
         } else { canvas.sceneTime = next }
         canvas.needsDisplay = true
-        updatePlayback()
+        updateTimeline()
     }
 
     @objc private func togglePlayback() { setPlaying(!playing) }
@@ -263,14 +283,14 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         canvas.sceneTime = 0
         lastTick = ProcessInfo.processInfo.systemUptime
         canvas.needsDisplay = true
-        updatePlayback()
+        updateTimeline()
     }
     @objc private func toggleLoop() { looping.toggle(); updatePlayback() }
     @objc private func seekAnimation() {
         canvas.sceneTime = timeline.doubleValue
         lastTick = ProcessInfo.processInfo.systemUptime
         canvas.needsDisplay = true
-        updatePlayback()
+        updateTimeline()
     }
 
     private func configureAnimation(_ content: SCNNode, module: Module?) {
@@ -294,6 +314,7 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
     }
 
     private func setModeMenuVisible(_ visible: Bool) {
+        selection.highlighted = nil
         selection.menuVisible = visible
         modeMenu.isHidden = !visible
         if let modeMenuMonitor {
@@ -304,8 +325,19 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         modeMenuMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .keyDown]) { [weak self] event in
             guard let self else { return event }
             if event.type == .keyDown {
-                guard event.keyCode == 53 else { return event } // Escape
-                self.setModeMenuVisible(false)
+                guard let window = self.mode.window, event.window === window,
+                      event.modifierFlags.intersection([.command, .option, .control]).isEmpty else { return event }
+                switch event.keyCode {
+                case 53: // Escape
+                    self.setModeMenuVisible(false)
+                case 125, 126: // Down, up
+                    let current = self.selection.highlighted ?? self.selection.index
+                    let count = DisplaySelection.modes.count
+                    self.selection.highlighted = (current + (event.keyCode == 125 ? 1 : -1) + count) % count
+                case 36, 76: // Return, keypad Enter
+                    self.selection.onSelect?(self.selection.highlighted ?? self.selection.index)
+                default: return event
+                }
                 return nil
             }
             if let window = self.mode.window, event.window === window {
@@ -327,10 +359,7 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         timer = nil
         playback.isHidden = true
         toolpath = nil
-        layerSlider.isHidden = true
-        layerLabel.isHidden = true
-        pointSlider.isHidden = true
-        pointLabel.isHidden = true
+        adjustment.isHidden = true
         pointElements.removeAll()
         selection.index = 0
         mode.isHidden = true
@@ -338,7 +367,7 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         resources.isHidden = true
         resources.removeAllItems()
         info.stringValue = ""
-        info.isHidden = true
+        infoPanel.isHidden = true
         display = nil
     }
 
@@ -372,7 +401,7 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         resourceModel = url
         let menu = NSMenu()
         menu.autoenablesItems = false
-        let summary = files.isEmpty ? "管理文件夹授权" : "外部资源（\(files.count)） " + files.prefix(2).joined(separator: "、") + (files.count > 2 ? "…" : "")
+        let summary = files.isEmpty ? "管理文件夹授权" : "外部资源（\(files.count)）"
         menu.addItem(withTitle: summary, action: nil, keyEquivalent: "")
         let folder = url.deletingLastPathComponent()
         let label = saved ? "已记住授权" : "未保存授权"
@@ -473,6 +502,18 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         }
     }
 
+    private func showInfo(_ text: NSMutableAttributedString) {
+        let lines = text.mutableString
+        let first = lines.lineRange(for: NSRange(location: 0, length: 0))
+        text.addAttribute(.font, value: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium), range: first)
+        let detail = NSRange(location: first.length, length: text.length - first.length)
+        text.addAttributes([.foregroundColor: NSColor.secondaryLabelColor,
+                            .font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .regular)], range: detail)
+        info.attributedStringValue = text
+        info.toolTip = text.string
+        infoPanel.isHidden = false
+    }
+
     private func finish(_ result: Result<SpatialScene, Error>, id: UUID, url: URL) {
         guard request == id, worker != nil else { return }
         worker = nil
@@ -492,20 +533,14 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
                metadata.layers > 0 {
                 let layers = metadata.layers
                 toolpath = model.content
-                layerSlider.minValue = 1
-                layerSlider.maxValue = Double(max(2, layers))
-                layerSlider.integerValue = layers
-                layerSlider.isEnabled = layers > 1
-                layerSlider.isHidden = false
-                layerLabel.isHidden = false
-                selectLayer()
-                let time = "\(Int(metadata.seconds / 60)) 分钟"
+                configureSlider(title: "显示层数", value: Double(layers), maximum: Double(layers))
+                adjustValue()
+                let time = metadata.seconds < 60 ? "\(Int(metadata.seconds.rounded())) 秒" : "\(Int(metadata.seconds / 60)) 分钟"
                 let length = "\((metadata.filamentMM / 1000).formatted()) m"
                 let legend = NSMutableAttributedString(string: "● 挤出    ● 空移\n估计时间 \(time)  ·  耗材 \(length)")
                 legend.addAttribute(.foregroundColor, value: NSColor.systemOrange, range: NSRange(location: 0, length: 1))
                 legend.addAttribute(.foregroundColor, value: NSColor.systemGray, range: NSRange(location: 8, length: 1))
-                info.attributedStringValue = legend
-                info.isHidden = false
+                showInfo(legend)
             } else if let data = model.info {
                 let format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...3))
                 var parts: [String] = []
@@ -515,8 +550,7 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
                 }
                 let size = (data.lengthUnit == nil ? "单位未知 · " : "") + parts.joined(separator: " × ")
                 let file = data.bytes.map { "  ·  " + ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file) } ?? ""
-                info.stringValue = size + "\n" + data.triangles.formatted() + " 个三角面" + file
-                info.isHidden = false
+                showInfo(NSMutableAttributedString(string: size + "\n" + data.triangles.formatted() + " 个三角面" + file))
             }
             cube.isHidden = false
             let module = Module.resolve(url.pathExtension)
@@ -538,11 +572,11 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
                 if let data = model.info {
                     let extent = data.dimensions.map { Double($0).formatted(.number.precision(.fractionLength(0...3))) }
                     let file = data.bytes.map { "  ·  " + ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file) } ?? ""
-                    info.stringValue = "采样范围（单位未知） " + extent.joined(separator: " × ") + "\n采样点数 " + count.formatted() + file
+                    showInfo(NSMutableAttributedString(string: "采样范围（单位未知） " + extent.joined(separator: " × ") + "\n采样点数 " + count.formatted() + file))
                 }
-                pointSlider.isHidden = pointElements.isEmpty
-                pointLabel.isHidden = pointElements.isEmpty
-                if let first = pointElements.first { pointSlider.doubleValue = Double(first.pointSize) }
+                if let first = pointElements.first {
+                    configureSlider(title: "点大小", value: Double(first.pointSize), maximum: 8)
+                }
             }
         case .failure(let error):
             statusIcon.image = NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: nil)
@@ -558,6 +592,24 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
     }
 }
 
+private final class PreviewPanel: NSVisualEffectView {
+    func embed(_ content: NSView) {
+        material = .popover
+        blendingMode = .withinWindow
+        wantsLayer = true
+        layer?.cornerRadius = 12
+        layer?.masksToBounds = true
+        content.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(content)
+        NSLayoutConstraint.activate([
+            content.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
+            content.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
+            content.topAnchor.constraint(equalTo: topAnchor, constant: 8),
+            content.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8)
+        ])
+    }
+}
+
 /// Menu entries use the same order as MeshDisplayController.apply.
 private final class DisplaySelection: ObservableObject {
     static let modes = [
@@ -568,6 +620,7 @@ private final class DisplaySelection: ObservableObject {
     ]
 
     @Published var index = 0
+    @Published var highlighted: Int?
     @Published var menuVisible = false
     var onSelect: ((Int) -> Void)?
 }
@@ -604,7 +657,6 @@ private struct DisplayModeButton: View {
 private struct DisplayModeMenu: View {
     @ObservedObject var selection: DisplaySelection
     @Environment(\.colorScheme) private var scheme
-    @State private var hovered: Int?
 
     var body: some View {
         VStack(spacing: 1) {
@@ -628,18 +680,19 @@ private struct DisplayModeMenu: View {
                     .padding(.horizontal, 8)
                     .frame(height: 32)
                     .background {
-                        if selected {
-                            RoundedRectangle(cornerRadius: 8).fill(.purple.opacity(scheme == .dark ? 0.26 : 0.14))
-                        } else if hovered == index {
+                        if selection.highlighted == index {
                             RoundedRectangle(cornerRadius: 8).fill(.primary.opacity(0.10))
+                                .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(.primary.opacity(0.4)) }
+                        } else if selected {
+                            RoundedRectangle(cornerRadius: 8).fill(.purple.opacity(scheme == .dark ? 0.26 : 0.14))
                         }
                     }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .onHover { hovering in
-                    if hovering { hovered = index }
-                    else if hovered == index { hovered = nil }
+                    if hovering { selection.highlighted = index }
+                    else if selection.highlighted == index { selection.highlighted = nil }
                 }
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
@@ -690,10 +743,9 @@ private struct DisplayModeSurface: ViewModifier {
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: 12)
         let dark = scheme == .dark
-        let fill = dark ? Color(red: 0.14, green: 0.13, blue: 0.17) : Color(red: 0.98, green: 0.97, blue: 0.99)
         content
             .foregroundStyle(.primary)
-            .background(fill, in: shape)
+            .background(.regularMaterial, in: shape)
             .overlay { shape.strokeBorder(.primary.opacity(dark ? 0.17 : 0.14)).allowsHitTesting(false) }
     }
 }

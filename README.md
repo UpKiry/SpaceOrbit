@@ -1,10 +1,10 @@
 # SpaceOrbit
 
-在 Finder 里选中三维模型，按空格查看，拖动旋转、捏合缩放，再按空格关闭。SpaceOrbit 使用 macOS 原生快速查看窗口，文件在本机解析，不修改原文件。主程序提供模块搜索与启用说明，预览无需主程序常驻。
+在 Finder 里选中三维模型，按空格查看，拖动旋转、捏合缩放，再按空格关闭。SpaceOrbit 使用 macOS 原生快速查看窗口，文件在本机解析，不修改原文件。主程序可查看已启用格式、搜索和管理扩展，预览无需主程序常驻。
 
 **0.1.0 · Apple Silicon · macOS 14+**
 
-[下载正式版](https://github.com/UpKiry/SpaceOrbit/releases/tag/v0.1.0) 并解压 arm64 ZIP。主程序内置 Mesh，在「扩展」页可按需安装 CAD、3MF、Sculta、glTF、Scene、G-code 和 Point Cloud。此版本使用 Apple Development 签名，未经公证。遇到恶意软件、文件损坏或证书异常警告时，请停止启动并反馈提示原文。
+[下载正式版](https://github.com/UpKiry/SpaceOrbit/releases/tag/v0.1.0) 并解压 arm64 ZIP。主程序内置 Mesh，在「扩展管理」页可按需安装 CAD、3MF、Sculta、glTF、Scene、G-code 和 Point Cloud。此版本使用 Apple Development 签名，未经公证。遇到恶意软件、文件损坏或证书异常警告时，请停止启动并反馈提示原文。
 
 ## 0.1.0 更新
 
@@ -20,9 +20,9 @@
 
 ## 快速查看与扩展管理
 
-主窗口使用固定侧边栏，包含概览、扩展管理和关于。「扩展管理」按已安装、可下载和计划支持分组，可输入模块名或文件后缀搜索。关闭可选模块后，新请求将停止生成预览和缩略图，已缓存的缩略图可能保留。内置 Mesh 始终可用。下载时显示已接收字节占模块大小的百分比，下载后单独提示校验和安装。预览沿用 Quick Look 窗口背景，加载条表示处理阶段。保留模型原色，无颜色时使用暖白哑光。
+开发版的「概览」列出已启用的模块、对应文件后缀和合计数量。点击「管理扩展」进入按已安装、可下载和计划支持分组的列表。按 ⌘F 搜索模块名或后缀，按 Esc 清空搜索。开关旁的「更多操作」菜单提供卸载和 glTF 设置。关闭可选模块后，新请求将停止生成预览和缩略图，已缓存的缩略图可能保留。内置 Mesh 始终可用。下载时显示已接收字节占模块大小的百分比，下载后单独提示校验和安装。预览沿用 Quick Look 窗口背景，加载条表示处理阶段。保留模型原色，无颜色时使用暖白哑光。
 
-网格预览左上角显示当前显示模式。点击打开菜单，可切换模型本体、本体 + 锐利边缘、本体 + 线框和仅线框，勾号标记当前项，切换时保留当前视角。锐边和叠加线框按模型底色切换黑白，仅线框时跟随系统外观。点云提供点大小滑块并显示采样点数。glTF 和 Scene 的首段动画支持播放、暂停、回到开头、拖动进度和循环。glTF 自动播放可在扩展管理中设置。左下角在 SpaceOrbit 标识上方显示模型原始坐标轴的包围盒尺寸、预览网格三角面数和文件大小。STEP、IGES、3MF、Sculta 和 G-code 尺寸显示 mm，glTF 和 GLB 显示 m。无法确认物理单位的格式保留原始数值，并标注「单位未知」。右下角立方体跟随视角转动，单击可见面切换方向，双击恢复初始方向。鼠标左键拖动旋转、右键拖动平移、滚轮缩放。触控板沿用系统手势。
+网格预览左上角显示当前显示模式。点击打开菜单，用鼠标选择或用 ↑、↓ 和回车确认，可切换模型本体、本体 + 锐利边缘、本体 + 线框和仅线框，勾号标记当前项，切换时保留当前视角。锐边和叠加线框按模型底色切换黑白，仅线框时跟随系统外观。点云滑块显示点大小，G-code 滑块显示当前层数与总层数。glTF 和 Scene 的首段动画支持播放、暂停、回到开头、拖动进度和循环。窗口较窄时，播放条移到模型信息上方。左下角在 SpaceOrbit 标识上方显示模型原始坐标轴的包围盒尺寸、预览网格三角面数和文件大小。STEP、IGES、3MF、Sculta 和 G-code 尺寸显示 mm，glTF 和 GLB 显示 m。无法确认物理单位的格式保留原始数值，并标注「单位未知」。右下角立方体跟随视角转动，单击可见面切换方向，双击恢复初始方向。鼠标左键拖动旋转、右键拖动平移、滚轮缩放。触控板沿用系统手势。
 
 3MF 修正了嵌套组件与跨单位部件的位置、继承颜色和耗材编号。无着色网格不再为每个顶点存储默认颜色。
 
@@ -58,7 +58,7 @@ sh Tests/check.sh
 
 需要在 Finder 里试用时，先按[完整开发构建](Docs/development.md#development-build)准备所有可用模块清单，退出旧版 SpaceOrbit。准备有效的 Apple Development 签名身份，并确保能够联网检查证书。在 Finder 双击仓库根目录的 [Build-Local.command](Build-Local.command)。
 
-脚本 `Scripts/build-local.sh` 会签名、打开 `.build/Development/SpaceOrbit.app` 并核对两个扩展的登记路径。**只使用这个开发副本**，无需拖到「应用程序」。在 Finder 打开[Mesh 手动预览样本](Tests/Manual/Mesh)，选中 `Ring.stl` 按空格。样本范围和预期画面参见[预期效果](Tests/README.md)。3MF、STEP、IGES 和 BREP 均需按[独立模块验证](Docs/development.md#cad)打包并在主程序按需安装后预览。从源码验证 Sculta 时参阅[模块配置](Docs/development.md#sculta)。如果仍显示系统默认预览，参阅[快速查看排障](Docs/development.md)。
+脚本 `Scripts/build-local.sh` 会签名、打开 `.build/Development/SpaceOrbit.app` 并核对两个扩展的登记路径。开发版显示为 **SpaceOrbit Dev**，与发布版的模块、设置和目录授权分开。只使用这个开发副本，无需拖到「应用程序」。在 Finder 打开[Mesh 手动预览样本](Tests/Manual/Mesh)，选中 `Ring.stl` 按空格。样本范围和预期画面参见[预期效果](Tests/README.md)。3MF、STEP、IGES 和 BREP 均需按[独立模块验证](Docs/development.md#cad)打包并在主程序按需安装后预览。从源码验证 Sculta 时参阅[模块配置](Docs/development.md#sculta)。如果仍显示系统默认预览，参阅[快速查看排障](Docs/development.md)。
 
 glTF 快速查看若无法读取外部资源，可选择模型所在文件夹授权只读访问。预览会尝试记住该文件夹，同目录模型可复用授权。左下角的「外部资源」列出已读取的文件，点击可查看完整列表或撤销该文件夹的授权。撤销后会重新加载模型。
 

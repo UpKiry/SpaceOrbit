@@ -132,7 +132,7 @@
 			name = "Debug";
 			buildSettings = {
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PRODUCT_BUNDLE_IDENTIFIER = "dev.spaceorbit.app";
+				PRODUCT_BUNDLE_IDENTIFIER = "dev.spaceorbit.development";
 				INFOPLIST_FILE = "Config/SpaceOrbit.plist";
 				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon";
 				CODE_SIGN_ENTITLEMENTS = "Config/Sandbox.entitlements";
@@ -148,7 +148,7 @@
 			name = "Release";
 			buildSettings = {
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PRODUCT_BUNDLE_IDENTIFIER = "dev.spaceorbit.app";
+				PRODUCT_BUNDLE_IDENTIFIER = "dev.spaceorbit.development";
 				INFOPLIST_FILE = "Config/SpaceOrbit.plist";
 				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon";
 				CODE_SIGN_ENTITLEMENTS = "Config/Sandbox.entitlements";
@@ -233,7 +233,7 @@
 			name = "Debug";
 			buildSettings = {
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PRODUCT_BUNDLE_IDENTIFIER = "dev.spaceorbit.app.SpatialPreview";
+				PRODUCT_BUNDLE_IDENTIFIER = "dev.spaceorbit.development.SpatialPreview";
 				INFOPLIST_FILE = "Config/SpatialPreview.plist";
 				CODE_SIGN_ENTITLEMENTS = "Config/Sandbox.entitlements";
 				ENABLE_HARDENED_RUNTIME = "YES";
@@ -248,7 +248,7 @@
 			name = "Release";
 			buildSettings = {
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PRODUCT_BUNDLE_IDENTIFIER = "dev.spaceorbit.app.SpatialPreview";
+				PRODUCT_BUNDLE_IDENTIFIER = "dev.spaceorbit.development.SpatialPreview";
 				INFOPLIST_FILE = "Config/SpatialPreview.plist";
 				CODE_SIGN_ENTITLEMENTS = "Config/Sandbox.entitlements";
 				ENABLE_HARDENED_RUNTIME = "YES";
@@ -329,7 +329,7 @@
 			name = "Debug";
 			buildSettings = {
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PRODUCT_BUNDLE_IDENTIFIER = "dev.spaceorbit.app.SpatialThumbnail";
+				PRODUCT_BUNDLE_IDENTIFIER = "dev.spaceorbit.development.SpatialThumbnail";
 				INFOPLIST_FILE = "Config/SpatialThumbnail.plist";
 				CODE_SIGN_ENTITLEMENTS = "Config/Sandbox.entitlements";
 				ENABLE_HARDENED_RUNTIME = "YES";
@@ -344,7 +344,7 @@
 			name = "Release";
 			buildSettings = {
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PRODUCT_BUNDLE_IDENTIFIER = "dev.spaceorbit.app.SpatialThumbnail";
+				PRODUCT_BUNDLE_IDENTIFIER = "dev.spaceorbit.development.SpatialThumbnail";
 				INFOPLIST_FILE = "Config/SpatialThumbnail.plist";
 				CODE_SIGN_ENTITLEMENTS = "Config/Sandbox.entitlements";
 				ENABLE_HARDENED_RUNTIME = "YES";
@@ -516,6 +516,7 @@
 			name = "Debug";
 			buildSettings = {
 				SDKROOT = "macosx";
+				ORBIT_DISPLAY_NAME = "SpaceOrbit Dev";
 				MACOSX_DEPLOYMENT_TARGET = "14.0";
 				CONFIGURATION_BUILD_DIR = "$(SRCROOT)/.build/Development";
 				REGISTER_WITH_LAUNCH_SERVICES = "NO";
@@ -531,6 +532,7 @@
 			name = "Release";
 			buildSettings = {
 				SDKROOT = "macosx";
+				ORBIT_DISPLAY_NAME = "SpaceOrbit Dev";
 				MACOSX_DEPLOYMENT_TARGET = "14.0";
 				CONFIGURATION_BUILD_DIR = "$(SRCROOT)/.build/Development";
 				REGISTER_WITH_LAUNCH_SERVICES = "NO";

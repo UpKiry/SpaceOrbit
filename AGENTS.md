@@ -6,7 +6,7 @@
 
 - **所有 GitHub Release、预发布和草稿只上传主程序 ZIP 和本版官方 `.orbit` 扩展。** 禁止额外上传源码、许可、摘要、清单、日志或其他文件。Release 正文只写本次 SpaceOrbit 改动，不放其他项目的信息。第三方许可与固定版本源码获取链接放在随包的 [第三方许可](Docs/third-party-notices.md) 中。按[发布流程](Docs/distribution.md)核对实际附件，禁止整目录上传。
 - 主程序内置 Mesh。新增格式必须同步下方 Extensions 全流程，保持 Xcode 26 兼容。保留 macOS 14 部署目标，默认无需旧系统实机验证。
-- 开发预览只用有效 Apple Development 身份，不做 Developer ID 签名或 Apple 公证。
+- 开发预览只用有效 Apple Development 身份，不做 Developer ID 签名或 Apple 公证。开发版 SpaceOrbit Dev（`dev.spaceorbit.development`）与发布版 SpaceOrbit（`dev.spaceorbit.app`）的主程序、两个 Quick Look 扩展和 App Group 必须分开，文件类型标识保持一致。
 - **本地开发构建默认带上所有可用的官方模块。** 即使只改一个模块，也要同时传入全部可用清单，核对主程序、预览和缩略图的 `OrbitModules`，缺项时说明原因。仅在用户明确要求时做单模块或精简构建。
 - **模块安装和手动验收由用户负责。** Agent 负责构建、自动测试和静态校验。
 - 版本号遵循[版本规范](Docs/versioning.md)，主程序与官方扩展使用同一标签。

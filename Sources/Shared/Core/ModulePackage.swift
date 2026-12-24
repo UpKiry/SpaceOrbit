@@ -61,7 +61,9 @@ struct ModulePackage: Decodable {
     }
 
     func directory(for module: Module) -> URL? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: team + ".dev.spaceorbit.modules")?
+        guard let group = Bundle.main.object(forInfoDictionaryKey: "OrbitModuleGroup") as? String,
+              group.hasPrefix(team + ".") else { return nil }
+        return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)?
             .appendingPathComponent("\(module.rawValue)-v\(abi)-\(sha256)", isDirectory: true)
     }
 

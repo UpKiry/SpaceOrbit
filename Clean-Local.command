@@ -11,7 +11,7 @@ if [[ ! -e "$app" ]]; then
     printf '当前没有本地开发版。\n'
     exit 0
 fi
-if [[ ! -d "$app" || "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist" 2>/dev/null)" != dev.spaceorbit.app ]]; then
+if [[ ! -d "$app" || "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist" 2>/dev/null)" != dev.spaceorbit.development ]]; then
     printf '无法确认这是 SpaceOrbit 开发版，已停止：%s\n' "$app" >&2
     exit 1
 fi
