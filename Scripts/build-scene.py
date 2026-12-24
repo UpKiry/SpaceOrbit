@@ -44,16 +44,23 @@ def run(*args):
     subprocess.check_call([str(a) for a in args], cwd=repo)
 
 arch = platform.machine()
-run("cmake", "-S", source, "-B", build, "-G", "Ninja",
-    "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_OSX_DEPLOYMENT_TARGET=14.0",
-    f"-DCMAKE_OSX_ARCHITECTURES={arch}", "-DBUILD_SHARED_LIBS=OFF",
-    "-DCMAKE_POSITION_INDEPENDENT_CODE=ON", "-DASSIMP_BUILD_TESTS=OFF",
-    "-DASSIMP_BUILD_ASSIMP_TOOLS=OFF", "-DASSIMP_BUILD_SAMPLES=OFF",
-    "-DASSIMP_BUILD_ALL_IMPORTERS_BY_DEFAULT=OFF", "-DASSIMP_BUILD_FBX_IMPORTER=ON",
-    "-DASSIMP_BUILD_COLLADA_IMPORTER=ON", "-DASSIMP_BUILD_3DS_IMPORTER=ON",
-    "-DASSIMP_BUILD_ALL_EXPORTERS_BY_DEFAULT=OFF", "-DASSIMP_BUILD_ZLIB=OFF",
-    "-DASSIMP_WARNINGS_AS_ERRORS=OFF")
-run("cmake", "--build", build, "--parallel", "4")
+# Only the exact CI cache for this script and toolchain may supply Assimp.
+# The verified source archive, test fixtures and our own bridge are still required.
+if os.environ.get("ORBIT_ASSIMP_CACHE_HIT") == "true":
+    for relative in ("lib/libassimp.a", "include/assimp/config.h", "include/assimp/revision.h"):
+        if not (build / relative).is_file():
+            raise ValueError(f"Incomplete Assimp cache: {relative}")
+else:
+    run("cmake", "-S", source, "-B", build, "-G", "Ninja",
+        "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_OSX_DEPLOYMENT_TARGET=14.0",
+        f"-DCMAKE_OSX_ARCHITECTURES={arch}", "-DBUILD_SHARED_LIBS=OFF",
+        "-DCMAKE_POSITION_INDEPENDENT_CODE=ON", "-DASSIMP_BUILD_TESTS=OFF",
+        "-DASSIMP_BUILD_ASSIMP_TOOLS=OFF", "-DASSIMP_BUILD_SAMPLES=OFF",
+        "-DASSIMP_BUILD_ALL_IMPORTERS_BY_DEFAULT=OFF", "-DASSIMP_BUILD_FBX_IMPORTER=ON",
+        "-DASSIMP_BUILD_COLLADA_IMPORTER=ON", "-DASSIMP_BUILD_3DS_IMPORTER=ON",
+        "-DASSIMP_BUILD_ALL_EXPORTERS_BY_DEFAULT=OFF", "-DASSIMP_BUILD_ZLIB=OFF",
+        "-DASSIMP_WARNINGS_AS_ERRORS=OFF")
+    run("cmake", "--build", build, "--parallel", "4")
 output.mkdir(parents=True, exist_ok=True)
 library = output / "libOrbitScene.dylib"
 obj = cache / "bridge.o"

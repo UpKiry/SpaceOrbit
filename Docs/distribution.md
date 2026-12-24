@@ -15,8 +15,10 @@
 
 项目以 Xcode 26 为兼容基线。两个工作流在 macOS 作业中通过 `Scripts/select-xcode26.sh` 选择运行器上最新的稳定版 Xcode 26，缺少时明确报错。使用更高版本开发时，避免依赖新编译器的类型推断或专有 API。工具链版本与 macOS 14 部署目标分别维护。
 
-- **macOS CI**：PR 和主分支提交运行两个独立检查：Apple Silicon Release 编译（校验 App 内含两个 arm64 Quick Look 扩展），以及自建固定版本 OCCT 后运行 Mesh、CAD、3MF、glTF、Scene、G-code、Point Cloud 解析检查，再串行执行 Sculta 专项测试和扩展声明检查。可在 Actions 页面手动重跑。构建作业上传 `SpaceOrbit-arm64-unsigned`，包含 ZIP、摘要和源码提交；它是编译验证用的未签名产物，不用于 Finder 验收或公开分发。
-- **OCCT 缓存**：两个工作流共用 `.build/occt/install` 的精确匹配缓存。键包含 runner 架构、Xcode/SDK 和构建工具版本、固定源码校验和所在的构建脚本，以及缓存步骤本身；未命中才编译。PR 和 `main` 各受 GitHub 缓存分支隔离，PR 的结果不会被主分支的签名打包采用。
+- **共同预检**。两个工作流先在 Ubuntu 运行 [actionlint、脚本和版本检查](../.github/actions/validate/action.yml)，并离线演练发布。候选包还会在进入签名环境前核对分支、输入标签和远端标签。配置分支保护时应包含 `Workflow, script and release checks`，预检失败会跳过后续作业。
+- **[macOS CI](../.github/workflows/macos-ci.yml)**。针对主分支的 PR 和推送，只有根目录 README、AGENTS、Tests/README 和 Docs 下普通 Markdown 的变更可以跳过两个 macOS 作业。随包的 `Docs/third-party-notices.md`、图形资源、脚本和代码仍执行完整检查。手动运行或无法确定比较基准时也执行完整检查。
+- **并行验证**。一个作业编译 arm64 Release，验证主程序和两个 Quick Look 扩展的开发版标识、架构、最低系统版本及随包资源。它上传的 `SpaceOrbit-arm64-unsigned` 仅供编译验证。另一个作业用[共享检查](../.github/actions/check-parsers/action.yml)运行 Mesh 和七个官方模块的解析测试，并验证两套扩展标识。Sculta 与其他格式共用一次 Swift 测试编译。
+- **依赖缓存**。OCCT 安装目录与 Assimp 源码归档、静态库及生成头文件分别缓存。键包含系统、架构、Xcode、SDK、CMake、Ninja 和对应构建脚本的摘要。命中时仍校验 Assimp 源码摘要，重新编译 Scene 桥接代码并运行样本测试。签名作业只能使用主分支可见的缓存，不复用 PR 的产物。
 - **Package signed release candidate**：只在主分支手动运行。先在仓库设置建立 `release-signing` 环境，限制到 `main`，按仓库支持情况加审批；将有效 Apple Development 身份的 PKCS#12（包含私钥及所需证书链）以 Base64 保存到环境 Secret `SPACEORBIT_SIGNING_P12_BASE64`，密码放在 `SPACEORBIT_SIGNING_P12_PASSWORD`。不要把它们提交到 Git 或发到聊天。没有签名身份时只使用普通 CI。
 
 ### 自动创建 GitHub Release
@@ -27,12 +29,16 @@
 | --- | --- |
 | `draft`（默认） | 自动创建预发布草稿并上传允许的附件。核对版本说明、提交和附件后，在 Releases 编辑草稿并发布。草稿期间公开模块下载地址尚不可用 |
 | 正式 Beta | 使用 `draft` 生成候选草稿。经用户明确授权并核对附件后，取消草稿与预发布标记，设为 Latest。发布后再次核对附件名称、大小与清单摘要 |
-| `prerelease` | 直接公开预发布版，不设为 Latest。仅在确认可以公开时选择，不等待额外人工确认 |
+| `prerelease` | 先创建草稿，校验通过后自动公开为预发布版，不设为 Latest。仅在确认可以公开时选择 |
 | `artifact` | 仅保留 Actions 候选包，适合测试签名。不会创建标签或 Release |
 
-签名作业复跑解析检查，签名主程序及六个原生模块，使用相同团队标识打包 Sculta WASM，并核对归档内三个目标的模块清单、下载地址及附件摘要。所有模式均保留 Actions 产物 14 天。独立的 Ubuntu 作业仅在创建 Release 时获得 `contents: write`，不接触签名环境。它核对同次运行的 `COMMIT` 与触发提交、附件白名单及文件大小、远端标签和已有 Release（含草稿），使用触发提交作为标签目标。更新 OCCT 时同步核对[第三方许可](third-party-notices.md)中的源码地址、摘要和构建说明。
+签名作业复跑解析检查，额外验证 Sculta 源码归档。签名主程序和六个原生模块后，用同一团队标识打包 Sculta WASM，核对三个目标的模块清单、下载地址及附件摘要。Actions 候选包按标签和运行尝试次数命名，保留 14 天。更新 OCCT 时同步核对[第三方许可](third-party-notices.md)中的源码地址、摘要和构建说明。
+
+仅独立的 Ubuntu 发布作业获得 `contents: write`，不接触签名环境。它按签名作业返回的产物 ID 下载并校验摘要。[发布脚本](../Scripts/create-release.sh)核对 `COMMIT`、附件白名单和远端冲突，按触发提交创建预发布草稿。[附件检查](../Tests/Scripts/check-release-assets.py)逐项比对 GitHub 返回的标签、目标提交、可见性、附件名、完成状态、大小及 SHA-256。草稿校验失败时停止公开。选择 `prerelease` 时，公开后再核对一次并检查实际标签指向。若这一步失败，版本可能已公开，先检查远端状态。
 
 若创建失败，先查看 Release 草稿、标签及作业日志。权限错误时检查仓库 Actions 写权限和标签规则。上传中断可能留下不完整草稿，核对同次产物后补齐缺失附件。不要覆盖已发布文件或移动旧标签。
+
+签名作业通过 `ORBIT_ARCHIVE` 生成发布归档，保留 `dev.spaceorbit.app` 及其两个扩展标识和原发布 App Group。归档检查拒绝开发版标识或模块组。未设置该变量的本地脚本只构建 SpaceOrbit Dev。
 
 本地与 CI 使用相同的签名脚本，证书来源分别为本机钥匙串和 CI 临时钥匙串。签名检查成功不能证明两者证书相同，也不能替代 Developer ID、公证或 Finder 验收。遇到恶意软件、将损坏电脑、证书异常等提示时停止启动，记录脱敏原文，参阅 [Apple 安全提示说明](https://support.apple.com/zh-cn/102445)。
 

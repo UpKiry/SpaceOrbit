@@ -15,12 +15,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  validate:
+    name: Workflow, script and release checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      macos: ${{ steps.scope.outputs.macos }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/validate
+      - name: Determine build scope
+        id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          macos=$(bash Tests/Scripts/needs-macos.sh "$BASE")
+          echo "macos=$macos" >> "$GITHUB_OUTPUT"
+          if [[ "$macos" == false ]]; then
+            echo 'Documentation only. Both macOS jobs skipped.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   app:
     name: Arm64 Release build (unsigned)
+    needs: validate
+    if: needs.validate.outputs.macos == 'true'
     runs-on: macos-26
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Select Xcode 26
@@ -31,10 +56,6 @@ jobs:
           xcodebuild -version
           test "$(uname -m)" = arm64
           plutil -lint Config/*.plist Config/*.entitlements SpaceOrbit.xcodeproj/project.pbxproj
-          for script in Scripts/*.sh Tests/check.sh Tests/Scripts/*.sh; do bash -n "$script"; done
-          python3 -m compileall -q Scripts Tests/Scripts
-          python3 Tests/Scripts/check-release-metadata.py
-          python3 Tests/Scripts/test-release-metadata.py
       - name: Build and verify bundled Quick Look extensions
         run: |
           set -euo pipefail
@@ -47,7 +68,10 @@ jobs:
             if [[ "$name" != SpaceOrbit ]]; then bundle="$app/Contents/PlugIns/$name.appex"; fi
             test -f "$bundle/Contents/Info.plist"
             test "$(lipo -archs "$bundle/Contents/MacOS/$name")" = arm64
-            /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$bundle/Contents/Info.plist"
+            expected=dev.spaceorbit.development
+            if [[ "$name" != SpaceOrbit ]]; then expected="$expected.$name"; fi
+            test "$(plutil -extract CFBundleIdentifier raw "$bundle/Contents/Info.plist")" = "$expected"
+            test "$(plutil -extract LSMinimumSystemVersion raw "$bundle/Contents/Info.plist")" = 14.0
           done
           test -s "$app/Contents/Resources/LICENSE"
           test -s "$app/Contents/Resources/NOTICE"
@@ -60,31 +84,26 @@ jobs:
           (cd dist && shasum -a 256 SpaceOrbit-arm64-unsigned.zip > SHA256SUMS)
           git rev-parse HEAD > dist/COMMIT
       - name: Upload verification artifact
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: SpaceOrbit-arm64-unsigned
           path: dist/
           if-no-files-found: error
+          compression-level: 0
           retention-days: 14
 
   parser-tests:
     name: Mesh, CAD, 3MF, glTF and Sculta parser checks
+    needs: validate
+    if: needs.validate.outputs.macos == 'true'
     runs-on: macos-26
     timeout-minutes: 85
     env:
       JOBS: '3'
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Select Xcode 26
         run: bash Scripts/select-xcode26.sh
-      - name: Prepare Open CASCADE
-        uses: ./.github/actions/prepare-occt
-      - name: Run parser checks
-        run: sh Tests/check.sh
-      - name: Verify Sculta engine, package and parser
-        run: |
-          bash Scripts/prepare-sculta.sh
-          SCULTA_WASM="$PWD/.build/sculta-ci/sculta.wasm" sh Tests/check.sh --sculta
-          python3 Tests/Scripts/check-extensions.py
+      - uses: ./.github/actions/check-parsers

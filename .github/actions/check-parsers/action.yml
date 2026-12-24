@@ -1,0 +1,69 @@
+name: Check parsers
+description: Prepare pinned dependencies and run all parser and extension checks.
+inputs:
+  verify-source:
+    description: Also verify the Sculta source archive for distribution
+    required: false
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Check toolchain
+      id: toolchain
+      shell: bash
+      run: |
+        set -euo pipefail
+        test "$(uname -m)" = arm64
+        for tool in cmake ninja; do
+          command -v "$tool" >/dev/null || brew install "$tool"
+        done
+        fingerprint="$(
+          { xcodebuild -version; xcrun --sdk macosx --show-sdk-build-version; \
+            cmake --version; ninja --version; } | shasum -a 256 | awk '{print $1}'
+        )"
+        [[ "$fingerprint" =~ ^[0-9a-f]{64}$ ]]
+        echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
+    - name: Restore Open CASCADE install
+      id: cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .build/occt/install
+        key: spaceorbit-occt-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.fingerprint }}-${{ hashFiles('Scripts/build-occt.sh') }}
+    - name: Build pinned Open CASCADE on cache miss
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: bash Scripts/build-occt.sh
+    - name: Check install
+      shell: bash
+      run: |
+        set -euo pipefail
+        test -f .build/occt/install/include/opencascade/STEPControl_Reader.hxx
+        test -f .build/occt/install/lib/libTKernel.dylib
+    - name: Restore Assimp archive, static library and generated headers
+      id: assimp
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          .build/scene/assimp-*.tar.gz
+          .build/scene/build/lib/libassimp.a
+          .build/scene/build/include/assimp
+        key: assimp-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.fingerprint }}-${{ hashFiles('Scripts/build-scene.py') }}
+    - name: Prepare Sculta
+      shell: bash
+      env:
+        VERIFY_SOURCE: ${{ inputs.verify-source }}
+      run: |
+        if [[ "$VERIFY_SOURCE" == true ]]; then
+          bash Scripts/prepare-sculta.sh --source
+        else
+          bash Scripts/prepare-sculta.sh
+        fi
+    - name: Run all parser checks and verify both bundle identities
+      shell: bash
+      env:
+        ORBIT_ASSIMP_CACHE_HIT: ${{ steps.assimp.outputs.cache-hit }}
+      run: |
+        SCULTA_WASM="$PWD/.build/sculta-ci/sculta.wasm" sh Tests/check.sh --all
+        python3 Tests/Scripts/check-extensions.py
+        # Signing can reuse the dependency just tested, including on a cold run.
+        echo 'ORBIT_ASSIMP_CACHE_HIT=true' >> "$GITHUB_ENV"

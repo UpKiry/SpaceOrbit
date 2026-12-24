@@ -7,6 +7,7 @@
 | 命令 | 范围 |
 | --- | --- |
 | `sh Tests/check.sh` | Mesh、CAD、3MF、glTF、G-code、Scene、Point Cloud；需要完整 Xcode、Python 3、CMake、Ninja 和已构建的 OCCT |
+| `SCULTA_WASM="$PWD/.build/sculta-ci/sculta.wasm" sh Tests/check.sh --all` | CI 使用的全量解析测试，包含 Sculta。先运行 `bash Scripts/prepare-sculta.sh` |
 | `sh Tests/check.sh --3mf` | 3MF 与颜色管线，无需 OCCT |
 | `sh Tests/check.sh --gltf` | glTF 模块和场景回归 |
 | `SCULTA_WASM="$PWD/.build/sculta-ci/sculta.wasm" sh Tests/check.sh --sculta` | Sculta 引擎与模块回归，先运行 `bash Scripts/prepare-sculta.sh` |
@@ -14,8 +15,10 @@
 | `sh Tests/Scripts/check-scene.sh` | Scene 模块，使用固定版本 Assimp 的样本 |
 | `sh Tests/Scripts/check-pointcloud.sh` | LAS、LAZ、PCD 与截断输入 |
 | `python3 Tests/Scripts/check-extensions.py` | 检查模块类型注入，先完成 Sculta 专项检查 |
+| `python3 Tests/Scripts/test-release-metadata.py` | 标签和发布正文的正常与异常输入 |
+| `python3 Tests/Scripts/test-delivery.py` | 在临时目录测试文档变更识别，用模拟的 gh 离线验证草稿、预发布及异常中止，不访问 GitHub |
 
-完整检查不含 Sculta 和发布附件校验。候选包与发布附件的检查参数见[发布流程](../Docs/distribution.md)。依赖准备和构建说明见[开发与验证](../Docs/development.md)。
+无参数检查不含 Sculta。运行 `--all` 后可以直接检查扩展声明。候选包和实际发布附件另行校验，见[发布流程](../Docs/distribution.md)。依赖准备和构建说明见[开发与验证](../Docs/development.md)。
 
 ## 目录
 
