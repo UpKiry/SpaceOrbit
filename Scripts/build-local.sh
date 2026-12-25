@@ -109,8 +109,9 @@ fi
 # Replacing the entire bundle can remove both PlugInKit registrations.
 # Let macOS rediscover the signed host without changing user preferences.
 open -g "$target"
+# All-versions and duplicate listings can include shadowed extensions.
 for attempt in {1..20}; do
-    entries=$(pluginkit -m -A -D -v 2>/dev/null || true)
+    entries=$(pluginkit -m -v 2>/dev/null || true)
     if grep -F "$bundle_id.SpatialPreview(" <<< "$entries" | grep -Fq "$target/Contents/PlugIns/SpatialPreview.appex" &&
        grep -F "$bundle_id.SpatialThumbnail(" <<< "$entries" | grep -Fq "$target/Contents/PlugIns/SpatialThumbnail.appex"; then
         echo "$target"

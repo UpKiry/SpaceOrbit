@@ -59,28 +59,8 @@ jobs:
       - name: Build and verify bundled Quick Look extensions
         run: |
           set -euo pipefail
-          xcodebuild -project SpaceOrbit.xcodeproj -target SpaceOrbit -configuration Release \
-            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO \
-            CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/spaceorbit-products" build
-          app="$RUNNER_TEMP/spaceorbit-products/SpaceOrbit.app"
-          for name in SpaceOrbit SpatialPreview SpatialThumbnail; do
-            bundle="$app"
-            if [[ "$name" != SpaceOrbit ]]; then bundle="$app/Contents/PlugIns/$name.appex"; fi
-            test -f "$bundle/Contents/Info.plist"
-            test "$(lipo -archs "$bundle/Contents/MacOS/$name")" = arm64
-            expected=dev.spaceorbit.development
-            if [[ "$name" != SpaceOrbit ]]; then expected="$expected.$name"; fi
-            test "$(plutil -extract CFBundleIdentifier raw "$bundle/Contents/Info.plist")" = "$expected"
-            test "$(plutil -extract LSMinimumSystemVersion raw "$bundle/Contents/Info.plist")" = 14.0
-          done
-          test -s "$app/Contents/Resources/LICENSE"
-          test -s "$app/Contents/Resources/NOTICE"
-          test -s "$app/Contents/Resources/third-party-notices.md"
-          test -s "$app/Contents/Resources/AppIcon.icns"
-          test -s "$app/Contents/Resources/Assets.car"
-          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIconName' "$app/Contents/Info.plist")" = AppIcon
           mkdir -p dist
-          ditto -c -k --keepParent "$app" "dist/SpaceOrbit-arm64-unsigned.zip"
+          python3 Tests/Scripts/check-xcode.py --archive dist/SpaceOrbit-arm64-unsigned.zip
           (cd dist && shasum -a 256 SpaceOrbit-arm64-unsigned.zip > SHA256SUMS)
           git rev-parse HEAD > dist/COMMIT
       - name: Upload verification artifact

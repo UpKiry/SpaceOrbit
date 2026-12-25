@@ -33,7 +33,7 @@ git diff --cached --stat
 - 并行任务按功能或目录划分。各自写明基准提交、负责路径、输入输出与验收条件。跨层改动先约定接口，再分头实现。
 - 在同一工作树里，编辑前和提交前都检查差异。不要用 `git add .`、全库格式化、重置、清理或暂存他人改动来获取干净环境。共享文件按差异块处理。若暂存区已有他人的内容，保留原有暂存状态，别把它带入自己的提交。
 - 不同工作树可并行跑独立检查。**同一台 Mac 只从一个指定工作树构建和注册 SpaceOrbit**。其他工作树即使路径不同也使用同一组 Bundle ID。由负责集成的 Agent 在合并后的代码上执行签名构建，用户手动验收 Finder。
-- 同一工作树内串行执行 `Tests/check.sh`、本地构建和 Xcode 构建。脚本共用模块缓存，测试共用 `.build/checks`，Debug、Release 和本地打包共用一个应用目录。不要在其他 Agent 正在预览时替换应用包。
+- 同一工作树内串行执行 `Tests/check.sh`、本地构建和 Xcode 构建。脚本共用模块缓存，测试共用 `.build/checks`，默认签名的 Debug、Release 和本地开发脚本共用一个应用目录。未签名编译验证使用 `Tests/Scripts/check-xcode.py` 隔离标识和路径。不要在其他 Agent 正在预览时替换应用包。
 - `Sources/Shared/Core/Catalog.swift`、`Config/`、工程文件和构建脚本影响多个目标。每轮指定一位修改者合并这些改动。新 Swift 文件既要加入正确的 Xcode Target，也要检查脚本的文件匹配范围。
 
 ## 不变的产品边界

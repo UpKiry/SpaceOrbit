@@ -17,7 +17,7 @@
 
 - **共同预检**。两个工作流先在 Ubuntu 运行 [actionlint、脚本和版本检查](../.github/actions/validate/action.yml)，并离线演练发布。候选包还会在进入签名环境前核对分支、输入标签和远端标签。配置分支保护时应包含 `Workflow, script and release checks`，预检失败会跳过后续作业。
 - **[macOS CI](../.github/workflows/macos-ci.yml)**。针对主分支的 PR 和推送，只有根目录 README、AGENTS、Tests/README 和 Docs 下普通 Markdown 的变更可以跳过两个 macOS 作业。随包的 `Docs/third-party-notices.md`、图形资源、脚本和代码仍执行完整检查。手动运行或无法确定比较基准时也执行完整检查。
-- **并行验证**。一个作业编译 arm64 Release，验证主程序和两个 Quick Look 扩展的开发版标识、架构、最低系统版本及随包资源。它上传的 `SpaceOrbit-arm64-unsigned` 仅供编译验证。另一个作业用[共享检查](../.github/actions/check-parsers/action.yml)运行 Mesh 和七个官方模块的解析测试，并验证两套扩展标识。Sculta 与其他格式共用一次 Swift 测试编译。
+- **并行验证**。一个作业用 [Xcode 检查脚本](../Tests/Scripts/check-xcode.py)核对 Debug 和 Release 下开发版与未签名检查包的标识、显示名和输出路径。随后在临时目录编译 arm64 Release，核对主程序和两个扩展的 `dev.spaceorbit.verification` 系列标识、架构、最低系统版本和随包资源，确保未注入模块清单或模块组。上传的 `SpaceOrbit-arm64-unsigned` 仅供编译验证。另一个作业用[共享检查](../.github/actions/check-parsers/action.yml)运行 Mesh 和七个官方模块的解析测试，并验证开发版和发布版的扩展标识。Sculta 与其他格式共用一次 Swift 测试编译。
 - **依赖缓存**。OCCT 安装目录与 Assimp 源码归档、静态库及生成头文件分别缓存。键包含系统、架构、Xcode、SDK、CMake、Ninja 和对应构建脚本的摘要。命中时仍校验 Assimp 源码摘要，重新编译 Scene 桥接代码并运行样本测试。签名作业只能使用主分支可见的缓存，不复用 PR 的产物。
 - **Package signed release candidate**：只在主分支手动运行。先在仓库设置建立 `release-signing` 环境，限制到 `main`，按仓库支持情况加审批；将有效 Apple Development 身份的 PKCS#12（包含私钥及所需证书链）以 Base64 保存到环境 Secret `SPACEORBIT_SIGNING_P12_BASE64`，密码放在 `SPACEORBIT_SIGNING_P12_PASSWORD`。不要把它们提交到 Git 或发到聊天。没有签名身份时只使用普通 CI。
 

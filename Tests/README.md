@@ -1,6 +1,6 @@
 # 测试与验收
 
-在仓库根目录运行命令。自动检查不会安装模块、打开应用或更改 Finder 登记。应用和 Finder 的手动验收由用户执行，预览与缩略图分别检查。
+在仓库根目录运行命令。自动检查不会安装模块或打开应用。Xcode 可能自动登记临时检查包，检查脚本退出时仅注销本次临时包。应用和 Finder 的手动验收由用户执行，预览与缩略图分别检查。
 
 ## 自动检查
 
@@ -15,6 +15,7 @@
 | `sh Tests/Scripts/check-scene.sh` | Scene 模块，使用固定版本 Assimp 的样本 |
 | `sh Tests/Scripts/check-pointcloud.sh` | LAS、LAZ、PCD 与截断输入 |
 | `python3 Tests/Scripts/check-extensions.py` | 检查模块类型注入，先完成 Sculta 专项检查 |
+| `python3 Tests/Scripts/check-xcode.py` | 核对 Debug 和 Release 的三项目标配置，隔离构建未签名 arm64 Release，检查标识、架构、部署版本及资源 |
 | `python3 Tests/Scripts/test-release-metadata.py` | 标签和发布正文的正常与异常输入 |
 | `python3 Tests/Scripts/test-delivery.py` | 在临时目录测试文档变更识别，用模拟的 gh 离线验证草稿、预发布及异常中止，不访问 GitHub |
 
