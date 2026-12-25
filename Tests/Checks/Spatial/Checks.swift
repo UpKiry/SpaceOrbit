@@ -2,13 +2,79 @@ import Foundation
 import SceneKit
 
 @main struct Checks {
+    private static func checkViewCube() {
+        let x = SIMD3<Float>(1, 0, 0), y = SIMD3<Float>(0, 1, 0), z = SIMD3<Float>(0, 0, 1)
+        var directions: [SIMD3<Float>] = []
+        for i in -1...1 {
+            for j in -1...1 {
+                for k in -1...1 {
+                    let direction = SIMD3<Float>(Float(i), Float(j), Float(k))
+                    if direction != .zero { directions.append(simd_normalize(direction)) }
+                }
+            }
+        }
+        precondition(directions.count == 26)
+        var picked = Set<SIMD3<Float>>()
+        for face in [x, -x, y, -y, z, -z] {
+            for u: Float in [-0.8, 0, 0.8] {
+                for v: Float in [-0.8, 0, 0.8] {
+                    picked.insert(simd_normalize(ViewOrientation.target(normal: face, u: u, v: v)))
+                }
+            }
+        }
+        precondition(picked == Set(directions))
+        for normal in directions {
+            let basis = ViewOrientation.basis(normal)
+            let end = simd_quatf(basis)
+            precondition(simd_distance(end.act(z), normal) < 0.0001)
+            precondition(simd_distance(end.inverse.act(basis.columns.0), x) < 0.0001)
+            precondition(simd_distance(end.inverse.act(basis.columns.1), y) < 0.0001)
+            let outline = ViewOrientation.outline(end.inverse)
+            precondition(outline.count > 32)
+            for point in outline {
+                precondition(simd_length(point) <= 1.55 && simd_length(point) >= 0.9999)
+            }
+            for other in directions {
+                let start = simd_quatf(ViewOrientation.basis(other))
+                let right = start.inverse.act(basis.columns.0), up = start.inverse.act(basis.columns.1)
+                // The projected text cannot be mirrored on a front-facing patch.
+                let determinant = right.x * up.y - right.y * up.x
+                precondition(abs(determinant - simd_dot(other, normal)) < 0.0001)
+                let first = ViewOrientation.turn(from: start, to: end, elapsed: 1.0 / 120)
+                let final = ViewOrientation.turn(from: start, to: end, elapsed: ViewOrientation.duration)
+                if normal != other { precondition(simd_distance(first.act(z), other) > 0.001) }
+                precondition(simd_distance(final.act(z), normal) < 0.0001)
+                precondition(abs(simd_length(first.act(z * 4)) - 4) < 0.0001)
+            }
+        }
+        print("OK rounded view cube, 26 targets and 676 animated starts and endpoints")
+    }
+
+    private static func checkMeshPreferences() {
+        let suite = UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = MeshDisplayPreferences(defaults: defaults)
+        precondition(settings.mode == 0 && settings.width == 1)
+        settings.width = 2.35
+        for mode in [1, 2, 3, 0] {
+            settings.mode = mode
+            let restored = MeshDisplayPreferences(defaults: UserDefaults(suiteName: suite)!)
+            precondition(restored.mode == mode && restored.width == 2.35)
+        }
+        settings.mode = -1
+        settings.width = 99
+        precondition(settings.mode == 0 && settings.width == 1)
+        print("OK mesh display preferences")
+    }
+
     static func cadSample(_ name: String) -> URL {
         let manual = ["Box.igs", "Box.brep", "ColoredAssembly.step"]
         let folder = manual.contains(name) ? "Manual/CAD" : "Fixtures/CAD"
         return URL(fileURLWithPath: "Tests/\(folder)/\(name)")
     }
 
-    static func main() throws {
+    @MainActor static func main() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -25,6 +91,8 @@ import SceneKit
             return try GLTFChecks.run(in: directory)
         }
         try checkPackage(in: directory)
+        checkViewCube()
+        checkMeshPreferences()
         // Two coplanar triangles with duplicated vertices share a hidden diagonal.
         let a = SCNVector3(0, 0, 0), b = SCNVector3(1, 0, 0)
         let c = SCNVector3(1, 1, 0), d = SCNVector3(0, 1, 0)
@@ -42,6 +110,26 @@ import SceneKit
                 precondition(material.diffuse.contents as? NSColor == base)
             }
             precondition(MeshDisplayController.makeSharpEdges(quad)?.elements.first?.primitiveCount == 4)
+            let node = SCNNode(geometry: quad)
+            let controller = MeshDisplayController(content: node)
+            controller.setLineWidth(3)
+            precondition(node.childNodes.isEmpty)
+            for mode in [2, 3] {
+                controller.apply(mode)
+                let passes = node.childNodes.filter { $0.geometry?.shaderModifiers?[.geometry] != nil }
+                precondition(passes.count == 4)
+                controller.setLineWidth(2)
+                for pass in passes {
+                    precondition(pass.geometry?.value(forKey: "orbitSpread") as? Float == 1)
+                    precondition(pass.geometry?.elements.first === faces)
+                }
+                controller.setLineWidth(-1)
+                precondition(passes.allSatisfy { $0.isHidden })
+                controller.setLineWidth(100)
+                precondition(passes.allSatisfy { !$0.isHidden && $0.geometry?.value(forKey: "orbitSpread") as? Float == 2 })
+                controller.apply(0)
+                precondition(node.geometry === quad && node.childNodes.isEmpty)
+            }
         }
         precondition(OrbitPreferences.isEnabled(Module.mesh.rawValue))
         print("OK indexed and implicit sharp edges")

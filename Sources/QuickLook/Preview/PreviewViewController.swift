@@ -2,15 +2,18 @@ import SwiftUI
 import Quartz
 import simd
 import SceneKit
+import OSLog
 
 final class PreviewViewController: NSViewController, QLPreviewingController {
     private let cube = ViewCube()
     private let selection = DisplaySelection()
+    private let meshPreferences = MeshDisplayPreferences()
     private lazy var mode = NSHostingView(rootView: DisplayModeButton(selection: selection) { [weak self] in
         guard let self else { return }
         self.setModeMenuVisible(!self.selection.menuVisible)
     })
     private lazy var modeMenu = NSHostingView(rootView: DisplayModeMenu(selection: selection))
+    private lazy var thickness = NSHostingView(rootView: LineWidthControl(selection: selection))
     private var modeMenuMonitor: Any?
     private let brand = PreviewBrand()
     private let info = NSTextField(wrappingLabelWithString: "")
@@ -59,12 +62,19 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         container.addSubview(canvas)
         canvas.delegate = cube
         cube.canvas = canvas
-        cube.toolTip = "单击切换视角，双击恢复默认方向"
+        thickness.isHidden = true
+        selection.onWidth = { [weak self] width in
+            self?.meshPreferences.width = width
+            self?.display?.setLineWidth(width)
+            self?.canvas.needsDisplay = true
+        }
         selection.onSelect = { [weak self] index in
             guard let self else { return }
             self.setModeMenuVisible(false)
             guard self.selection.index != index else { return }
             self.selection.index = index
+            self.meshPreferences.mode = index
+            self.thickness.isHidden = index == 0
             self.display?.apply(index)
             self.canvas.needsDisplay = true
         }
@@ -90,7 +100,7 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         statusIcon.imageScaling = .scaleProportionallyUpOrDown
         statusIcon.contentTintColor = .secondaryLabelColor
         statusIcon.isHidden = true
-        for item in [resources, chooseResources, status, statusIcon, bar, brand, mode, infoPanel, cube, adjustment, playback, modeMenu] as [NSView] {
+        for item in [resources, chooseResources, status, statusIcon, bar, brand, mode, thickness, infoPanel, cube, adjustment, playback, modeMenu] as [NSView] {
             item.translatesAutoresizingMaskIntoConstraints = false
             container.addSubview(item)
         }
@@ -159,7 +169,10 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
             bar.centerXAnchor.constraint(equalTo: container.centerXAnchor),
             bar.topAnchor.constraint(equalTo: container.centerYAnchor, constant: 6),
             bar.widthAnchor.constraint(lessThanOrEqualTo: container.widthAnchor, multiplier: 0.7), width,
-            mode.widthAnchor.constraint(equalToConstant: 129),
+            thickness.leadingAnchor.constraint(equalTo: mode.trailingAnchor, constant: 8),
+            thickness.centerYAnchor.constraint(equalTo: mode.centerYAnchor),
+            thickness.widthAnchor.constraint(equalToConstant: 132),
+            thickness.heightAnchor.constraint(equalToConstant: 36),
             mode.heightAnchor.constraint(equalToConstant: 36),
             modeMenu.leadingAnchor.constraint(equalTo: mode.leadingAnchor),
             modeMenu.topAnchor.constraint(equalTo: mode.bottomAnchor, constant: 7),
@@ -169,8 +182,8 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
             mode.topAnchor.constraint(equalTo: container.topAnchor, constant: 14),
             cube.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -12),
             cube.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -10),
-            cube.widthAnchor.constraint(equalToConstant: 78),
-            cube.heightAnchor.constraint(equalToConstant: 78),
+            cube.widthAnchor.constraint(equalToConstant: 114),
+            cube.heightAnchor.constraint(equalToConstant: 114),
             resources.leadingAnchor.constraint(equalTo: brand.leadingAnchor),
             resources.trailingAnchor.constraint(lessThanOrEqualTo: cube.leadingAnchor, constant: -6),
             resources.bottomAnchor.constraint(equalTo: infoPanel.topAnchor, constant: -6),
@@ -353,6 +366,7 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
     }
 
     private func clearControls() {
+        canvas.stopTurn()
         setModeMenuVisible(false)
         if playing { setPlaying(false) }
         timer?.invalidate()
@@ -361,7 +375,7 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         toolpath = nil
         adjustment.isHidden = true
         pointElements.removeAll()
-        selection.index = 0
+        thickness.isHidden = true
         mode.isHidden = true
         cube.isHidden = true
         resources.isHidden = true
@@ -382,6 +396,7 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
 
     override func viewDidDisappear() {
         super.viewDidDisappear()
+        canvas.stopTurn()
         setModeMenuVisible(false)
         if playing { setPlaying(false) }
         request = UUID()
@@ -527,7 +542,6 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
             canvas.pointOfView = model.camera
             canvas.defaultCameraController.automaticTarget = false
             canvas.defaultCameraController.target = SCNVector3Zero
-            display = MeshDisplayController(content: model.content)
             if Module.resolve(url.pathExtension) == .toolpath,
                let metadata = GCodeStatistics(node: model.content),
                metadata.layers > 0 {
@@ -556,6 +570,15 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
             let module = Module.resolve(url.pathExtension)
             if module == .gltf || module == .scene { configureAnimation(model.content, module: module) }
             mode.isHidden = module == .cloud || module == .toolpath
+            if !mode.isHidden {
+                let controller = MeshDisplayController(content: model.content)
+                display = controller
+                selection.index = meshPreferences.mode
+                selection.width = meshPreferences.width
+                controller.setLineWidth(selection.width)
+                thickness.isHidden = selection.index == 0
+                if selection.index != 0 { controller.apply(selection.index) }
+            }
             if module == .cloud {
                 var count = 0
                 func collect(_ node: SCNNode) {
@@ -619,10 +642,30 @@ private final class DisplaySelection: ObservableObject {
         (title: "仅线框", asset: "Wireframe", symbol: "triangle")
     ]
 
+    @Published var width = 1.0
+    var onWidth: ((Double) -> Void)?
     @Published var index = 0
     @Published var highlighted: Int?
     @Published var menuVisible = false
     var onSelect: ((Int) -> Void)?
+}
+
+private struct LineWidthControl: View {
+    @ObservedObject var selection: DisplaySelection
+
+    var body: some View {
+        Slider(value: Binding(get: { selection.width }, set: { width in
+            selection.width = width
+            selection.onWidth?(width)
+        }), in: 1...3) { Text("线宽") }
+            .labelsHidden()
+            .controlSize(.small)
+            .padding(.horizontal, 12)
+            .frame(height: 36)
+            .modifier(DisplayModeSurface())
+            .help("线宽")
+            .accessibilityValue(selection.width.formatted(.number.precision(.fractionLength(1))) + " 像素")
+    }
 }
 
 private struct DisplayModeButton: View {
@@ -647,7 +690,7 @@ private struct DisplayModeButton: View {
             .modifier(DisplayModeSurface())
         }
         .buttonStyle(.plain)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .fixedSize()
         .help("显示模式")
         .accessibilityLabel("显示模式")
         .accessibilityValue(selection.menuVisible ? "\(current.title)，已展开" : current.title)
@@ -753,8 +796,29 @@ private struct DisplayModeSurface: ViewModifier {
 private final class OrbitCanvas: SCNView {
     private var focus: SIMD3<Float> { SIMD3<Float>(defaultCameraController.target) }
 
+    private var turnLink: CADisplayLink?
+    private var turn: (start: simd_quatf, end: simd_quatf, center: SIMD3<Float>, radius: Float, began: CFTimeInterval)?
+
+    func stopTurn() {
+        if turnLink != nil { rendersContinuously = false }
+        turnLink?.invalidate()
+        turnLink = nil
+        turn = nil
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        stopTurn()
+        super.mouseDown(with: event)
+    }
+
+    override func magnify(with event: NSEvent) {
+        stopTurn()
+        super.magnify(with: event)
+    }
+
     // Keep SceneKit's turntable, pinch, precision scroll and momentum handlers.
     override func scrollWheel(with event: NSEvent) {
+        stopTurn()
         if !event.phase.isEmpty || !event.momentumPhase.isEmpty {
             super.scrollWheel(with: event)
             return
@@ -769,7 +833,10 @@ private final class OrbitCanvas: SCNView {
         camera.simdPosition = focus + offset * (min(60, max(0.04, distance * factor)) / distance)
     }
 
-    override func rightMouseDown(with event: NSEvent) { defaultCameraController.stopInertia() }
+    override func rightMouseDown(with event: NSEvent) {
+        stopTurn()
+        defaultCameraController.stopInertia()
+    }
     override func rightMouseUp(with event: NSEvent) {}
 
     override func rightMouseDragged(with event: NSEvent) {
@@ -785,75 +852,296 @@ private final class OrbitCanvas: SCNView {
     func face(_ direction: SIMD3<Float>) {
         guard let camera = pointOfView else { return }
         defaultCameraController.stopInertia()
-        let target = focus
-        let distance = simd_distance(camera.simdPosition, target)
-        let up = abs(direction.y) == 1 ? SIMD3<Float>(0, 0, -direction.y) : SIMD3<Float>(0, 1, 0)
-        camera.simdPosition = target + direction * distance
-        camera.simdLook(at: target, up: up, localFront: SIMD3(0, 0, -1))
+        stopTurn()
+        let end = simd_quatf(ViewOrientation.basis(simd_normalize(direction)))
+        let start = camera.simdOrientation
+        let center = focus
+        turn = (start, end, center, simd_distance(camera.simdPosition, center), CACurrentMediaTime())
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || abs(simd_dot(start.vector, end.vector)) > 0.99999 {
+            advanceTurn(elapsed: ViewOrientation.duration)
+            return
+        }
+        // Submit motion in the down event, before waiting for the display link or mouse-up.
+        rendersContinuously = true
+        advanceTurn(elapsed: 1.0 / 120)
+        SCNTransaction.flush()
+        let link = displayLink(target: self, selector: #selector(tickTurn(_:)))
+        turnLink = link
+        link.add(to: .main, forMode: .common)
+    }
+
+    @objc private func tickTurn(_ link: CADisplayLink) {
+        guard let turn, link === turnLink else { return }
+        advanceTurn(elapsed: max(1.0 / 120, link.targetTimestamp - turn.began))
+    }
+
+    private func advanceTurn(elapsed: CFTimeInterval) {
+        guard let turn, let camera = pointOfView else { stopTurn(); return }
+        let orientation = ViewOrientation.turn(from: turn.start, to: turn.end, elapsed: elapsed)
+        SCNTransaction.begin()
+        SCNTransaction.disableActions = true
+        camera.simdOrientation = orientation
+        camera.simdPosition = turn.center + orientation.act(SIMD3(0, 0, turn.radius))
+        SCNTransaction.commit()
+        needsDisplay = true
+        if elapsed >= ViewOrientation.duration { stopTurn() }
     }
 }
 
-// Orthographic projection of the six world faces. Drawing and picking share the same polygons.
+// The rounded outline clips both the visible faces and their invisible hit regions.
 private final class ViewCube: NSView, SCNSceneRendererDelegate {
     typealias Vector = SIMD3<Float>
     weak var canvas: OrbitCanvas?
     private var rotation = simd_quatf(real: 1, imag: .zero)
-    private var targets: [(NSBezierPath, Vector)] = []
+    private struct Target {
+        let path: NSBezierPath
+        let direction: Vector
+        let normal: Vector
+    }
+    private let scale: CGFloat = 24
+    private var outline = NSBezierPath()
+    private var faces: [Target] = []
+    private var targets: [Target] = []
+    private var pointer: CGPoint?
+    private var hover: Vector? {
+        didSet { if hover != oldValue { needsDisplay = true } }
+    }
+    private var press: CGPoint?
+    private var downMonitor: Any?
+    private var handledDown: TimeInterval?
+    private let timing = Logger(subsystem: "dev.spaceorbit.preview", category: "ViewCube")
+    private var pendingFrame: (start: simd_quatf, received: TimeInterval, submitted: TimeInterval)?
+    private var dragging = false
+    private var tracking: NSTrackingArea?
+    private let titles: [Vector: String] = [
+        Vector(1, 0, 0): "右", Vector(-1, 0, 0): "左", Vector(0, 1, 0): "上",
+        Vector(0, -1, 0): "下", Vector(0, 0, 1): "前", Vector(0, 0, -1): "后"
+    ]
 
     nonisolated func renderer(_ renderer: SCNSceneRenderer, didRenderScene scene: SCNScene, atTime time: TimeInterval) {
         guard let camera = renderer.pointOfView else { return }
+        let rendered = CACurrentMediaTime()
         let sceneID = ObjectIdentifier(scene)
         let orientation = camera.presentation.simdWorldOrientation.inverse
         DispatchQueue.main.async { [weak self] in
             guard let self, self.canvas?.scene.map(ObjectIdentifier.init) == sceneID, self.rotation.vector != orientation.vector else { return }
+            if let sample = self.pendingFrame, rendered >= sample.submitted,
+               abs(simd_dot(sample.start.vector, orientation.vector)) < 0.9999999 {
+                let renderMS = Int((rendered - sample.submitted) * 1000)
+                let totalMS = Int((rendered - sample.received) * 1000)
+                self.timing.notice("Changed frame: submit-to-render=\(renderMS)ms handler-to-render=\(totalMS)ms")
+                self.pendingFrame = nil
+            }
             self.rotation = orientation
-            self.needsDisplay = true
+            self.rebuildTargets()
         }
     }
 
-    override func draw(_ dirtyRect: NSRect) {
-        targets.removeAll()
-        let x = Vector(1, 0, 0), y = Vector(0, 1, 0), z = Vector(0, 0, 1)
-        func project(_ point: Vector) -> CGPoint {
-            let p = rotation.act(point)
-            return CGPoint(x: bounds.midX + 21 * CGFloat(p.x), y: bounds.midY + 21 * CGFloat(p.y))
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let tracking { removeTrackingArea(tracking) }
+        // Quick Look may be hosted outside the active application.
+        let area = NSTrackingArea(rect: .zero, options: [.activeAlways, .inVisibleRect, .mouseMoved, .mouseEnteredAndExited], owner: self)
+        addTrackingArea(area)
+        tracking = area
+        if let window { updatePointer(window.mouseLocationOutsideOfEventStream) }
+    }
+
+    override func layout() {
+        super.layout()
+        rebuildTargets()
+    }
+
+    private var center: CGPoint { CGPoint(x: bounds.midX, y: bounds.midY) }
+
+    private func project(_ point: Vector, scale: CGFloat? = nil) -> CGPoint {
+        let p = rotation.act(point)
+        let scale = scale ?? self.scale
+        return CGPoint(x: center.x + scale * CGFloat(p.x), y: center.y + scale * CGFloat(p.y))
+    }
+
+    private func rebuildTargets() {
+        outline = NSBezierPath()
+        for p in ViewOrientation.outline(rotation) {
+            let point = CGPoint(x: center.x + CGFloat(p.x) * scale, y: center.y + CGFloat(p.y) * scale)
+            if outline.isEmpty { outline.move(to: point) } else { outline.line(to: point) }
         }
-        for (normal, title) in [(x,"右"), (-x,"左"), (y,"上"), (-y,"下"), (z,"前"), (-z,"后")] {
-            let facing = rotation.act(normal).z
-            guard facing > 0.001 else { continue }
-            let u = abs(normal.y) == 1 ? x : y
-            let v = simd_cross(normal, u)
-            let path = NSBezierPath()
-            path.move(to: project(normal + u + v))
-            path.line(to: project(normal - u + v))
-            path.line(to: project(normal - u - v))
-            path.line(to: project(normal + u - v))
-            path.close()
-            targets.append((path, normal))
-            NSColor.controlBackgroundColor.withAlphaComponent(0.9).setFill()
-            path.fill()
-            NSColor.labelColor.withAlphaComponent(normal.y > 0 ? 0.02 : abs(normal.x) > 0 ? 0.16 : 0.08).setFill()
-            path.fill()
-            NSColor.secondaryLabelColor.setStroke()
-            path.lineWidth = 0.7
-            path.stroke()
-            if facing > 0.36 {
-                let label = NSAttributedString(string: title, attributes: [
-                    .font: NSFont.systemFont(ofSize: 11, weight: .medium), .foregroundColor: NSColor.labelColor
-                ])
-                let center = project(normal)
-                label.draw(at: CGPoint(x: center.x - label.size().width/2, y: center.y - label.size().height/2))
+        outline.close()
+        faces.removeAll(keepingCapacity: true)
+        targets.removeAll(keepingCapacity: true)
+        let cuts: [Float] = [-1, -0.64, 0.64, 1]
+        for face in titles.keys {
+            let normal = rotation.act(face)
+            guard normal.z > 0.0001 else { continue }
+            let (u, v, _) = ViewOrientation.basis(face).columns
+            func patch(_ a: Float, _ b: Float, _ c: Float, _ d: Float) -> NSBezierPath {
+                let path = NSBezierPath()
+                path.move(to: project(face + u * a + v * c))
+                path.line(to: project(face + u * b + v * c))
+                path.line(to: project(face + u * b + v * d))
+                path.line(to: project(face + u * a + v * d))
+                path.close()
+                return path
             }
+            faces.append(Target(path: patch(-1, 1, -1, 1), direction: face, normal: normal))
+            for i in 0..<3 {
+                for j in 0..<3 {
+                    let direction = ViewOrientation.target(normal: face, u: Float(i - 1), v: Float(j - 1))
+                    let path = patch(cuts[i], cuts[i + 1], cuts[j], cuts[j + 1])
+                    targets.append(Target(path: path, direction: direction, normal: normal))
+                }
+            }
+        }
+        if press == nil { hover = pointer.flatMap(target) }
+        needsDisplay = true
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let x = Vector(1, 0, 0), y = Vector(0, 1, 0), z = Vector(0, 0, 1)
+        let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        func label(_ text: String, at point: CGPoint, color: NSColor, size: CGFloat) {
+            let title = NSAttributedString(string: text, attributes: [
+                .font: NSFont.systemFont(ofSize: size, weight: .semibold), .foregroundColor: color
+            ])
+            title.draw(at: CGPoint(x: point.x - title.size().width / 2, y: point.y - title.size().height / 2))
+        }
+        for (axis, name, color) in [(x, "X", NSColor.systemRed), (y, "Y", .systemGreen), (z, "Z", .systemBlue)] {
+            let p = rotation.act(axis)
+            let length = CGFloat(hypot(p.x, p.y))
+            guard length > 0.23 else { continue }
+            let line = NSBezierPath()
+            line.move(to: center)
+            line.line(to: project(axis, scale: 41 / length))
+            line.lineWidth = 1.7
+            line.lineCapStyle = .round
+            color.setStroke()
+            line.stroke()
+            label(name, at: project(axis, scale: 49 / length), color: color, size: 10)
+        }
+        guard let context = NSGraphicsContext.current?.cgContext else { return }
+        NSColor(white: dark ? 0.32 : 0.84, alpha: 1).setFill()
+        outline.fill()
+        context.saveGState()
+        outline.addClip()
+        let light = simd_normalize(Vector(-0.35, 0.85, 0.4))
+        for item in faces {
+            let shade = CGFloat(simd_dot(item.normal, light))
+            let white = (dark ? 0.24 : 0.82) + shade * 0.13
+            let top = NSColor(white: white + 0.055, alpha: 1)
+            let bottom = NSColor(white: white - 0.04, alpha: 1)
+            NSGradient(starting: top, ending: bottom)?.draw(in: item.path, angle: -90)
+        }
+        if let hover {
+            let highlight = NSBezierPath()
+            for item in targets where item.direction == hover { highlight.append(item.path) }
+            highlight.windingRule = .nonZero
+            NSColor.controlAccentColor.withAlphaComponent(press == nil ? 0.76 : 1).setFill()
+            highlight.fill()
+        }
+        context.restoreGState()
+        NSColor.labelColor.withAlphaComponent(0.25).setStroke()
+        outline.lineWidth = 0.8
+        outline.stroke()
+        for item in faces where item.normal.z > 0.12 {
+            guard let title = titles[item.direction] else { continue }
+            let (u, v, _) = ViewOrientation.basis(item.direction).columns
+            let right = rotation.act(u), up = rotation.act(v)
+            let origin = project(item.direction)
+            context.saveGState()
+            context.concatenate(CGAffineTransform(a: CGFloat(right.x), b: CGFloat(right.y),
+                                                  c: CGFloat(up.x), d: CGFloat(up.y),
+                                                  tx: origin.x, ty: origin.y))
+            context.setAlpha(min(1, CGFloat(item.normal.z - 0.12) / 0.2))
+            label(title, at: .zero, color: item.direction == hover ? .selectedMenuItemTextColor : .labelColor, size: 15)
+            context.restoreGState()
+        }
+    }
+
+    private func target(_ point: CGPoint) -> Vector? {
+        guard outline.contains(point) else { return nil }
+        return targets.first { $0.path.contains(point) }?.direction
+    }
+
+    private func updatePointer(_ location: CGPoint) {
+        let point = convert(location, from: nil)
+        pointer = bounds.contains(point) ? point : nil
+        if press == nil { hover = pointer.flatMap(target) }
+    }
+
+    override func mouseEntered(with event: NSEvent) { updatePointer(event.locationInWindow) }
+    override func mouseMoved(with event: NSEvent) { updatePointer(event.locationInWindow) }
+    override func mouseExited(with event: NSEvent) {
+        pointer = nil
+        hover = nil
+    }
+
+    override var mouseDownCanMoveWindow: Bool { false }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        if let downMonitor { NSEvent.removeMonitor(downMonitor) }
+        downMonitor = nil
+        handledDown = nil
+        press = nil
+        pendingFrame = nil
+        super.viewWillMove(toWindow: newWindow)
+        guard newWindow != nil else { return }
+        // Start before window gesture arbitration. Keep normal delivery for dragging and release.
+        downMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
+            guard let self, let window = self.window, event.window === window,
+                  !self.isHiddenOrHasHiddenAncestor, let content = window.contentView,
+                  self.bounds.contains(self.convert(event.locationInWindow, from: nil)),
+                  content.hitTest(content.superview?.convert(event.locationInWindow, from: nil) ?? event.locationInWindow) === self
+            else { return event }
+            self.beginPress(event, early: true)
+            return event
         }
     }
 
     override func mouseDown(with event: NSEvent) {
-        let point = convert(event.locationInWindow, from: nil)
-        if event.clickCount == 2 {
-            canvas?.face(simd_normalize(Vector(2.2, 1.6, 2.7)))
-        } else if let face = targets.first(where: { $0.0.contains(point) }) {
-            canvas?.face(face.1)
+        guard handledDown != event.timestamp else { return }
+        beginPress(event, early: false)
+    }
+
+    private func beginPress(_ event: NSEvent, early: Bool) {
+        let received = CACurrentMediaTime()
+        handledDown = event.timestamp
+        updatePointer(event.locationInWindow)
+        press = event.locationInWindow
+        dragging = false
+        needsDisplay = true
+        pendingFrame = nil
+        guard let canvas else { return }
+        let direction = event.clickCount == 2 ? Vector(2.2, 1.6, 2.7) : hover
+        guard let direction else {
+            canvas.stopTurn()
+            canvas.defaultCameraController.stopInertia()
+            return
         }
+        let start = rotation
+        let submitted = CACurrentMediaTime()
+        canvas.face(direction)
+        let inputMS = Int((received - event.timestamp) * 1000)
+        let handlerMS = Int((CACurrentMediaTime() - received) * 1000)
+        timing.notice("Press: early=\(early) event-to-handler=\(inputMS)ms handler=\(handlerMS)ms")
+        pendingFrame = (start, received, submitted)
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard let press, let canvas else { return }
+        let point = event.locationInWindow
+        guard dragging || hypot(point.x - press.x, point.y - press.y) > 3 else { return }
+        if !dragging { canvas.stopTurn(); pendingFrame = nil }
+        dragging = true
+        hover = nil
+        canvas.defaultCameraController.rotateBy(x: -Float(event.deltaX), y: -Float(event.deltaY))
+        canvas.needsDisplay = true
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        press = nil
+        updatePointer(event.locationInWindow)
+        needsDisplay = true
     }
 }
 

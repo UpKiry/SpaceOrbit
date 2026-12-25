@@ -320,9 +320,9 @@ private struct ExtensionsView: View {
                 }
             }
         }
-        .confirmationDialog("卸载 \(removal?.rawValue ?? "")？", isPresented: Binding(
+        .alert("卸载 \(removal?.rawValue ?? "") 扩展？", isPresented: Binding(
             get: { removal != nil }, set: { if !$0 { removal = nil } }
-        ), titleVisibility: .visible, presenting: removal) { module in
+        ), presenting: removal) { module in
             Button("卸载", role: .destructive) {
                 if let package = ModulePackage.current(module) { store.change(package, module, remove: true) }
                 removal = nil
@@ -388,26 +388,21 @@ private struct ModuleRow: View {
             }
         } else if store.installed.contains(module) {
             HStack(spacing: 12) {
+                if module == .gltf {
+                    Button("glTF 设置", systemImage: "gearshape", action: configure)
+                        .help("glTF 设置")
+                }
                 Toggle("启用 \(module.rawValue)", isOn: Binding(
                     get: { store.enabled.contains(module) },
                     set: { store.setEnabled($0, for: module) }
                 )).labelsHidden().toggleStyle(.switch)
-                Menu {
-                    if module == .gltf {
-                        Button("glTF 设置…", systemImage: "gearshape", action: configure)
-                        Divider()
-                    }
-                    Button("卸载…", systemImage: "trash", role: .destructive, action: uninstall)
-                        .disabled(store.busy != nil)
-                } label: {
-                    Label("\(module.rawValue) 更多操作", systemImage: "ellipsis.circle")
-                        .labelStyle(.iconOnly)
-                }
-                .menuStyle(.borderlessButton)
-                .menuIndicator(.hidden)
-                .fixedSize()
-                .help("\(module.rawValue) 更多操作")
+                Button("卸载 \(module.rawValue)", systemImage: "trash", role: .destructive, action: uninstall)
+                    .help("卸载 \(module.rawValue)")
+                    .disabled(store.busy != nil)
             }
+            .buttonStyle(.borderless)
+            .labelStyle(.iconOnly)
+            .imageScale(.large)
         } else if let package = ModulePackage.current(module) {
             HStack {
                 Text(ByteCountFormatter.string(fromByteCount: Int64(package.size), countStyle: .file))

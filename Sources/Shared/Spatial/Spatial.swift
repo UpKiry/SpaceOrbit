@@ -180,7 +180,6 @@ struct SpatialScene {
         case .scene: decoder = SceneDecoder(animate: purpose == .preview)
         case .cloud: decoder = PointCloudDecoder()
         case .toolpath: decoder = GCodeDecoder()
-        default: throw MeshError.unsupported
         }
         try Task.checkCancellation()
         if module != .sculta { report(.generating) }
@@ -238,6 +237,80 @@ struct SpatialScene {
 
 import simd
 
+/// Stored only in the preview extension's own defaults domain.
+struct MeshDisplayPreferences {
+    var defaults: UserDefaults = .standard
+    private let modeKey = "mesh.displayMode"
+    private let widthKey = "mesh.lineWidth"
+
+    var mode: Int {
+        get {
+            let value = defaults.integer(forKey: modeKey)
+            return (0...3).contains(value) ? value : 0
+        }
+        nonmutating set { defaults.set(newValue, forKey: modeKey) }
+    }
+
+    var width: Double {
+        get {
+            let value = defaults.double(forKey: widthKey)
+            return (1...3).contains(value) ? value : 1
+        }
+        nonmutating set { defaults.set(newValue, forKey: widthKey) }
+    }
+}
+
+/// The local right and up axes orient both the camera and the text on a cube face.
+enum ViewOrientation {
+    typealias Vector = SIMD3<Float>
+
+    static func basis(_ normal: Vector) -> simd_float3x3 {
+        let up = abs(normal.y) == 1 ? Vector(0, 0, -normal.y) : Vector(0, 1, 0)
+        let right = simd_normalize(simd_cross(up, normal))
+        return simd_float3x3(columns: (right, simd_cross(normal, right), normal))
+    }
+
+    static let duration = 0.26
+
+    static func turn(from start: simd_quatf, to end: simd_quatf, elapsed: Double) -> simd_quatf {
+        let t = Float(min(1, max(0, elapsed / duration)))
+        return simd_slerp(start, end, t * (2 - t))
+    }
+
+    // The silhouette of a rounded box is the projection of its inner box expanded by a disk.
+    // Include the exact tangent directions so that the straight sides meet the arcs smoothly.
+    static func outline(_ rotation: simd_quatf) -> [SIMD2<Float>] {
+        let axes = simd_float3x3(rotation).columns
+        var angles: [Float] = []
+        for axis in [axes.0, axes.1, axes.2] where hypot(axis.x, axis.y) > 0.00001 {
+            let angle = atan2(axis.y, axis.x) + Float.pi / 2
+            angles.append(angle)
+            angles.append(angle + .pi)
+        }
+        angles = angles.map { $0 > .pi ? $0 - 2 * .pi : $0 }.sorted()
+        angles.append(angles[0] + 2 * .pi)
+        var points: [SIMD2<Float>] = []
+        for (a, b) in zip(angles, angles.dropFirst()) where b - a > 0.00001 {
+            let mid = (a + b) / 2
+            let n = rotation.inverse.act(Vector(cos(mid), sin(mid), 0))
+            let vertex = rotation.act(Vector(n.x < 0 ? -1 : 1, n.y < 0 ? -1 : 1, n.z < 0 ? -1 : 1))
+            let center = SIMD2(vertex.x, vertex.y) * 0.74
+            let steps = Int(ceil((b - a) * 7))
+            for i in 0...steps {
+                let angle = a + (b - a) * Float(i) / Float(steps)
+                points.append(center + SIMD2(cos(angle), sin(angle)) * 0.26)
+            }
+        }
+        return points
+    }
+
+    static func target(normal: Vector, u: Float, v: Float) -> Vector {
+        let axes = basis(normal).columns
+        func band(_ value: Float) -> Float { abs(value) < 0.64 ? 0 : (value.sign == .minus ? -1 : 1) }
+        return normal + axes.0 * band(u) + axes.1 * band(v)
+    }
+}
+
 /// Keeps the authored geometry intact while displaying derived edge geometry.
 @MainActor final class MeshDisplayController {
     private struct Point: Hashable, Comparable {
@@ -268,7 +341,10 @@ import simd
         var sharp: SCNGeometry?
         var prepared = false
         var overlay: SCNNode?
+        var strokes: [SCNNode] = []
     }
+    private var lineWidth = 1.0
+    private var currentMode = 0
     private var entries: [Entry] = []
     private var work: Task<Void, Never>?
     private var generation = 0
@@ -286,11 +362,14 @@ import simd
     deinit { work?.cancel() }
 
     func apply(_ mode: Int) {
+        currentMode = mode
         generation += 1
         let current = generation
         work?.cancel()
         work = nil
         for i in entries.indices {
+            for stroke in entries[i].strokes { stroke.removeFromParentNode() }
+            entries[i].strokes.removeAll()
             entries[i].overlay?.removeFromParentNode()
             entries[i].overlay = nil
             entries[i].node.geometry = entries[i].original
@@ -318,6 +397,7 @@ import simd
                         entries[i].node.addChildNode(overlay)
                         entries[i].overlay = overlay
                     }
+                    updateWidth(at: i)
                 }
             } else if mode == 1, entries[i].prepared {
                 showSharp(at: i)
@@ -347,6 +427,42 @@ import simd
         overlay.castsShadow = false
         entries[index].node.addChildNode(overlay)
         entries[index].overlay = overlay
+        updateWidth(at: index)
+    }
+
+    func setLineWidth(_ width: Double) {
+        lineWidth = min(3, max(1, width))
+        guard currentMode != 0 else { return }
+        for index in entries.indices { updateWidth(at: index) }
+    }
+
+    private func updateWidth(at index: Int) {
+        let node = entries[index].node
+        guard let lines = currentMode == 3 ? entries[index].wire : entries[index].overlay?.geometry else { return }
+        // Metal rasterizes lines at one pixel. Offset four shared-buffer draws in clip space
+        // so thickness stays constant during zoom, without rebuilding the edge list.
+        if lineWidth > 1 && entries[index].strokes.isEmpty {
+            for (x, y) in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
+                let geometry = lines.copy() as! SCNGeometry
+                geometry.shaderModifiers = [.geometry: """
+                    #pragma arguments
+                    float orbitSpread;
+                    #pragma body
+                    float4 clip = scn_node.modelViewProjectionTransform * _geometry.position;
+                    float2 delta = float2(\(x).0, \(y).0) * orbitSpread * scn_frame.inverseResolution * clip.w;
+                    _geometry.position += scn_node.inverseModelViewProjectionTransform * float4(delta, 0.0, 0.0);
+                    """]
+                let stroke = SCNNode(geometry: geometry)
+                stroke.castsShadow = false
+                stroke.renderingOrder = 1
+                entries[index].strokes.append(stroke)
+                node.addChildNode(stroke)
+            }
+        }
+        for stroke in entries[index].strokes {
+            stroke.isHidden = lineWidth == 1
+            stroke.geometry?.setValue(Float(lineWidth - 1), forKey: "orbitSpread")
+        }
     }
 
     // Constant lighting keeps the sampled base color independent of scene lights.
@@ -408,10 +524,11 @@ import simd
         func vector(_ p: Point) -> SIMD3<Float> { SIMD3(p.x, p.y, p.z) }
         var edges: [Edge: Adjacent] = [:]
         for (slot, element) in geometry.elements.enumerated() where element.primitiveType == .triangles {
-            let bytes = (element.data ?? Data()) as NSData
             let width = element.bytesPerIndex
-            // STL and generated meshes use sequential vertices without an index buffer.
-            let implicit = width == 0 || bytes.length == 0
+            // SceneKit can return nil for sequential vertices despite the nonnull SDK declaration.
+            let indexData: Data? = width == 0 ? nil : element.data
+            let bytes = (indexData ?? Data()) as NSData
+            let implicit = bytes.length == 0
             guard implicit ? element.primitiveCount * 3 <= source.vectorCount :
                 ([1, 2, 4].contains(width) && element.primitiveCount * 3 * width <= bytes.length) else { continue }
             func index(_ n: Int) -> UInt32 {
