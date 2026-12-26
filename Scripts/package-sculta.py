@@ -10,7 +10,7 @@ import zlib
 
 if len(sys.argv) not in (3, 4) or not re.fullmatch(r"[A-Z0-9]{10}", sys.argv[2]):
     sys.exit("Usage: python3 Scripts/package-sculta.py path/to/sculta.wasm TEAM_ID [RELEASE_URL]")
-url = "http://127.0.0.1:18765/Sculta.orbit"
+url = "https://github.com/UpKiry/SpaceOrbit/releases/download/v0.0.0-local/Sculta.orbit"
 if len(sys.argv) == 4:
     url = sys.argv[3]
     if not re.fullmatch(r"https://github\.com/UpKiry/SpaceOrbit/releases/download/v[0-9A-Za-z.-]+/Sculta\.orbit", url):

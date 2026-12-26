@@ -12,9 +12,8 @@ import zlib
 out = Path(".build/modules-3mf")
 identity = sys.argv[1]
 url = sys.argv[2]
-if not (url.startswith("https://github.com/UpKiry/SpaceOrbit/releases/download/") or
-        url == "http://127.0.0.1:18764/3MF.orbit"):
-    raise ValueError("Expected a SpaceOrbit Release or local development URL")
+if not (url.startswith("https://github.com/UpKiry/SpaceOrbit/releases/download/")):
+    raise ValueError("Expected a SpaceOrbit Release URL")
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()

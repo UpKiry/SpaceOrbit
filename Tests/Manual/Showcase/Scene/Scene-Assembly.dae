@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1">
+  <asset>
+    <contributor><authoring_tool>SpaceOrbit test fixture</authoring_tool></contributor>
+    <created>2026-12-20T00:00:00Z</created>
+    <modified>2026-12-20T00:00:00Z</modified>
+    <unit name="meter" meter="1"/>
+    <up_axis>Y_UP</up_axis>
+  </asset>
+  <library_effects>
+    <effect id="red-effect"><profile_COMMON><technique sid="common"><lambert>
+      <diffuse><color>0.8 0.08 0.04 1</color></diffuse>
+    </lambert></technique></profile_COMMON></effect>
+    <effect id="blue-effect"><profile_COMMON><technique sid="common"><lambert>
+      <diffuse><color>0.04 0.18 0.8 1</color></diffuse>
+    </lambert></technique></profile_COMMON></effect>
+  </library_effects>
+  <library_materials>
+    <material id="red" name="Red"><instance_effect url="#red-effect"/></material>
+    <material id="blue" name="Blue"><instance_effect url="#blue-effect"/></material>
+  </library_materials>
+  <library_geometries>
+    <geometry id="tetra" name="Tetrahedron"><mesh>
+      <source id="positions">
+        <float_array id="positions-array" count="12">0 0 0  1 0 0  0 0 1  0 1 0</float_array>
+        <technique_common><accessor source="#positions-array" count="4" stride="3">
+          <param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/>
+        </accessor></technique_common>
+      </source>
+      <vertices id="vertices"><input semantic="POSITION" source="#positions"/></vertices>
+      <triangles count="4" material="surface"><input semantic="VERTEX" source="#vertices" offset="0"/>
+        <p>0 1 2  0 3 1  0 2 3  1 3 2</p>
+      </triangles>
+    </mesh></geometry>
+  </library_geometries>
+  <library_visual_scenes>
+    <visual_scene id="scene" name="Assembly">
+      <node id="assembly" name="Assembly">
+        <node id="left" name="Red" type="NODE">
+          <translate>-1.5 0 0</translate>
+          <instance_geometry url="#tetra"><bind_material><technique_common>
+            <instance_material symbol="surface" target="#red"/>
+          </technique_common></bind_material></instance_geometry>
+        </node>
+        <node id="right" name="Blue" type="NODE">
+          <translate>1 0 0</translate><rotate>0 1 0 45</rotate>
+          <instance_geometry url="#tetra"><bind_material><technique_common>
+            <instance_material symbol="surface" target="#blue"/>
+          </technique_common></bind_material></instance_geometry>
+        </node>
+      </node>
+    </visual_scene>
+  </library_visual_scenes>
+  <scene><instance_visual_scene url="#scene"/></scene>
+</COLLADA>

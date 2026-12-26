@@ -2,7 +2,7 @@
 
 [项目首页](../README.md) · [格式与限制](formats.md) · [文档索引](README.md)
 
-在 Finder 选中文件，按空格打开或关闭预览。第一次可以从内置 Mesh 支持的 [Ring.stl](../Tests/Manual/Mesh/Ring.stl) 开始。Finder 图标视图里的缩略图也由独立的系统扩展生成。
+在 Finder 选中文件，按空格打开或关闭预览。第一次可以从内置 Mesh 支持的 [Mesh-TorusKnot.stl](../Tests/Manual/Showcase/Mesh/Mesh-TorusKnot.stl) 开始。Finder 图标视图里的缩略图也由独立的系统扩展生成。
 
 ## 操作模型
 

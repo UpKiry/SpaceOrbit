@@ -1,0 +1,5 @@
+units("mm")
+base = box(18, 18, 3)
+left = box(7, 7, 14) | move(-6, 0, 8)
+right = box(7, 7, 14) | move(6, 0, 8)
+top = box(10, 10, 4) | move(0, 0, 18)

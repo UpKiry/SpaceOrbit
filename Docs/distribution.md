@@ -38,7 +38,7 @@
 
 若创建失败，先查看 Release 草稿、标签及作业日志。权限错误时检查仓库 Actions 写权限和标签规则。上传中断可能留下不完整草稿，核对同次产物后补齐缺失附件。不要覆盖已发布文件或移动旧标签。
 
-签名作业通过 `ORBIT_ARCHIVE` 生成发布归档，保留 `dev.spaceorbit.app` 及其两个扩展标识和原发布 App Group。归档检查拒绝开发版标识或模块组。未设置该变量的本地脚本只构建 SpaceOrbit Dev。
+签名作业通过 `ORBIT_ARCHIVE` 生成发布归档，保留 `dev.spaceorbit.app` 及其两个扩展标识和原发布 App Group。正式版只保留最小主程序依赖，官方模块作为独立 `.orbit` 附件发布，不执行开发版的 App Group 自动安装。归档检查拒绝开发版标识或模块组。未设置该变量的本地脚本构建并安装完整的 SpaceOrbit Dev。
 
 本地与 CI 使用相同的签名脚本，证书来源分别为本机钥匙串和 CI 临时钥匙串。签名检查成功不能证明两者证书相同，也不能替代 Developer ID、公证或 Finder 验收。遇到恶意软件、将损坏电脑、证书异常等提示时停止启动，记录脱敏原文，参阅 [Apple 安全提示说明](https://support.apple.com/zh-cn/102445)。
 

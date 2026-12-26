@@ -25,16 +25,21 @@ SpaceOrbit 为 macOS 原生「快速查看」和 Finder 缩略图增加三维格
 ## 第一次预览
 
 1. [下载 arm64 ZIP](https://github.com/UpKiry/SpaceOrbit/releases/download/v0.2.0/SpaceOrbit-v0.2.0-arm64.zip)，解压并打开 **SpaceOrbit**。
-2. 在 Finder 选中一个 STL 文件，或先保存仓库里的 [Ring.stl](Tests/Manual/Mesh/Ring.stl)。
+2. 在 Finder 选中一个 STL 文件，或先保存仓库里的 [Mesh-TorusKnot.stl](Tests/Manual/Showcase/Mesh/Mesh-TorusKnot.stl)。
 3. 按 <kbd>空格</kbd> 打开预览。左键拖动旋转，右键拖动平移，滚轮或双指捏合缩放。再按 <kbd>空格</kbd> 关闭。
 
-当前版本使用 Apple Development 签名，未经 Apple 公证。首次打开时，macOS 可能显示与下载来源、签名或公证状态有关的提示。你可以查阅 [Apple 的安全打开说明](https://support.apple.com/zh-cn/102445)，并在 [使用指南的常见问题](Docs/guide.md#help) 中了解 SpaceOrbit 的签名状态。
 
-## 一眼看懂不同格式
+## Quick Look 实机预览
 
-SpaceOrbit 会根据格式切换适合的查看方式。下面的总览对应仓库中的格式能力和预览控件。
+<p align="center">
+  <img src="Docs/Design/QuickLook-Mesh-Surface.png" width="48%" alt="Mesh 本体预览">
+  <img src="Docs/Design/QuickLook-Mesh-Wireframe.png" width="48%" alt="Mesh 线框预览">
+</p>
 
-<p align="center"><img src="Docs/Design/QuickLook-Showcase.png" alt="SpaceOrbit 的六种格式预览效果总览" width="100%"></p>
+<p align="center">
+  <img src="Docs/Design/QuickLook-CAD-Assembly.png" width="48%" alt="CAD 彩色装配预览">
+  <img src="Docs/Design/QuickLook-glTF-Animation.png" width="48%" alt="glTF 材质与动画预览">
+</p>
 
 ## 按文件格式选择扩展
 

@@ -43,6 +43,23 @@ build() {
         local icon_info="$stage/AppIcon-info.plist"
         mkdir -p "$bundle/Contents/Resources"
         cp LICENSE NOTICE Docs/third-party-notices.md "$bundle/Contents/Resources/"
+        if [[ -z "${ORBIT_ARCHIVE:-}" ]]; then
+            local module_resources="$bundle/Contents/Resources/Modules"
+            mkdir -p "$module_resources"
+            local module_spec module_name module_variable module_catalog
+            for module_spec in \
+                "CAD:CAD_CATALOG:CAD" "3MF:THREEMF_CATALOG:3MF" "Sculta:SCULTA_CATALOG:Sculta" \
+                "glTF:GLTF_CATALOG:glTF" "Scene:SCENE_CATALOG:Scene" \
+                "Point Cloud:POINTCLOUD_CATALOG:PointCloud" "G-code:GCODE_CATALOG:GCode"; do
+                module_name="${module_spec%%:*}"
+                module_spec="${module_spec#*:}"
+                module_variable="${module_spec%%:*}"
+                module_archive="${module_spec#*:}"
+                module_catalog="${!module_variable:-}"
+                [[ -n "$module_catalog" ]] || continue
+                cp "$(dirname "$module_catalog")/download/$module_archive.orbit" "$module_resources/$module_archive.orbit"
+            done
+        fi
         xcrun actool --output-format human-readable-text --errors --warnings --notices \
             --output-partial-info-plist "$icon_info" --app-icon AppIcon \
             --minimum-deployment-target 14.0 --platform macosx --target-device mac \

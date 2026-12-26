@@ -30,11 +30,11 @@ Xcode 即使关闭签名也可能向系统登记应用。未签名构建默认�
 
 ## 预览交互验收
 
-在 Finder 选中 [Prism.off](../Tests/Manual/Mesh/Prism.off) 按空格。左下角应显示 单位未知 · X 2 × Y 1.5 × Z 4、8 个三角面和文件大小，下方为 SpaceOrbit。鼠标左拖旋转、右拖平移、滚轮缩放，检查触控板双指滚动和捏合仍按原方式工作。将鼠标依次移到右下角圆角立方体的面、棱和角，检查面中心、沿棱窄带和角部各自高亮。按住一个不同方向的面不松手，模型应从按下时开始转动，约 0.26 秒平滑到位，松手不再触发转动。保持缩放和平移。开启「减少动态效果」时直接到位。移出控件后高亮消失。拖动方块旋转，检查文字跟随所在面倾斜、压缩且无镜像，双击恢复方向，检查红 X、绿 Y、蓝 Z 轴随视角更新。首次使用时左上角只显示「本体」。点击打开菜单，按 ↑、↓ 移动高亮，回车确认。应显示四种模式及原设计图标，依次为球体、硬边立方体、实心三角网格和空心三角网格，当前项有勾号。选「仅线框」后菜单应收起、按钮应显示「仅线框」，模型应保留视角并只显示线框。点击菜单外或按 Esc 可关闭菜单。在锐边、叠加线框和仅线框三种模式间切换，拖动菜单右侧滑杆应实时改变粗细并保留线宽和视角。回到「本体」应隐藏滑杆并恢复原材质。选择「叠加线框」并加粗线条，切换到 Ring.stl 或关闭再打开预览，应保留模式和粗细。改选「本体」后再次打开，滑杆应隐藏。再次选择「锐边」应恢复原来的线宽。已安装 glTF 模块时，可打开 [Showcase.glb](../Tests/Manual/glTF/Showcase.glb) 检查每个轴值后显示 m。调整窗口宽度，单行播放条应避开模型信息和视角立方体，播放、暂停、回到开头、拖动进度和循环均可用。
+在 Finder 选中 [Mesh-TorusKnot.stl](../Tests/Manual/Showcase/Mesh/Mesh-TorusKnot.stl) 按空格。左下角应显示 单位未知 · X 2 × Y 1.5 × Z 4、8 个三角面和文件大小，下方为 SpaceOrbit。鼠标左拖旋转、右拖平移、滚轮缩放，检查触控板双指滚动和捏合仍按原方式工作。将鼠标依次移到右下角圆角立方体的面、棱和角，检查面中心、沿棱窄带和角部各自高亮。按住一个不同方向的面不松手，模型应从按下时开始转动，约 0.26 秒平滑到位，松手不再触发转动。保持缩放和平移。开启「减少动态效果」时直接到位。移出控件后高亮消失。拖动方块旋转，检查文字跟随所在面倾斜、压缩且无镜像，双击恢复方向，检查红 X、绿 Y、蓝 Z 轴随视角更新。首次使用时左上角只显示「本体」。点击打开菜单，按 ↑、↓ 移动高亮，回车确认。应显示四种模式及原设计图标，依次为球体、硬边立方体、实心三角网格和空心三角网格，当前项有勾号。选「仅线框」后菜单应收起、按钮应显示「仅线框」，模型应保留视角并只显示线框。点击菜单外或按 Esc 可关闭菜单。在锐边、叠加线框和仅线框三种模式间切换，拖动菜单右侧滑杆应实时改变粗细并保留线宽和视角。回到「本体」应隐藏滑杆并恢复原材质。选择「叠加线框」并加粗线条，切换到 Ring.stl 或关闭再打开预览，应保留模式和粗细。改选「本体」后再次打开，滑杆应隐藏。再次选择「锐边」应恢复原来的线宽。已安装 glTF 模块时，可打开 [glTF-MaterialAnimation.glb](../Tests/Manual/Showcase/glTF/glTF-MaterialAnimation.glb) 检查每个轴值后显示 m。调整窗口宽度，单行播放条应避开模型信息和视角立方体，播放、暂停、回到开头、拖动进度和循环均可用。
 
 排查视角启动延迟时，用 `log stream --predicate 'subsystem == "dev.spaceorbit.preview" AND category == "ViewCube"'` 查看同一次按下的记录。`early` 表示窗口分发前已收到事件，`event-to-handler` 是事件时间到处理入口的间隔，`handler` 是处理耗时，`handler-to-render` 截止到 SceneKit 报告相机方向改变的帧，未覆盖系统合成与屏幕显示。选择不同方向测试，重复点击当前方向可能没有变化帧。
 
-已安装对应模块时，在 [TwoLayers.gcode](../Tests/Manual/GCode/TwoLayers.gcode) 中拖动滑块，从 2 / 2 切换到 1 / 2 时第二层应隐藏。切换到 [ColorCube.pcd](../Tests/Manual/PointCloud/ColorCube.pcd)，滑块应改为点大小，数值随拖动更新。分别在浅色和深色外观下核对信息可读性。
+已安装对应模块时，在 [GCode-LayeredTower.gcode](../Tests/Manual/Showcase/GCode/GCode-LayeredTower.gcode) 中拖动滑块，确认上方路径会逐层隐藏。切换到 [PointCloud-ColoredCanopy.pcd](../Tests/Manual/Showcase/PointCloud/PointCloud-ColoredCanopy.pcd)，滑块应改为点大小，数值随拖动更新。分别在浅色和深色外观下核对信息可读性。
 
 <a id="new-format"></a>
 ## 新增格式与 Extensions 检查清单
@@ -55,8 +55,8 @@ Xcode 即使关闭签名也可能向系统登记应用。未签名构建默认�
 
 3MF 和 CAD 都是按需模块。先按[完整开发构建](#development-build)生成配套清单并构建，再按[独立模块验证](#cad)启动两个本地下载服务。主程序「扩展管理」页应同时列出 CAD 与 3MF，可分别下载和卸载。
 
-1. 3MF 下载与卸载：在「扩展管理」点 3MF 的「下载」，等它移到「已安装」并出现垃圾桶按钮；按 ⌘Q 退出主程序。在 Finder 选中 [ThreeMFMultiPlate.3mf](../Tests/Manual/3MF/ThreeMFMultiPlate.3mf) 按空格：四个方块分两盘，第一盘在左（红、蓝），第二盘在右（绿、红），两盘相隔较远。拖动旋转核对位置；按 ⌘1 用新命名副本检查缩略图。再回主程序点击 3MF 行的垃圾桶并确认卸载，检查按钮变回「下载」；用新命名 3MF 样本按空格应显示「请在 SpaceOrbit 中安装 3MF 模块。」，缩略图不应出图。重新「下载」后恢复。
-2. 颜色与布局：选中 [ThreeMFColors.3mf](../Tests/Fixtures/3MF/ThreeMFColors.3mf)：方形的对角两半分别为绿色和黄色。选中 [ThreeMFPaint.3mf](../Tests/Fixtures/3MF/ThreeMFPaint.3mf)：一排四个三角依次为绿、红、绿、蓝。已安装 CAD 后，选中 [ColoredAssembly.step](../Tests/Manual/CAD/ColoredAssembly.step)：四个箱体中红色与蓝色是同一原型的两个实例，位置沿 X 相隔 20；另有绿色零件和默认米白零件。[FaceColor.step](../Tests/Fixtures/CAD/FaceColor.step) 的顶面红色、−X 面蓝色、其余绿色。
+1. 3MF 下载与卸载：在「扩展管理」点 3MF 的「下载」，等它移到「已安装」并出现垃圾桶按钮；按 ⌘Q 退出主程序。在 Finder 选中 [3MF-MultiPlate.3mf](../Tests/Manual/Showcase/3MF/3MF-MultiPlate.3mf) 按空格：四个方块分两盘，第一盘在左（红、蓝），第二盘在右（绿、红），两盘相隔较远。拖动旋转核对位置；按 ⌘1 用新命名副本检查缩略图。再回主程序点击 3MF 行的垃圾桶并确认卸载，检查按钮变回「下载」；用新命名 3MF 样本按空格应显示「请在 SpaceOrbit 中安装 3MF 模块。」，缩略图不应出图。重新「下载」后恢复。
+2. 颜色与布局：选中 [ThreeMFColors.3mf](../Tests/Fixtures/3MF/ThreeMFColors.3mf)：方形的对角两半分别为绿色和黄色。选中 [ThreeMFPaint.3mf](../Tests/Fixtures/3MF/ThreeMFPaint.3mf)：一排四个三角依次为绿、红、绿、蓝。已安装 CAD 后，选中 [CAD-ColoredAssembly.step](../Tests/Manual/Showcase/CAD/CAD-ColoredAssembly.step)：四个箱体中红色与蓝色是同一原型的两个实例，位置沿 X 相隔 20；另有绿色零件和默认米白零件。[FaceColor.step](../Tests/Fixtures/CAD/FaceColor.step) 的顶面红色、−X 面蓝色、其余绿色。
 3. 正常时回复「通过」；异常时说明步骤、文件、实际现象。验收完成后，在服务终端按 Control-C 停止两个下载服务。
 
 <a id="checks"></a>
@@ -92,14 +92,14 @@ git diff --check
 
 仅修改 3MF 模块时，可先运行 `sh Tests/check.sh --3mf`，无需构建 OCCT。测试通过系统自带的 `/usr/bin/zip` 在临时目录生成混合单位、同编号色板、耗材空位和大网格样本。性能回归检查比较 8 千和 6.4 万个三角面的解码 CPU 时间，输入扩大 8 倍时耗时应低于原来的 24 倍。计时包含模块调用与网格回传，排除生成样本和 Finder 渲染。完整检查仍运行 `sh Tests/check.sh`。
 
-`sh Tests/check.sh --gltf` 无需构建 OCCT 与 3MF 库，只编译 glTF 模块库后运行模块完整性检查与 glTF 专项检查：路由、层级、材质、动画、蒙皮、形变、外部资源与无效输入，并直接读取 [Showcase.glb](../Tests/Manual/glTF/Showcase.glb) 与 [Palette.gltf](../Tests/Manual/glTF/Palette.gltf)。完整检查 `sh Tests/check.sh` 同样包含 glTF 专项检查。
+`sh Tests/check.sh --gltf` 无需构建 OCCT 与 3MF 库，只编译 glTF 模块库后运行模块完整性检查与 glTF 专项检查：路由、层级、材质、动画、蒙皮、形变、外部资源与无效输入，并直接读取 [glTF-MaterialAnimation.glb](../Tests/Manual/Showcase/glTF/glTF-MaterialAnimation.glb) 与 [Palette.gltf](../Tests/Manual/Showcase/glTF/glTF-Palette.gltf)。完整检查 `sh Tests/check.sh` 同样包含 glTF 专项检查。
 
 <a id="development-build"></a>
 ## 2. 更新唯一的开发构建
 
 需要完整 Xcode、有效的 Apple Development 身份和在线证书检查。先关闭模型预览并退出旧版 SpaceOrbit，确认当前工作树没有并发构建。
 
-本地开发默认带上全部可用官方模块。先准备同一 Apple Development 身份的模块包。首次构建 CAD 需安装 CMake、Ninja 并执行 `bash Scripts/build-occt.sh`。Scene 也需要 CMake、Ninja。Sculta 的固定引擎由准备脚本获取。打包只生成文件，不安装模块或打开应用。
+本地开发默认带上全部可用官方模块。先准备同一 Apple Development 身份的模块包。首次构建 CAD 需安装 CMake、Ninja 并执行 `bash Scripts/build-occt.sh`。Scene 也需要 CMake、Ninja。Sculta 的固定引擎由准备脚本获取。打包生成模块包，`Build-Local.command` 会把全部模块安装到开发版 App Group 并打开应用。
 
 ```sh
 bash Scripts/package-cad.sh
@@ -146,14 +146,9 @@ PY
 <a id="cad"></a>
 ## 独立模块验证（CAD 与 3MF，开发环境）
 
-使用上节的完整开发构建和配套清单。CAD、3MF 的本地下载地址分别为 18763 和 18764 端口。在两个终端分别运行服务，验收完成后按 Control-C。主程序的安装与卸载由用户执行。
+使用上节的完整开发构建。`Build-Local.command` 会在替换开发版应用后自动安装 CAD 与 3MF。无需启动本地下载服务器，也无需在扩展管理页重复下载。
 
-```sh
-python3 -m http.server 18763 --bind 127.0.0.1 --directory .build/modules-cad/download
-python3 -m http.server 18764 --bind 127.0.0.1 --directory .build/modules-3mf/download
-```
-
-分别使用新文件名检查 CAD 五种后缀、3MF 颜色和多盘样本的空格预览与缩略图。卸载后用未缓存样本确认预览显示安装提示，缩略图单独检查。共享库映射可在预览打开时用以下命令核对。
+分别使用新文件名检查 CAD 五种后缀、3MF 颜色和多盘样本的空格预览与缩略图。需要验证卸载时，由用户在扩展管理页移除模块，再用未缓存样本确认安装提示和缩略图行为。共享库映射可在预览打开时用以下命令核对。
 
 ```sh
 find .build/Development/SpaceOrbit.app -name '*.dylib'
@@ -212,11 +207,7 @@ bash Scripts/prepare-sculta.sh
 SCULTA_WASM="$PWD/.build/sculta-ci/sculta.wasm" sh Tests/check.sh --sculta
 ```
 
-按[完整开发构建](#development-build)准备清单后，在另一终端运行以下服务。用户在「扩展管理」页下载 Sculta，再用 [Parts.sculta](../Tests/Manual/Sculta/Parts.sculta) 检查两个分离的暖白零件和缩略图。完成后停止服务。
-
-```sh
-python3 -m http.server 18765 --bind 127.0.0.1 --directory .build/modules-sculta/download
-```
+按[完整开发构建](#development-build)准备清单并运行 `Build-Local.command`。开发版会自动安装 Sculta，再用 [Sculta-Parts.sculta](../Tests/Manual/Showcase/Sculta/Sculta-Parts.sculta) 检查两个分离的暖白零件和缩略图。
 
 <a id="gltf"></a>
 ## glTF 本地开发
@@ -225,15 +216,10 @@ glTF 专项检查只需当前 Xcode 的 Swift 编译器，无需构建 OCCT。�
 
 ```sh
 sh Tests/check.sh --gltf
-python3 -m http.server 18766 --bind 127.0.0.1 --directory .build/modules-gltf/download
 ```
 
-第二条命令在服务终端运行。用户安装 glTF 后，用 [Showcase.glb](../Tests/Manual/glTF/Showcase.glb) 检查材质、层级和首段动画。用 [Palette.gltf](../Tests/Manual/glTF/Palette.gltf) 检查外部资源，保留同目录的 Palette.bin 和 Palette.png。无法读取时授权模型所在文件夹，检查「外部资源」列表与撤销授权后的重新加载。用 PaletteEmbedded.gltf 对照内嵌资源。缩略图单独检查，结束后停止服务。
+运行 `Build-Local.command` 后，开发版会自动安装 glTF。用 [glTF-MaterialAnimation.glb](../Tests/Manual/Showcase/glTF/glTF-MaterialAnimation.glb) 检查材质、层级和首段动画。用 [Palette.gltf](../Tests/Manual/Showcase/glTF/glTF-Palette.gltf) 检查外部资源，保留同目录的 Palette.bin 和 Palette.png。无法读取时授权模型所在文件夹，检查「外部资源」列表与撤销授权后的重新加载。用 PaletteEmbedded.gltf 对照内嵌资源。缩略图单独检查，结束后停止服务。
 
-## Scene、Point Cloud 和 G-code 本地下载
+## Scene、Point Cloud 和 G-code
 
-完成第 2 节的完整构建后，运行以下服务。服务仅监听本机 18767（Scene）、18768（Point Cloud）、18769（G-code），启动前核对包与清单。用户安装模块后，按[样本索引](../Tests/README.md)检查预览和缩略图。按 Control-C 停止服务。
-
-```sh
-python3 Scripts/serve-spatial-modules.py
-```
+运行 `Build-Local.command` 后，开发版会自动安装 Scene、Point Cloud 和 G-code。无需启动本地下载服务器。开发版自动安装模块后，按[样本索引](../Tests/README.md)检查预览和缩略图。

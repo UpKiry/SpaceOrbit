@@ -52,16 +52,36 @@ struct SpaceOrbit: App {
 
 @MainActor @Observable
 private final class ModuleStore {
-    var installed: Set<Module> = Set(Module.allCases.filter { module in
-        guard let url = ModulePackage.current(module)?.directory(for: module) else { return false }
-        return FileManager.default.fileExists(atPath: url.path)
-    })
-    var enabled = Set(Module.allCases.filter { OrbitPreferences.isEnabled($0.rawValue) })
+    var installed: Set<Module>
+    var enabled: Set<Module>
     var percent = 0
     private var operation = UUID()
     var busy: Module?
     var message: [Module: String] = [:]
     var preferenceError: String?
+
+    init() {
+        installed = Set(Module.allCases.filter { module in
+            guard let url = ModulePackage.current(module)?.directory(for: module) else { return false }
+            return FileManager.default.fileExists(atPath: url.path)
+        })
+        enabled = Set(Module.allCases.filter { OrbitPreferences.isEnabled($0.rawValue) })
+        message = [:]
+        if Bundle.main.bundleIdentifier == "dev.spaceorbit.development" {
+            for module in Module.allCases where !module.bundled && !installed.contains(module) {
+                guard let package = ModulePackage.current(module),
+                      let resource = Bundle.main.url(forResource: module.rawValue, withExtension: "orbit", subdirectory: "Modules"),
+                      let data = try? Data(contentsOf: resource),
+                      let target = package.directory(for: module) else { continue }
+                do {
+                    try package.install(data, at: target)
+                    installed.insert(module)
+                } catch {
+                    message[module] = error.localizedDescription
+                }
+            }
+        }
+    }
 
     var active: [Module] {
         Module.allCases.filter { $0.bundled || (installed.contains($0) && enabled.contains($0)) }

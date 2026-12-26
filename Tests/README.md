@@ -33,23 +33,19 @@
 
 ## 手动预览样本
 
-在 Finder 打开 [Manual](Manual)，进入模块子目录，选中模型按空格，用方向键切换。可选模块需先在 SpaceOrbit 的「扩展管理」页安装。缩略图在 Finder 图标视图单独检查。安装、卸载和排障步骤见[用户手动验收](../Docs/development.md#manual)。
+在 Finder 打开 [Manual/Showcase](Manual/Showcase)，选中模型按空格，用方向键切换。可选模块需先在 SpaceOrbit 的「扩展管理」页安装。缩略图在 Finder 图标视图单独检查。安装、卸载和排障步骤见[用户手动验收](../Docs/development.md#manual)。
 
 | 模块 | 样本 | 预期画面 |
 | --- | --- | --- |
-| Mesh | [Ring.stl](Manual/Mesh/Ring.stl) | 中间镂空的圆环 |
-| Mesh | [Pyramid.obj](Manual/Mesh/Pyramid.obj) | 四棱锥 |
-| Mesh | [Diamond.ply](Manual/Mesh/Diamond.ply) | 上下对称的八面体 |
-| Mesh | [Prism.off](Manual/Mesh/Prism.off) | 三棱柱 |
-| CAD | [ColoredAssembly.step](Manual/CAD/ColoredAssembly.step) | 红、蓝、绿、暖白四个箱体 |
-| CAD | [Box.igs](Manual/CAD/Box.igs)、[Box.brep](Manual/CAD/Box.brep) | 暖白长方体 |
-| 3MF | [ThreeMFMultiPlate.3mf](Manual/3MF/ThreeMFMultiPlate.3mf) | 左盘红蓝两块，右盘绿红两块 |
-| Sculta | [Parts.sculta](Manual/Sculta/Parts.sculta) | 分离的长方体和正方体 |
-| glTF | [Showcase.glb](Manual/glTF/Showcase.glb) | 层级、材质、透明、顶点色、蒙皮、形变、动画、线、点、相机与灯光 |
-| glTF | [PaletteEmbedded.gltf](Manual/glTF/PaletteEmbedded.gltf) | 内嵌缓冲区和贴图的方片 |
-| glTF | [Palette.gltf](Manual/glTF/Palette.gltf) | 引用同目录 Palette.bin 与 Palette.png 的贴图方片 |
-| Scene | [Assembly.dae](Manual/Scene/Assembly.dae) | 红蓝两个旋转不同的四面体，见[验收步骤](Manual/Scene/README.md) |
-| Point Cloud | [ColorCube.pcd](Manual/PointCloud/ColorCube.pcd) | 彩色点组成的立方体，见[验收步骤](Manual/PointCloud/README.md) |
-| G-code | [TwoLayers.gcode](Manual/GCode/TwoLayers.gcode) | 两层方形打印路径，滑块可隐藏第二层 |
+| Mesh | [Mesh-TorusKnot.stl](Manual/Showcase/Mesh/Mesh-TorusKnot.stl) | 本体、锐边与三角线框 |
+| CAD | [CAD-ColoredAssembly.step](Manual/Showcase/CAD/CAD-ColoredAssembly.step) | 红、蓝、绿、暖白装配零件 |
+| 3MF | [3MF-ColorPalette.3mf](Manual/Showcase/3MF/3MF-ColorPalette.3mf) | 轻量彩色打印部件布局 |
+| Sculta | [Sculta-Parts.sculta](Manual/Showcase/Sculta/Sculta-Parts.sculta) | 分离的参数化零件 |
+| glTF | [glTF-MaterialAnimation.glb](Manual/Showcase/glTF/glTF-MaterialAnimation.glb) | 材质、层级与动画播放条 |
+| Scene | [Scene-Assembly.dae](Manual/Showcase/Scene/Scene-Assembly.dae) | 多实例、变换与颜色对比 |
+| Point Cloud | [PointCloud-ColoredCanopy.pcd](Manual/Showcase/PointCloud/PointCloud-ColoredCanopy.pcd) | 彩色点云与点大小调整 |
+| G-code | [GCode-LayeredTower.gcode](Manual/Showcase/GCode/GCode-LayeredTower.gcode) | 分层打印路径与滑块 |
+
+3MF 的 [3MF-ExplodedAssembly.3mf](Manual/Showcase/3MF/3MF-ExplodedAssembly.3mf) 专门用于资源上限回归，不用于 README 截图。STP 与 STEP、IGES 与 IGS 共用解析器。当前手动目录未包含 FBX、3DS、LAS、LAZ，验证这些格式时需另选对应文件。
 
 STP 与 STEP、IGES 与 IGS 共用样本。当前手动目录未包含 FBX、3DS、LAS、LAZ，验证这些格式时需另选对应文件。
