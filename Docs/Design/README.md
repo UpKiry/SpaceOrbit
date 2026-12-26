@@ -8,6 +8,7 @@ SpaceOrbit 使用点云球体和轨道作为图形标志，字标采用 Avenir N
 
 ## 文件
 
+- [Banner.png](Banner.png) 为仓库首页横幅，使用点云星环标志和从实体过渡到线框的三维结形插图。
 - [Logo.svg](Logo.svg) 和 [Logo-Light.svg](Logo-Light.svg) 为横向标志，文字可编辑，依赖系统字体。
 - [Mark.svg](Mark.svg) 为独立图形标志。
 - [IconSources](IconSources/) 保存点云与连续星环的矢量源文件。

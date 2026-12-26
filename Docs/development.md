@@ -47,7 +47,7 @@ Xcode 即使关闭签名也可能向系统登记应用。未签名构建默认�
 <a id="manual"></a>
 ## 用户手动验收
 
-1. 使用本次指定的开发版或[当前预发布版](../README.md)，只保留一个开发副本。遇到安全警告停止启动，反馈提示原文。
+1. 使用本次指定的开发版或[当前发布版](../README.md)，只保留一个开发副本。遇到安全警告停止启动，反馈提示原文。
 2. 在「扩展管理」搜索目标格式，下载并确认模块移到「已安装」。内置 Mesh 跳过此步。退出主程序后打开 [Tests/Manual](../Tests/Manual)，进入对应模块的子目录。
 3. 选中对应样本，按空格检查预览，在 Finder 图标视图单独检查缩略图。Sculta 使用 `Parts.sculta`。仅在验证卸载时移除模块，确认预览提示并检查缩略图，再按需恢复。
 
@@ -59,9 +59,20 @@ Xcode 即使关闭签名也可能向系统登记应用。未签名构建默认�
 2. 颜色与布局：选中 [ThreeMFColors.3mf](../Tests/Fixtures/3MF/ThreeMFColors.3mf)：方形的对角两半分别为绿色和黄色。选中 [ThreeMFPaint.3mf](../Tests/Fixtures/3MF/ThreeMFPaint.3mf)：一排四个三角依次为绿、红、绿、蓝。已安装 CAD 后，选中 [ColoredAssembly.step](../Tests/Manual/CAD/ColoredAssembly.step)：四个箱体中红色与蓝色是同一原型的两个实例，位置沿 X 相隔 20；另有绿色零件和默认米白零件。[FaceColor.step](../Tests/Fixtures/CAD/FaceColor.step) 的顶面红色、−X 面蓝色、其余绿色。
 3. 正常时回复「通过」；异常时说明步骤、文件、实际现象。验收完成后，在服务终端按 Control-C 停止两个下载服务。
 
+<a id="checks"></a>
 ## 1. 不启动应用的检查
 
-先按 [README](../README.md) 准备依赖。[build-occt.sh](../Scripts/build-occt.sh) 用固定校验和的 OCCT 7.9.3 源码按 macOS 14.0 自建精简库，关闭 OpenGL 可视化与 Draw 模块，不启用 TBB 和 FreeType，默认安装到 `.build/occt/install`；已有兼容产物可用 `OCCT_PREFIX` 指定。[build-cad.py](../Scripts/build-cad.py) 编译原生桥接库，将依赖复制到输出目录，改为相对路径并重新签名，并拒绝最低系统版本高于 14.0 的动态库。[build-threemf.py](../Scripts/build-threemf.py) 把 3MF 解析器和 C 桥接编译为 `libOrbitThreeMF.dylib`，同样限制 macOS 14.0 并用同一签名身份。检查用临时签名，开发包用同一开发身份。原始 plist 和未传入模块清单的脚本构建只含 Mesh；构建时传入对应模块清单才声明并启用该模块。发布前需另行核对各依赖的许可、架构与最低系统版本。
+准备完整 Xcode（兼容基线为 Xcode 26）、Python 3.9+、CMake 和 Ninja。首次运行默认检查前，在仓库根目录构建 Open CASCADE。已有兼容的 OCCT 时可以跳过构建。
+
+```sh
+brew install cmake ninja
+bash Scripts/build-occt.sh
+sh Tests/check.sh
+```
+
+默认检查不含 Sculta。包含 Sculta 的全量命令见[测试与验收](../Tests/README.md)。需要在 Finder 试用时，继续[完整开发构建](#development-build)。
+
+[build-occt.sh](../Scripts/build-occt.sh) 用固定校验和的 OCCT 7.9.3 源码按 macOS 14.0 自建精简库，关闭 OpenGL 可视化与 Draw 模块，不启用 TBB 和 FreeType，默认安装到 `.build/occt/install`；已有兼容产物可用 `OCCT_PREFIX` 指定。[build-cad.py](../Scripts/build-cad.py) 编译原生桥接库，将依赖复制到输出目录，改为相对路径并重新签名，并拒绝最低系统版本高于 14.0 的动态库。[build-threemf.py](../Scripts/build-threemf.py) 把 3MF 解析器和 C 桥接编译为 `libOrbitThreeMF.dylib`，同样限制 macOS 14.0 并用同一签名身份。检查用临时签名，开发包用同一开发身份。原始 plist 和未传入模块清单的脚本构建只含 Mesh；构建时传入对应模块清单才声明并启用该模块。发布前需另行核对各依赖的许可、架构与最低系统版本。
 
 ```sh
 xcodebuild -version
@@ -172,6 +183,7 @@ pgrep -fl 'SpatialPreview.appex/Contents/MacOS/SpatialPreview'
 
 已有进程可能在请求后驻留。结合新样本、请求前后进程变化及实际画面判断。单独诊断时可运行 `qlmanage -p "/path/to/model.stl"`，将路径换成本地样本，关闭窗口结束。此命令不覆盖 Finder 缩略图验收。
 
+<a id="troubleshooting"></a>
 ## 4. 常见故障
 
 | 现象 | 排查与处理 |
